@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en" class="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>material-file-field — advanced-material-web</title>
+  <link rel="stylesheet" href="/static/material/theme.css" />
+  <link rel="stylesheet" href="/static/material/material.css" />
+  <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+  <script type="module" src="/build/material.esm.js"></script>
+  <script nomodule src="/build/material.js"></script>
+</head>
+<body class="bg-background text-on-background min-h-screen">
+
+  <header class="bg-surface-container-low border-b border-outline-variant px-8 py-5 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-4 min-w-0">
+      <material-icon-button variant="filled" size="m" icon="arrow_back" aria-label="All components" onclick="location.href='/'"></material-icon-button>
+      <div>
+        <h1 class="text-xl font-bold">material-file-field</h1>
+        <p class="text-on-surface-variant text-sm">
+          Single-line file picker for Django's <code>ClearableFileInput</code>:
+          a link to the current file, a native
+          <code>&lt;input type="file"&gt;</code> for the replacement, and a
+          <code>name-clear</code> checkbox behind the clear button.
+        </p>
+      </div>
+    </div>
+    <label class="flex items-center gap-2 text-sm shrink-0">
+      <span class="text-on-surface-variant">Theme</span>
+      <select id="theme-picker"
+              class="bg-surface-container text-on-surface border border-outline-variant rounded px-3 py-1.5 text-sm">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="light-medium-contrast">Light · medium contrast</option>
+        <option value="dark-medium-contrast">Dark · medium contrast</option>
+        <option value="light-high-contrast">Light · high contrast</option>
+        <option value="dark-high-contrast">Dark · high contrast</option>
+      </select>
+    </label>
+    <label class="flex items-center gap-2 text-sm shrink-0">
+      <span class="text-on-surface-variant">Density</span>
+      <div data-density-picker role="group" aria-label="Density"
+           class="inline-flex bg-surface-container border border-outline-variant rounded overflow-hidden">
+        <button type="button" data-density="0.8" aria-pressed="false"
+                class="px-2 py-1 text-xs aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container">A−</button>
+        <button type="button" data-density="0.9" aria-pressed="false"
+                class="px-2 py-1 text-sm aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container">A</button>
+        <button type="button" data-density="1" aria-pressed="false"
+                class="px-2 py-1 text-base aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container">A+</button>
+      </div>
+    </label>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-8 py-10 space-y-12">
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-medium">Basic — form posting</h2>
+      <p class="text-on-surface-variant text-sm">
+        Click anywhere on the field to pick a file. <code>required</code> blocks
+        the submit until something is selected.
+      </p>
+      <form id="ff-form" class="space-y-3 max-w-xl">
+        <material-file-field class="block" name="contract" label="Contract" required
+                             change-label="Choose file" clear-label="Clear" undo-label="Undo clear"
+                             help-text="Any file type"></material-file-field>
+        <div class="flex gap-3">
+          <material-button type="submit" variant="filled">Submit</material-button>
+          <material-button type="reset" variant="outlined">Reset</material-button>
+        </div>
+        <pre id="form-out" class="text-sm bg-surface-container rounded p-3 min-h-8">(submit to see FormData)</pre>
+      </form>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-medium">Existing file — download, replace, clear</h2>
+      <p class="text-on-surface-variant text-sm">
+        <code>current-url</code> and <code>current-name</code> describe the stored
+        file. Clear is deferred: the name dims, the button turns into undo, and
+        the form posts <code>report-clear=on</code>.
+      </p>
+      <form id="ff-current-form" class="space-y-3 max-w-xl">
+        <material-file-field class="block" id="ff-current" name="report" label="Report"
+                             current-name="report-2026.txt"
+                             download-label="Download current file" change-label="Replace file"
+                             clear-label="Clear" undo-label="Undo clear"></material-file-field>
+        <material-button type="submit" variant="filled">Submit</material-button>
+        <pre id="current-out" class="text-sm bg-surface-container rounded p-3 min-h-8">(submit to see FormData)</pre>
+      </form>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-medium"><code>multiple</code>, <code>accept</code> and the <code>fileChange</code> event</h2>
+      <div class="max-w-xl space-y-2">
+        <material-file-field class="block" id="ff-multi" name="photos" label="Photos" variant="filled"
+                             multiple accept="image/*" change-label="Choose photos"
+                             clear-label="Clear" undo-label="Undo clear"
+                             help-text="Images only, several at once"></material-file-field>
+        <pre id="multi-out" class="text-sm bg-surface-container rounded p-3 min-h-8">(no change yet)</pre>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-medium">Variants and states</h2>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <material-file-field class="block" name="s-outlined" label="Outlined" change-label="Choose file"></material-file-field>
+        <material-file-field class="block" name="s-filled" label="Filled" variant="filled" change-label="Choose file"></material-file-field>
+        <material-file-field class="block" name="s-error" label="Error" error error-text="The file is too large" change-label="Choose file"></material-file-field>
+        <material-file-field class="block" name="s-disabled" label="Disabled" disabled current-name="locked.pdf" change-label="Replace file" clear-label="Clear"></material-file-field>
+      </div>
+    </section>
+
+    <section class="space-y-3" dir="rtl">
+      <h2 class="text-lg font-medium">RTL (hard-coded)</h2>
+      <div class="max-w-xl">
+        <material-file-field class="block" name="rtl-file" label="ملف" change-label="اختر ملفًا"></material-file-field>
+      </div>
+    </section>
+
+    <details class="rounded-lg bg-surface-container-low border border-outline-variant">
+      <summary class="cursor-pointer px-4 py-3 text-sm font-medium">Sample usage (Django)</summary>
+<pre class="px-4 pb-4 text-sm overflow-x-auto"><code>&lt;form method="post" enctype="multipart/form-data"&gt;
+  &lt;material-file-field name="{{ field.html_name }}" label="{{ field.label }}"
+                       current-url="{{ field.value.url }}"
+                       current-name="{{ field.value.name }}"&gt;&lt;/material-file-field&gt;
+  &lt;material-button type="submit" variant="filled"&gt;Save&lt;/material-button&gt;
+&lt;/form&gt;</code></pre>
+    </details>
+  </main>
+
+  <script src="/demos/_shared.js"></script>
+  <script>
+    // FormData shows File entries as [object File]; make them readable.
+    function showFormData(formId, outId) {
+      const form = document.getElementById(formId);
+      form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        document.getElementById(outId).textContent = [...new FormData(form).entries()]
+          .map(([k, v]) => v instanceof File ? `${k}=${v.name || '(no file)'} (${v.size} B)` : `${k}=${v}`)
+          .join(' & ') || '(empty)';
+      });
+    }
+    showFormData('ff-form', 'form-out');
+    showFormData('ff-current-form', 'current-out');
+
+    // A blob stands in for the stored file, so the download link is real.
+    document.getElementById('ff-current').currentUrl =
+      URL.createObjectURL(new Blob(['Demo report\n'], { type: 'text/plain' }));
+
+    document.getElementById('ff-multi').addEventListener('fileChange', (e) => {
+      const { files, cleared } = e.detail;
+      document.getElementById('multi-out').textContent =
+        cleared ? 'cleared' : files.map(f => `${f.name} (${f.size} B)`).join('\n') || '(empty)';
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html dir="ltr" lang="en" class="light">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>material-divider — advanced-material-web</title>
+  <link rel="stylesheet" href="/static/material/theme.css" />
+  <link rel="stylesheet" href="/static/material/material.css" />
+  <link rel="stylesheet"
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+  <script type="module" src="/build/material.esm.js"></script>
+  <script nomodule src="/build/material.js"></script>
+</head>
+<body class="bg-background text-on-background min-h-screen">
+
+  <header class="bg-surface-container-low border-b border-outline-variant px-8 py-5 flex items-center justify-between gap-4">
+    <div class="flex items-center gap-4 min-w-0">
+      <material-icon-button variant="filled" size="m" icon="arrow_back" aria-label="All components" onclick="location.href='/'"></material-icon-button>
+      <div>
+        <h1 class="text-xl font-bold">material-divider</h1>
+        <p class="text-on-surface-variant text-sm">
+          MD3 divider — a 1dp line in <code>outline-variant</code> that groups
+          content. Horizontal or vertical, full-width or inset.
+        </p>
+      </div>
+    </div>
+    <label class="flex items-center gap-2 text-sm shrink-0">
+      <span class="text-on-surface-variant">Theme</span>
+      <select id="theme-picker"
+              class="bg-surface-container text-on-surface border border-outline-variant rounded px-3 py-1.5 text-sm">
+        <option value="light">Light</option>
+        <option value="dark">Dark</option>
+        <option value="light-medium-contrast">Light · medium contrast</option>
+        <option value="dark-medium-contrast">Dark · medium contrast</option>
+        <option value="light-high-contrast">Light · high contrast</option>
+        <option value="dark-high-contrast">Dark · high contrast</option>
+      </select>
+    </label>
+    <label class="flex items-center gap-2 text-sm shrink-0">
+      <span class="text-on-surface-variant">Density</span>
+      <div data-density-picker role="group" aria-label="Density"
+           class="inline-flex bg-surface-container border border-outline-variant rounded overflow-hidden">
+        <button type="button" data-density="0.8" aria-pressed="false"
+                class="px-2 py-1 text-xs aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container">A−</button>
+        <button type="button" data-density="0.9" aria-pressed="false"
+                class="px-2 py-1 text-sm aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container">A</button>
+        <button type="button" data-density="1" aria-pressed="false"
+                class="px-2 py-1 text-base aria-pressed:bg-secondary-container aria-pressed:text-on-secondary-container">A+</button>
+      </div>
+    </label>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-8 py-10 space-y-12">
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-medium">Inset — <code>none</code>, <code>inset</code>, <code>middle</code></h2>
+      <p class="text-on-surface-variant text-sm">
+        Full width by default; <code>inset</code> indents the start by 16dp,
+        <code>middle</code> indents both sides.
+      </p>
+      <div class="max-w-xl rounded-lg bg-surface-container-low border border-outline-variant">
+        <p class="p-4 text-sm">Above a full-width divider</p>
+        <material-divider></material-divider>
+        <p class="p-4 text-sm">Above <code>inset="inset"</code></p>
+        <material-divider inset="inset"></material-divider>
+        <p class="p-4 text-sm">Above <code>inset="middle"</code></p>
+        <material-divider inset="middle"></material-divider>
+        <p class="p-4 text-sm">Last block</p>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-medium">Vertical</h2>
+      <p class="text-on-surface-variant text-sm">
+        <code>orientation="vertical"</code> stretches to the height of a flex row.
+      </p>
+      <div class="flex items-center gap-4 h-12">
+        <span class="text-sm">Draft</span>
+        <material-divider orientation="vertical"></material-divider>
+        <span class="text-sm">Review</span>
+        <material-divider orientation="vertical"></material-divider>
+        <span class="text-sm">Published</span>
+      </div>
+    </section>
+
+    <section class="space-y-3">
+      <h2 class="text-lg font-medium">Inside a list</h2>
+      <p class="text-on-surface-variant text-sm">
+        A <code>list</code> role may own only list items, so inside
+        <code>material-list</code> the divider drops its <code>separator</code>
+        role and is purely decorative.
+      </p>
+      <material-list class="max-w-xl">
+        <material-list-item label="Inbox"></material-list-item>
+        <material-list-item label="Sent"></material-list-item>
+        <material-divider></material-divider>
+        <material-list-item label="Trash"></material-list-item>
+      </material-list>
+    </section>
+
+    <section class="space-y-3" dir="rtl">
+      <h2 class="text-lg font-medium">RTL (hard-coded)</h2>
+      <div class="max-w-xl rounded-lg bg-surface-container-low border border-outline-variant">
+        <p class="p-4 text-sm">القسم الأول</p>
+        <material-divider inset="inset"></material-divider>
+        <p class="p-4 text-sm">القسم الثاني</p>
+      </div>
+    </section>
+
+    <details class="rounded-lg bg-surface-container-low border border-outline-variant">
+      <summary class="cursor-pointer px-4 py-3 text-sm font-medium">Sample usage</summary>
+<pre class="px-4 pb-4 text-sm overflow-x-auto"><code>&lt;material-divider&gt;&lt;/material-divider&gt;
+&lt;material-divider inset="middle"&gt;&lt;/material-divider&gt;
+&lt;material-divider orientation="vertical"&gt;&lt;/material-divider&gt;</code></pre>
+    </details>
+  </main>
+
+  <script src="/demos/_shared.js"></script>
+</body>
+</html>

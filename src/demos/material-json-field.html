@@ -126,8 +126,8 @@
       tags: ["prod", "eu-west"],
       limits: { cpu: 0.8, memory: 512, burst: null },
       endpoints: [
-        { path: "/v1/users", public: false },
-        { path: "/v1/health", public: true }
+        { name: "users.list", public: false },
+        { name: "health.check", public: true }
       ]
     };
 
