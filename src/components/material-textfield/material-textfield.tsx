@@ -415,7 +415,7 @@ export class MaterialTextfield {
     // the right edge, matching the static trailing-icon position. Uses a
     // size-s icon-button (40dp visual inside a 48dp tap target).
     const renderTrailingAction = () => hasTrailingAction && (
-      <span class="trailing-action">
+      <span class={`trailing-action ${tone}`}>
         {showPwdToggle ? (
           <material-icon-button
             size="s"
@@ -531,7 +531,7 @@ export class MaterialTextfield {
     // in CSS via the higher-specificity `.label.outlined.leading` override.
     return (
       <div class="wrapper">
-        <div class={`${shellBase} outlined`}>
+        <div class={`${shellBase} outlined ${tone}`}>
           {showStaticLeading && renderIcon('leading', leadingIcon)}
           {renderLeadingSlot()}
           {showStaticTrailing && renderIcon('trailing', trailingIcon)}
@@ -552,7 +552,7 @@ export class MaterialTextfield {
           )}
           <fieldset aria-hidden="true" class={`fieldset ${tone}`}>
             {label && (
-              <legend class={error ? 'legend error' : 'legend idle'}>
+              <legend class="legend">
                 <span class="legend-text">
                   {label}{this.required ? ' *' : ''}
                 </span>

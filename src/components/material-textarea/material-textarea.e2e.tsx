@@ -223,4 +223,19 @@ describe('material-textarea', () => {
     );
     expect(painted).toEqual([['color(srgb 0 0 0 / 0.38)'], ['color(srgb 0 0 0 / 0.38)']]);
   });
+
+  it('disabled filled: the translucent container is painted once', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <style>:root { --md-sys-color-on-surface: rgb(0, 0, 0); }</style>
+      <material-textarea label="L" value="v" variant="filled" disabled></material-textarea>
+    `);
+    await page.waitForChanges();
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelector('material-textarea')!.shadowRoot!.querySelectorAll('.wrapper *'))
+        .filter((el) => getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)')
+        .map((el) => el.className),
+    );
+    expect(painted).toEqual(['shell is-filled filled disabled', 'indicator disabled']);
+  });
 });

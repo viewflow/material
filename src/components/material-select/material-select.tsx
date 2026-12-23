@@ -775,7 +775,7 @@ export class MaterialSelect {
     // empty-errorText-falls-back-to-helpText rationale.
     const inError = this.error || this.nativeError;
     const errorText = this.errorText || this.nativeErrorText;
-    const labelTone = inError ? 'error' : (this.shellFocused ? 'focused' : 'idle');
+    const tone = inError ? 'error' : (this.shellFocused ? 'focused' : 'idle');
     const subText = (inError && errorText) ? errorText : this.helpText;
 
     const stopBlur = (e: Event) => e.preventDefault();
@@ -802,7 +802,7 @@ export class MaterialSelect {
     };
 
     const trailing = (
-      <span class="trailing">
+      <span class={`trailing ${tone}`}>
         {showClear && (
           <material-icon-button
             size="xs"
@@ -827,12 +827,7 @@ export class MaterialSelect {
     );
 
     const leading = hasLeading && (
-      <span
-        class={inError ? 'leading-icon error' : 'leading-icon'}
-        aria-hidden="true"
-      >
-        {this.leadingIcon}
-      </span>
+      <span class="leading-icon" aria-hidden="true">{this.leadingIcon}</span>
     );
 
     const sharedShellAttrs = {
@@ -872,23 +867,25 @@ export class MaterialSelect {
       showClear ? 'wide' : 'narrow',
     ].join(' ');
 
+    const surfaceCls = [
+      'surface',
+      filled ? 'filled' : '',
+      this.shellFocused ? 'focused' : '',
+      this.disabled ? 'disabled' : '',
+    ].filter(Boolean).join(' ');
+
     if (filled) {
       const labelCls = [
         'field-label',
         'filled',
         hasLeading ? 'leading' : '',
         isFilled ? 'shrunk' : 'rest',
-        labelTone,
-      ].filter(Boolean).join(' ');
-      const indicatorCls = [
-        'indicator',
-        inError ? 'error' : (this.shellFocused ? 'focused' : ''),
-        inError || this.shellFocused ? 'active' : '',
+        tone,
       ].filter(Boolean).join(' ');
 
       return (
         <div class="wrapper">
-          <div class={this.disabled ? 'surface filled disabled' : 'surface filled'}>
+          <div class={surfaceCls}>
             {leading}
             {trailing}
             <div {...sharedShellAttrs} class={shellCls}>
@@ -902,7 +899,7 @@ export class MaterialSelect {
                 {this.label}{this.required ? ' *' : ''}
               </label>
             )}
-            <span class={indicatorCls} aria-hidden="true"></span>
+            <span class={`indicator ${tone}`} aria-hidden="true"></span>
           </div>
           {supportingRow}
         </div>
@@ -915,17 +912,12 @@ export class MaterialSelect {
       'outlined',
       hasLeading ? 'leading' : '',
       isFilled ? 'shrunk' : 'rest',
-      labelTone,
+      tone,
     ].filter(Boolean).join(' ');
-    const fieldsetCls = [
-      'fieldset',
-      inError ? 'error' : (this.shellFocused ? 'focused' : ''),
-    ].filter(Boolean).join(' ');
-    const legendCls = inError || this.shellFocused ? 'legend active' : 'legend';
 
     return (
       <div class="wrapper">
-        <div class={this.disabled ? 'surface disabled' : 'surface'}>
+        <div class={surfaceCls}>
           {leading}
           {trailing}
           <div {...sharedShellAttrs} class={shellCls}>
@@ -939,9 +931,9 @@ export class MaterialSelect {
               {this.label}{this.required ? ' *' : ''}
             </label>
           )}
-          <fieldset aria-hidden="true" class={fieldsetCls}>
+          <fieldset aria-hidden="true" class={`fieldset ${tone}`}>
             {this.label && (
-              <legend class={legendCls}>
+              <legend class="legend">
                 <span class={isFilled ? 'legend-text expanded' : 'legend-text'}>
                   {this.label}{this.required ? ' *' : ''}
                 </span>

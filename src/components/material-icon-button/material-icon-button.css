@@ -139,12 +139,14 @@
   border-color: transparent;
 }
 
+/* --field-icon-color comes from the text field around the button: its trailing
+   icon has state colors of its own (see material-textfield.css). */
 :host([variant="standard"]) [part="visual"] {
   background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
+  color: var(--field-icon-color, var(--md-sys-color-on-surface-variant));
 }
 :host([variant="standard"][toggle][selected]) [part="visual"] {
-  color: var(--md-sys-color-primary);
+  color: var(--field-icon-color, var(--md-sys-color-primary));
 }
 
 /* MD3 disabled, per Google's icon-button tokens: icon at on-surface 38%;

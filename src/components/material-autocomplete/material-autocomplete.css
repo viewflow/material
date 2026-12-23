@@ -33,7 +33,13 @@
   width: 100%;
   min-height: 3.5rem;
   cursor: text;
+  --line-width: 1px;
+  --error-color: var(--md-sys-color-error);
 }
+
+/* State tokens as in material-textfield. */
+.surface.focused { --line-width: 3px; }
+.surface:hover:not(.focused) { --error-color: var(--md-sys-color-on-error-container); }
 
 .surface.filled {
   border-start-start-radius: 0.25rem;
@@ -42,8 +48,9 @@
   transition: background-color 120ms linear;
 }
 
+/* On-surface 8% state layer. */
 .surface.filled:hover {
-  background: var(--md-sys-color-surface-container-high);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, var(--md-sys-color-surface-container-highest));
 }
 
 .shell {
@@ -98,6 +105,10 @@
   font-size: 1rem;
   color: var(--md-sys-color-on-surface);
   caret-color: var(--md-sys-color-primary);
+}
+
+.query[aria-invalid="true"] {
+  caret-color: var(--md-sys-color-error);
 }
 
 .query::placeholder {
@@ -176,6 +187,10 @@
   z-index: 10;
 }
 
+.trailing.error {
+  --field-icon-color: var(--error-color);
+}
+
 .clear-btn {
   margin-inline-end: -1.25rem;
 }
@@ -224,10 +239,6 @@
   direction: ltr;
 }
 
-.leading-icon.error {
-  color: var(--md-sys-color-error);
-}
-
 /* --- supporting text ------------------------------------------------------ */
 
 .supporting-row {
@@ -268,7 +279,7 @@
 }
 
 .field-label.error {
-  color: var(--md-sys-color-error);
+  color: var(--error-color);
 }
 
 .field-label.focused {
@@ -309,16 +320,16 @@
   inset-inline: 0;
   bottom: 0;
   pointer-events: none;
-  height: 1px;
+  height: var(--line-width);
   background: var(--md-sys-color-on-surface-variant);
 }
 
-.indicator.active {
-  height: 2px;
+.surface:hover .indicator.idle {
+  background: var(--md-sys-color-on-surface);
 }
 
 .indicator.error {
-  background: var(--md-sys-color-error);
+  background: var(--error-color);
 }
 
 .indicator.focused {
@@ -333,30 +344,35 @@
   pointer-events: none;
   border-radius: 0.25rem;
   text-align: start;
-  border: 1px solid var(--md-sys-color-outline);
+  border: var(--line-width) solid var(--md-sys-color-outline);
+}
+
+.surface:hover .fieldset.idle {
+  border-color: var(--md-sys-color-on-surface);
 }
 
 .fieldset.focused {
-  border: 2px solid var(--md-sys-color-primary);
+  border-color: var(--md-sys-color-primary);
 }
 
 .fieldset.error {
-  border: 2px solid var(--md-sys-color-error);
+  border-color: var(--error-color);
 }
+
+/* Taller than the line, so that the gap clears it at fractional screen scales
+   too. The browser centers the line in the legend: the offset puts it back. */
+.fieldset:has(.legend) { top: -2px; }
 
 .legend {
   visibility: hidden;
   display: block;
-  height: 0;
+  height: calc(var(--line-width) + 4px);
   overflow: visible;
   padding: 0;
   font-size: 0.75rem;
   line-height: 1;
-  margin-inline-start: -1px;
-}
-
-.legend.active {
-  margin-inline-start: -2px;
+  /* The notch stays put when the border thickens. */
+  margin-inline-start: calc(-1 * var(--line-width));
 }
 
 .legend-text {
@@ -378,17 +394,28 @@
    38%, outline 12%, filled container 4%), and the selected input chip's for the
    chips (container 12%, label and icon 38%). Neutral grey, not a blanket
    opacity, which would keep the chips' hue and dim the chevron twice. */
-.surface.disabled { pointer-events: none; }
+.surface.disabled { pointer-events: none; --line-width: 1px; }
 .surface.filled.disabled { background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent); }
 .surface.disabled :is(.field-label, .leading-icon, .query, .chip, .chip-remove, .spinner),
 .surface.disabled .query::placeholder,
 .supporting-row .disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
 .surface.disabled .chip { background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
-.surface.disabled .indicator { height: 1px; background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+.surface.disabled .indicator { background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
 .surface.disabled .fieldset { border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
 
-/* Windows High Contrast: without its own colors disabled would read as idle. */
+/* Windows High Contrast, as in material-select: the filled line is a background
+   and would be forced to Canvas, that is, vanish; focused and disabled need
+   colors of their own to stay apart from idle. */
 @media (forced-colors: active) {
+  .indicator,
+  .indicator.error,
+  .surface:hover .indicator.idle { background: CanvasText; }
+  .indicator.focused { background: Highlight; }
+
+  .fieldset.focused { border-color: Highlight; }
+
+  .field-label.focused { color: Highlight; }
+
   .surface.disabled .indicator { background: GrayText; }
   .surface.disabled .fieldset { border-color: GrayText; }
   .surface.disabled :is(.field-label, .leading-icon, .query, .chip, .chip-remove, .spinner),

@@ -10,7 +10,7 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-import { newE2EPage } from '@stencil/core/testing';
+import { E2EPage, newE2EPage } from '@stencil/core/testing';
 
 // Real browser, not newSpecPage: material-textfield is formAssociated and
 // calls this.internals.setFormValue() unconditionally from connectedCallback.
@@ -279,5 +279,158 @@ describe('material-textfield', () => {
       }),
     );
     expect(painted).toEqual([['color(srgb 0 0 0 / 0.38)'], ['color(srgb 0 0 0 / 0.38)']]);
+  });
+});
+
+// material-textarea, material-select and material-autocomplete draw the same
+// frame on their own, so all four are held to Google's tokens here:
+// md.comp.{filled,outlined}-{text-field,select,autocomplete}.
+describe('states of the text fields', () => {
+  const OPTION = '<material-option value="a" selected>A</material-option>';
+  const FIELDS: { [name: string]: (attrs: string) => string } = {
+    textfield: (attrs) => `<material-textfield ${attrs} trailing-icon="info"></material-textfield>`,
+    textarea: (attrs) => `<material-textarea ${attrs} trailing-icon="info"></material-textarea>`,
+    select: (attrs) => `<material-select ${attrs}>${OPTION}</material-select>`,
+    'multiple select': (attrs) => `<material-select multiple ${attrs}>${OPTION}</material-select>`,
+    autocomplete: (attrs) => `<material-autocomplete ${attrs}>${OPTION}</material-autocomplete>`,
+  };
+  const ROLES = ['primary', 'error', 'on-error-container', 'on-surface', 'on-surface-variant', 'outline'];
+  const PALETTE = ROLES.map((role, i) => `--md-sys-color-${role}: rgb(${i + 1}, 0, 0);`).join(' ');
+
+  // Puts the nth field of the page into a state with the real mouse and focus,
+  // then names the color role of each part.
+  const paint = async (page: E2EPage, index: number, state: 'rest' | 'hover' | 'focus') => {
+    const [x, y] = await page.evaluate((i, focused) => {
+      const host = document.querySelectorAll('[label]')[i];
+      const root = host.shadowRoot!.querySelector('material-textfield')?.shadowRoot ?? host.shadowRoot!;
+      const target = root.querySelector<HTMLElement>('#input, .query, .shell[tabindex]')!;
+      if (focused) target.focus();
+      else target.blur();
+      const box = host.getBoundingClientRect();
+      return [box.left + box.width / 2, box.top + 20];
+    }, index, state === 'focus');
+    await page.mouse.move(state === 'hover' ? x : 0, state === 'hover' ? y : 0);
+    await page.waitForChanges();
+
+    return page.evaluate((i, roles) => {
+      const outer = document.querySelectorAll('[label]')[i].shadowRoot!;
+      const root = outer.querySelector('material-textfield')?.shadowRoot ?? outer;
+      const arrow = outer.querySelector('material-icon-button')?.shadowRoot;
+      root.getAnimations().forEach((animation) => animation.finish());
+      arrow?.getAnimations().forEach((animation) => animation.finish());
+
+      const style = (selector: string, from: ShadowRoot = root) => {
+        const el = from.querySelector(selector);
+        return el && getComputedStyle(el);
+      };
+      const role = (color?: string) => (color ? roles[parseInt(color.slice(4), 10) - 1] ?? color : null);
+      const underline = style('.indicator');
+      const outline = style('.fieldset');
+      return {
+        label: role(style('.label, .field-label')?.color),
+        line: underline
+          ? `${underline.height} ${role(underline.backgroundColor)}`
+          : `${outline!.borderTopWidth} ${role(outline!.borderTopColor)}`,
+        leading: role(style('.icon.leading, .leading-icon')?.color),
+        trailing: role((arrow ? style('[part="visual"]', arrow) : style('.icon.trailing, .trailing'))?.color),
+      };
+    }, index, ROLES);
+  };
+
+  for (const name of Object.keys(FIELDS)) {
+    for (const variant of ['filled', 'outlined']) {
+      it(`${name}, ${variant}: 3dp line in focus only, an error darkens on hover`, async () => {
+        const page = await newE2EPage();
+        const attrs = `label="L" leading-icon="add" variant="${variant}"`;
+        await page.setContent(`
+          <style>:root { ${PALETTE} }</style>
+          ${FIELDS[name](attrs)}
+          ${FIELDS[name](`${attrs} error`)}
+        `);
+        await page.waitForChanges();
+
+        const muted = 'on-surface-variant';
+        const leading = name === 'textarea' ? null : muted;
+        const underlined = variant === 'filled';
+        expect(await paint(page, 0, 'rest')).toEqual({
+          label: muted, line: `1px ${underlined ? muted : 'outline'}`, leading, trailing: muted,
+        });
+        expect(await paint(page, 0, 'hover')).toEqual({
+          label: underlined || name === 'autocomplete' ? muted : 'on-surface',
+          line: '1px on-surface', leading, trailing: muted,
+        });
+        expect(await paint(page, 0, 'focus')).toEqual({
+          label: 'primary', line: '3px primary', leading,
+          trailing: name.endsWith('select') ? 'primary' : muted,
+        });
+
+        expect(await paint(page, 1, 'rest')).toEqual({
+          label: 'error', line: '1px error', leading, trailing: 'error',
+        });
+        expect(await paint(page, 1, 'hover')).toEqual({
+          label: 'on-error-container', line: '1px on-error-container', leading, trailing: 'on-error-container',
+        });
+        expect(await paint(page, 1, 'focus')).toEqual({
+          label: 'error', line: '3px error', leading, trailing: 'error',
+        });
+      });
+    }
+  }
+
+  it('the outline does not cross the label at a fractional screen scale', async () => {
+    const page = await newE2EPage();
+    await page.setViewport({ width: 600, height: 600, deviceScaleFactor: 1.25 });
+    await page.setContent(`
+      <style>
+        :root { --md-sys-color-outline: #000; --md-sys-color-on-surface-variant: transparent; }
+        body { display: grid; gap: 1rem; background: #fff; }
+      </style>
+      ${Object.keys(FIELDS).map((name) => FIELDS[name]('label="Label" value="a" variant="outlined"')).join('')}
+    `);
+    await page.waitForChanges();
+
+    const gaps = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('[label]')).map((host) => {
+        const root = host.shadowRoot!.querySelector('material-textfield')?.shadowRoot ?? host.shadowRoot!;
+        root.getAnimations().forEach((animation) => animation.finish());
+        const { left, top, width } = root.querySelector('.legend')!.getBoundingClientRect();
+        return { x: left + 2, y: top - 2, width: width - 4, height: 10 };
+      }),
+    );
+    for (const clip of gaps) {
+      const png: string = await (page as any).screenshot({ encoding: 'base64', clip });
+      const darkest = await page.evaluate(async (src) => {
+        const image = new Image();
+        image.src = `data:image/png;base64,${src}`;
+        await image.decode();
+        const context = document.createElement('canvas').getContext('2d')!;
+        // The clip ends between device pixels: such an edge is transparent.
+        context.fillStyle = '#fff';
+        context.fillRect(0, 0, image.width, image.height);
+        context.drawImage(image, 0, 0);
+        return Math.min(...Array.from(context.getImageData(0, 0, image.width, image.height).data));
+      }, png);
+      expect(darkest).toBe(255);
+    }
+  });
+
+  it('the filled line stays visible in forced colors', async () => {
+    const page = await newE2EPage();
+    const names = Object.keys(FIELDS);
+    await page.setContent(`
+      <style>:root { ${PALETTE} } body { background: Canvas; }</style>
+      ${names.map((name) => FIELDS[name]('label="L" variant="filled"')).join('')}
+    `);
+    const client = await (page as any).target().createCDPSession();
+    await client.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    await page.waitForChanges();
+
+    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
+    for (let i = 0; i < names.length; i++) {
+      for (const state of ['rest', 'hover', 'focus'] as const) {
+        const { line } = await paint(page, i, state);
+        expect(`${names[i]} ${state} ${line}`).not.toContain(canvas);
+      }
+    }
   });
 });

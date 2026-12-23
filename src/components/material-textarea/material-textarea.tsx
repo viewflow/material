@@ -330,10 +330,6 @@ export class MaterialTextarea {
           <div class={`${shellBase} filled ${tone}`}>
             {renderTrailing()}
             {renderTextarea('filled')}
-            {/* Surface-colored mask: keeps scrolled textarea text from
-                bleeding through behind the floated label. Sits above the
-                textarea, below the label. */}
-            <span aria-hidden="true" class="mask"></span>
             {label && (
               <label htmlFor="input" class={`label filled ${tone}`}>
                 {label}{this.required ? ' *' : ''}
@@ -351,7 +347,7 @@ export class MaterialTextarea {
     // centred on the top stroke, matching textfield's notch.
     return (
       <div class="wrapper">
-        <div class={`${shellBase} outlined`}>
+        <div class={`${shellBase} outlined ${tone}`}>
           {renderTrailing()}
           {/* Clip the textarea's top 24dp so scrolled content can't render
               under the floated label / notch. The top padding already
@@ -364,7 +360,7 @@ export class MaterialTextarea {
           )}
           <fieldset aria-hidden="true" class={`fieldset ${tone}`}>
             {label && (
-              <legend class={error ? 'legend error' : 'legend idle'}>
+              <legend class="legend">
                 <span class="legend-text">
                   {label}{this.required ? ' *' : ''}
                 </span>

@@ -692,7 +692,7 @@ export class MaterialAutocomplete {
     const hasLeading = !!this.leadingIcon;
     const hasSelection = this.multiple ? this.values.length > 0 : !!this.value;
     const isFilled = hasSelection || !!this.inputText || this.focused;
-    const labelTone = this.error ? 'error' : (this.focused ? 'focused' : 'idle');
+    const tone = this.error ? 'error' : (this.focused ? 'focused' : 'idle');
     const subText = this.error ? this.errorText : this.helpText;
     const showClear = this.clearable && hasSelection && !this.disabled && !this.readOnly;
     const clearLabel = this.clearLabel || gettext('Clear selection');
@@ -747,7 +747,7 @@ export class MaterialAutocomplete {
     );
 
     const trailing = (
-      <span class="trailing">
+      <span class={`trailing ${tone}`}>
         {this.loading && <span class="spinner" aria-hidden="true">progress_activity</span>}
         {showClear && (
           <material-icon-button
@@ -774,9 +774,7 @@ export class MaterialAutocomplete {
     );
 
     const leading = hasLeading && (
-      <span class={this.error ? 'leading-icon error' : 'leading-icon'} aria-hidden="true">
-        {this.leadingIcon}
-      </span>
+      <span class="leading-icon" aria-hidden="true">{this.leadingIcon}</span>
     );
 
     const supportingRow = subText && (
@@ -803,12 +801,13 @@ export class MaterialAutocomplete {
       filled ? 'filled' : 'outlined',
       hasLeading ? 'leading' : '',
       isFilled ? 'shrunk' : 'rest',
-      labelTone,
+      tone,
     ].filter(Boolean).join(' ');
 
     const surfaceCls = [
       'surface',
       filled ? 'filled' : '',
+      this.focused ? 'focused' : '',
       this.disabled ? 'disabled' : '',
     ].filter(Boolean).join(' ');
 
@@ -828,21 +827,11 @@ export class MaterialAutocomplete {
               </label>
             )}
             {filled ? (
-              <span
-                class={[
-                  'indicator',
-                  this.error ? 'error' : (this.focused ? 'focused' : ''),
-                  this.error || this.focused ? 'active' : '',
-                ].filter(Boolean).join(' ')}
-                aria-hidden="true"
-              ></span>
+              <span class={`indicator ${tone}`} aria-hidden="true"></span>
             ) : (
-              <fieldset
-                aria-hidden="true"
-                class={['fieldset', this.error ? 'error' : (this.focused ? 'focused' : '')].filter(Boolean).join(' ')}
-              >
+              <fieldset aria-hidden="true" class={`fieldset ${tone}`}>
                 {this.label && (
-                  <legend class={this.error || this.focused ? 'legend active' : 'legend'}>
+                  <legend class="legend">
                     <span class={isFilled ? 'legend-text expanded' : 'legend-text'}>
                       {this.label}{this.required ? ' *' : ''}
                     </span>
