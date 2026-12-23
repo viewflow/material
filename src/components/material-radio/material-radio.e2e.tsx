@@ -144,4 +144,37 @@ describe('material-radio', () => {
     await page.waitForChanges();
     expect(radioSelect).toHaveReceivedEventDetail({ value: 'a' });
   });
+
+  // Expected values are Google's md.comp.radio-button.disabled.* tokens.
+  it('disabled: ring and dot take the M3 disabled color, error and a disabled group included', async () => {
+    const page = await newE2EPage();
+    const states = ['disabled', 'checked disabled', 'checked group-disabled', 'error checked disabled'];
+    await page.setContent(`
+      <style>:root { --md-sys-color-on-surface: rgb(0, 0, 0); }</style>
+      ${states.map((state) => `<material-radio value="a" ${state}></material-radio>`).join('')}
+    `);
+
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-radio')).map((el) => {
+        const root = el.shadowRoot!;
+        return {
+          opacity: getComputedStyle(root.querySelector('.target')!).opacity,
+          ring: getComputedStyle(root.querySelector('.ring')!).borderTopColor,
+          dot: getComputedStyle(root.querySelector('.dot')!).backgroundColor,
+          hoverLayer: getComputedStyle(root.querySelector('.state-layer')!).visibility,
+        };
+      }),
+    );
+
+    expect(painted).toHaveLength(states.length);
+    painted.forEach((actual, i) => {
+      expect({ state: states[i], ...actual }).toEqual({
+        state: states[i],
+        opacity: '1',
+        ring: 'color(srgb 0 0 0 / 0.38)',
+        dot: 'color(srgb 0 0 0 / 0.38)',
+        hoverLayer: 'hidden',
+      });
+    });
+  });
 });

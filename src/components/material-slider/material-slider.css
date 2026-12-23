@@ -413,6 +413,8 @@
   --slider-active: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
   --slider-inactive: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
   --slider-handle: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  --slider-stop-on: var(--md-sys-color-inverse-on-surface);
+  --slider-stop-off: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
 }
 :host([disabled]) .thumb { cursor: not-allowed; }
 :host([disabled]) .indicator { display: none; }

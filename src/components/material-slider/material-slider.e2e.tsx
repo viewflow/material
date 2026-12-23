@@ -233,4 +233,23 @@ describe('material-slider', () => {
     expect(thumb.getAttribute('aria-invalid')).toBe('true');
     expect(thumb.getAttribute('aria-describedby')).toBe('sub');
   });
+
+  // Expected values are Google's md.comp.slider.disabled.*stop-indicator tokens.
+  it('disabled: the stops drop their live colors along with the track', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <style>
+        :root { --md-sys-color-on-surface: rgb(0, 0, 0); --md-sys-color-inverse-on-surface: rgb(255, 255, 255); }
+      </style>
+      <material-slider discrete step="25" value="50" disabled></material-slider>
+    `);
+
+    const stops = await page.evaluate(() => {
+      const root = document.querySelector('material-slider')!.shadowRoot!;
+      const colors = (selector: string) =>
+        Array.from(new Set(Array.from(root.querySelectorAll(selector)).map((el) => getComputedStyle(el).backgroundColor)));
+      return { active: colors('.stop.active'), inactive: colors('.stop:not(.active)') };
+    });
+    expect(stops).toEqual({ active: ['rgb(255, 255, 255)'], inactive: ['color(srgb 0 0 0 / 0.38)'] });
+  });
 });

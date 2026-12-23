@@ -51,11 +51,6 @@
   background: var(--md-sys-color-surface-container-high);
 }
 
-.surface.disabled {
-  opacity: .4;
-  pointer-events: none;
-}
-
 .shell {
   position: relative;
   min-height: 3.5rem;
@@ -333,6 +328,18 @@
   padding: 0 0.25rem;
 }
 
+/* MD3 disabled: Google's text-field tokens, as in material-textfield (content
+   at on-surface 38%, outline 12%, filled container 4%), and the selected input
+   chip's for the chips (container 12%, label and icon 38%). Neutral grey, not a
+   blanket opacity, which would keep the chips' hue and dim the chevron twice. */
+.surface.disabled { pointer-events: none; }
+.surface.filled.disabled { background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent); }
+.surface.disabled :is(.field-label, .leading-icon, .chip, .chip-remove),
+.supporting-row .disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+.surface.disabled .chip { background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
+.surface.disabled .indicator { height: 1px; background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+.surface.disabled .fieldset { border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
+
 /* Float-label shrink animation scales from the reading-direction start. */
 .field-label:dir(rtl) {
   transform-origin: 100% 50%;
@@ -340,11 +347,8 @@
 
 /* Windows High Contrast: same rationale as material-textfield — the browser
    already forces .fieldset's border-color and .indicator's line to visible
-   system colors by default, so idle/error need no extra help; focused needs
-   its own color to stay distinguishable. Disabled here is a single blanket
-   `.surface.disabled { opacity: .4 }` rather than per-part classes, but a
-   faded opacity reads poorly against forced system colors — restore full
-   opacity and recolor the chrome to GrayText instead. */
+   system colors by default, so idle/error need no extra help; focused and
+   disabled need their own colors to stay distinguishable. */
 @media (forced-colors: active) {
   .indicator { background: CanvasText; }
   .indicator.error { background: CanvasText; }
@@ -354,8 +358,7 @@
 
   .field-label.focused { color: Highlight; }
 
-  .surface.disabled { opacity: 1; }
   .surface.disabled .indicator { background: GrayText; }
   .surface.disabled .fieldset { border-color: GrayText; }
-  .surface.disabled .field-label { color: GrayText; }
+  .surface.disabled :is(.field-label, .leading-icon, .chip, .chip-remove) { color: GrayText; }
 }

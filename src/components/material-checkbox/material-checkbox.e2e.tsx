@@ -266,4 +266,49 @@ describe('material-checkbox', () => {
     const buttonAfter = await page.find('material-checkbox >>> button');
     expect(buttonAfter.getAttribute('disabled')).not.toBeNull();
   });
+
+  // Expected values are Google's md.comp.checkbox.*.disabled.* tokens: neutral
+  // grey with a surface-colored mark, never a dimmed primary or error.
+  it('disabled: every state takes the M3 disabled colors, error included, and shows no hover layer', async () => {
+    const page = await newE2EPage();
+    const states = ['', 'checked', 'indeterminate', 'error', 'error checked'];
+    await page.setContent(`
+      <style>
+        :root {
+          --md-sys-color-on-surface: rgb(0, 0, 0);
+          --md-sys-color-surface: rgb(255, 255, 255);
+          --md-sys-color-on-surface-variant: rgb(0, 0, 255);
+          --md-sys-color-error: rgb(255, 0, 0);
+        }
+      </style>
+      ${states.map((state) => `<material-checkbox ${state} disabled></material-checkbox>`).join('')}
+    `);
+
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-checkbox')).map((el) => {
+        const root = el.shadowRoot!;
+        const box = root.querySelector('.box')!;
+        return {
+          opacity: getComputedStyle(root.querySelector('.target')!).opacity,
+          outline: getComputedStyle(box).borderTopWidth === '0px' ? 'none' : getComputedStyle(box).borderTopColor,
+          fill: getComputedStyle(box, '::before').opacity === '0' ? 'none' : getComputedStyle(box, '::before').backgroundColor,
+          mark: getComputedStyle(root.querySelector('.mark')!).color,
+          hoverLayer: getComputedStyle(root.querySelector('.state-layer')!).visibility,
+        };
+      }),
+    );
+
+    expect(painted).toHaveLength(states.length);
+    painted.forEach((actual, i) => {
+      const on = /checked|indeterminate/.test(states[i]);
+      expect({ state: states[i], ...actual }).toEqual({
+        state: states[i],
+        opacity: '1',
+        outline: on ? 'none' : 'color(srgb 0 0 0 / 0.38)',
+        fill: on ? 'color(srgb 0 0 0 / 0.38)' : 'none',
+        mark: 'rgb(255, 255, 255)',
+        hoverLayer: 'hidden',
+      });
+    });
+  });
 });

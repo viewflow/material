@@ -493,4 +493,44 @@ describe('material-autocomplete', () => {
 
     expect(await formIsValid()).toBe(true);
   });
+
+  // Field values are Google's md.comp.*-text-field.disabled.* tokens, the chips'
+  // are md.comp.input-chip.disabled.selected.*.
+  it('disabled: the multi field and its chips take the M3 disabled colors, error included', async () => {
+    const page = await newE2EPage();
+    const options = '<material-option value="a" selected>A</material-option>';
+    const attrs = 'multiple disabled label="L" help-text="H" leading-icon="add"';
+    await page.setContent(`
+      <style>:root { --md-sys-color-on-surface: rgb(0, 0, 0); }</style>
+      <material-autocomplete ${attrs}>${options}</material-autocomplete>
+      <material-autocomplete ${attrs} error error-text="E">${options}</material-autocomplete>
+      <material-autocomplete ${attrs} variant="filled">${options}</material-autocomplete>
+    `);
+    await page.waitForChanges();
+
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-autocomplete')).map((el) => {
+        const root = el.shadowRoot!;
+        const style = (selector: string) => getComputedStyle(root.querySelector(selector)!);
+        const content = ['.field-label', '.leading-icon', '.chip', '.chip-remove', '#description'];
+        const filled = !!root.querySelector('.indicator');
+        return {
+          opacity: style('.surface').opacity,
+          content: Array.from(new Set(content.map((selector) => style(selector).color))),
+          chip: style('.chip').backgroundColor,
+          container: style('.surface').backgroundColor,
+          line: filled
+            ? `${style('.indicator').height} ${style('.indicator').backgroundColor}`
+            : `${style('.fieldset').borderTopWidth} ${style('.fieldset').borderTopColor}`,
+        };
+      }),
+    );
+    const shared = { opacity: '1', content: ['color(srgb 0 0 0 / 0.38)'], chip: 'color(srgb 0 0 0 / 0.12)' };
+    const outlined = { ...shared, container: 'rgba(0, 0, 0, 0)', line: '1px color(srgb 0 0 0 / 0.12)' };
+    expect(painted).toEqual([
+      outlined,
+      outlined,
+      { ...shared, container: 'color(srgb 0 0 0 / 0.04)', line: '1px color(srgb 0 0 0 / 0.38)' },
+    ]);
+  });
 });

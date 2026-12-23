@@ -61,4 +61,54 @@ describe('material-list-item', () => {
     expect(item.getAttribute('role')).toBe('option');
     expect(item.getAttribute('aria-selected')).toBe('true');
   });
+
+  // Text and icons are Google's md.comp.list.list-item.disabled.* tokens; the
+  // selected container is the 10% Google's state pictures draw (see the CSS).
+  it('disabled: content is on-surface at 38%, a selected row drops its hue, a disabled control is dimmed once', async () => {
+    const page = await newE2EPage();
+    const text = 'overline="O" label="L" supporting-text="S" trailing-text="T" leading-icon="add" trailing-icon="add"';
+    await page.setContent(`
+      <style>:root { --md-sys-color-on-surface: rgb(0, 0, 0); }</style>
+      <material-list>
+        <material-list-item ${text} disabled></material-list-item>
+        <material-list-item ${text} disabled selected></material-list-item>
+        <material-list-item ${text} disabled active></material-list-item>
+      </material-list>
+      <material-list variant="expressive"><material-list-item ${text} disabled selected></material-list-item></material-list>
+      <material-list>
+        <material-list-item id="slots" label="L" disabled>
+          <img slot="leading" alt=""><material-checkbox slot="trailing" disabled></material-checkbox>
+        </material-list-item>
+      </material-list>
+    `);
+
+    const rows = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-list-item:not(#slots)')).map((el) => {
+        const row = el.shadowRoot!.querySelector('.row')!;
+        const parts = ['.leading .icon', '.overline', '.label', '.supporting-text', '.trailing-text', '.trailing-icon'];
+        // What the eye gets: the part's color through every opacity up to the row.
+        const seen = parts.map((selector) => {
+          let node: Element | null = row.querySelector(selector);
+          const color = getComputedStyle(node!).color;
+          let opacity = 1;
+          for (; node; node = node.parentElement) opacity *= Number(getComputedStyle(node).opacity);
+          return `${color} @ ${opacity}`;
+        });
+        return { seen: Array.from(new Set(seen)), container: getComputedStyle(row).backgroundColor };
+      }),
+    );
+    const content = ['rgb(0, 0, 0) @ 0.38'];
+    const container = 'color(srgb 0 0 0 / 0.1)';
+    expect(rows).toEqual([
+      { seen: content, container: 'rgba(0, 0, 0, 0)' },
+      { seen: content, container },
+      { seen: content, container },
+      { seen: content, container },
+    ]);
+
+    const slotted = await page.evaluate(() =>
+      ['img', 'material-checkbox'].map((tag) => getComputedStyle(document.querySelector(`#slots > ${tag}`)!).opacity),
+    );
+    expect(slotted).toEqual(['0.38', '1']);
+  });
 });

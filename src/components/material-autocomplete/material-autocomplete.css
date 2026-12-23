@@ -46,11 +46,6 @@
   background: var(--md-sys-color-surface-container-high);
 }
 
-.surface.disabled {
-  opacity: 0.4;
-  pointer-events: none;
-}
-
 .shell {
   position: relative;
   min-height: 3.5rem;
@@ -375,6 +370,29 @@
 .legend-text.expanded {
   max-width: 100%;
   padding: 0 0.25rem;
+}
+
+/* --- disabled --------------------------------------------------------------- */
+
+/* Google's text-field tokens, as in material-textfield (content at on-surface
+   38%, outline 12%, filled container 4%), and the selected input chip's for the
+   chips (container 12%, label and icon 38%). Neutral grey, not a blanket
+   opacity, which would keep the chips' hue and dim the chevron twice. */
+.surface.disabled { pointer-events: none; }
+.surface.filled.disabled { background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent); }
+.surface.disabled :is(.field-label, .leading-icon, .query, .chip, .chip-remove, .spinner),
+.surface.disabled .query::placeholder,
+.supporting-row .disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+.surface.disabled .chip { background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
+.surface.disabled .indicator { height: 1px; background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+.surface.disabled .fieldset { border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
+
+/* Windows High Contrast: without its own colors disabled would read as idle. */
+@media (forced-colors: active) {
+  .surface.disabled .indicator { background: GrayText; }
+  .surface.disabled .fieldset { border-color: GrayText; }
+  .surface.disabled :is(.field-label, .leading-icon, .query, .chip, .chip-remove, .spinner),
+  .surface.disabled .query::placeholder { color: GrayText; }
 }
 
 /* --- listbox popup ---------------------------------------------------------- */

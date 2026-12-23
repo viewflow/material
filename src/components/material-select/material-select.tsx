@@ -855,7 +855,7 @@ export class MaterialSelect {
       <div class="supporting-row">
         <span
           id="description"
-          class={inError ? 'error' : 'idle'}
+          class={this.disabled ? 'disabled' : inError ? 'error' : 'idle'}
           role={inError && !this.refreshErrorAlert ? 'alert' : undefined}
         >
           {subText}

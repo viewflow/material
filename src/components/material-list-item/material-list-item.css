@@ -97,10 +97,21 @@
   background: color-mix(in srgb, var(--md-sys-color-secondary-container) 40%, transparent);
 }
 
-.row.disabled {
-  opacity: .4;
-  pointer-events: none;
+/* MD3 disabled, per Google's list tokens: text and icons at on-surface 38%, a
+   selected row on a neutral container. The token table puts that container at
+   38% as well, but Google's own state pictures draw 10%, like every other
+   disabled container; at 38% it would swallow the text.
+   The opacity sits on the parts, not the row, so the container keeps its own
+   value and a slotted control that is itself disabled isn't dimmed twice. */
+.row.disabled { pointer-events: none; }
+.row.disabled,
+.row.disabled.selected { color: var(--md-sys-color-on-surface); }
+.row.disabled:is(.selected, .active) {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
 }
+.row.disabled :is(.icon, .text, .trailing-text),
+.row.disabled :is(.leading, .trailing) ::slotted(:not([disabled])) { opacity: .38; }
+.row.disabled :is(.overline, .supporting-text, .trailing-text, .trailing-icon) { color: inherit; }
 
 .state-layer {
   position: absolute;
@@ -210,6 +221,7 @@
     pointer-events: none;
     border: 3px double CanvasText;
   }
+  .row.disabled::after { border-color: GrayText; }
 
   .row:hover {
     outline: 1px solid Highlight;

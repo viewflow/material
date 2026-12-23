@@ -225,11 +225,17 @@
   --handle-bg: var(--md-sys-color-primary-container);
 }
 
-/* Disabled — spec opacity tokens 0.12 (track) / 0.38 (handle, icon). */
+/* MD3 disabled, per Google's switch tokens: track at 12% (on-surface when
+   selected, surface-container-highest under an on-surface outline when not),
+   handle and icon at 38%. */
 :host([disabled]) [part="switch"] { cursor: not-allowed; }
 :host([disabled]) .track {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+  background: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 12%, transparent);
   border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+}
+:host([disabled][checked]) .track {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+  border-color: transparent;
 }
 :host([disabled]) .handle {
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
@@ -241,6 +247,9 @@
   opacity: 1;
 }
 :host([disabled]) .icon {
+  color: color-mix(in srgb, var(--md-sys-color-surface-container-highest) 38%, transparent);
+}
+:host([disabled][checked]) .icon {
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
 }
 :host([disabled]) .state-layer { background: transparent; }

@@ -216,4 +216,46 @@ describe('material-switch', () => {
     expect(await el.getProperty('checked')).toBe(true);
     expect(await formValid()).toBe(true);
   });
+
+  // Expected values are Google's md.comp.switch.disabled.* tokens.
+  it('disabled: track, outline, handle and icon take the M3 disabled colors, on and off', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <style>
+        :root {
+          --md-sys-color-on-surface: rgb(0, 0, 0);
+          --md-sys-color-surface: rgb(255, 255, 255);
+          --md-sys-color-surface-container-highest: rgb(0, 0, 255);
+        }
+      </style>
+      <material-switch icon="check" icon-unchecked="close" disabled checked></material-switch>
+      <material-switch icon="check" icon-unchecked="close" disabled></material-switch>
+    `);
+
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-switch')).map((el) => {
+        const style = (selector: string) => getComputedStyle(el.shadowRoot!.querySelector(selector)!);
+        return {
+          track: style('.track').backgroundColor,
+          outline: style('.track').borderTopColor,
+          handle: style('.handle').backgroundColor,
+          icon: style((el as any).checked ? '.icon-on' : '.icon-off').color,
+        };
+      }),
+    );
+    expect(painted).toEqual([
+      {
+        track: 'color(srgb 0 0 0 / 0.12)',
+        outline: 'rgba(0, 0, 0, 0)',
+        handle: 'rgb(255, 255, 255)',
+        icon: 'color(srgb 0 0 0 / 0.38)',
+      },
+      {
+        track: 'color(srgb 0 0 1 / 0.12)',
+        outline: 'color(srgb 0 0 0 / 0.12)',
+        handle: 'color(srgb 0 0 0 / 0.38)',
+        icon: 'color(srgb 0 0 1 / 0.38)',
+      },
+    ]);
+  });
 });

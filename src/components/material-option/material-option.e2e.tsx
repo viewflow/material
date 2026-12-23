@@ -66,4 +66,37 @@ describe('material-option', () => {
     await page.waitForChanges();
     expect(await page.evaluate(() => (document.activeElement as HTMLElement)?.id)).toBe('after');
   });
+
+  // Expected values are Google's md.comp.menu.*.menu-item[.selected].disabled.*
+  // tokens: a selected item keeps its tertiary pair, dimmed.
+  it('disabled: every part is dimmed on-surface, a selected item its own pair', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <style>
+        :root {
+          --md-sys-color-on-surface: rgb(0, 0, 0);
+          --md-sys-color-tertiary-container: rgb(0, 0, 255);
+          --md-sys-color-on-tertiary-container: rgb(255, 0, 0);
+        }
+      </style>
+      <material-option value="a" label="L" supporting-text="S" leading-icon="add" multi disabled></material-option>
+      <material-option value="a" label="L" supporting-text="S" leading-icon="add" multi disabled selected></material-option>
+    `);
+
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-option')).map((el) => {
+        const row = el.shadowRoot!.querySelector('.row')!;
+        const parts = ['.icon', '.label', '.supporting-text', '.check-icon'];
+        return {
+          opacity: getComputedStyle(row).opacity,
+          content: Array.from(new Set(parts.map((selector) => getComputedStyle(row.querySelector(selector)!).color))),
+          container: getComputedStyle(row).backgroundColor,
+        };
+      }),
+    );
+    expect(painted).toEqual([
+      { opacity: '0.38', content: ['rgb(0, 0, 0)'], container: 'rgba(0, 0, 0, 0)' },
+      { opacity: '0.38', content: ['rgb(255, 0, 0)'], container: 'rgb(0, 0, 255)' },
+    ]);
+  });
 });

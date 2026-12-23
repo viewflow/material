@@ -75,10 +75,14 @@
   color: var(--md-sys-color-on-tertiary-container);
 }
 
+/* MD3 disabled, per Google's menu tokens: content at on-surface 38%; a
+   selected item keeps its tertiary pair, also at 38%. */
 .row.disabled {
-  opacity: .4;
+  opacity: .38;
   pointer-events: none;
 }
+.row.disabled:not(.selected) { color: var(--md-sys-color-on-surface); }
+.row.disabled :is(.supporting-text, .check-icon) { color: inherit; }
 
 .state-layer {
   position: absolute;

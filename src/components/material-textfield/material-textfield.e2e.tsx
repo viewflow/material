@@ -261,4 +261,23 @@ describe('material-textfield', () => {
     await page.waitForChanges();
     expect(submitSpy).toHaveReceivedEventTimes(1);
   });
+
+  // Expected values are Google's md.comp.{outlined,filled}-text-field.disabled.* tokens.
+  it('disabled: label, input, icon and supporting text are on-surface at 38%', async () => {
+    const page = await newE2EPage();
+    const attrs = 'label="L" value="V" help-text="H" leading-icon="add" disabled';
+    await page.setContent(`
+      <style>:root { --md-sys-color-on-surface: rgb(0, 0, 0); }</style>
+      <material-textfield ${attrs}></material-textfield>
+      <material-textfield ${attrs} variant="filled"></material-textfield>
+    `);
+
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-textfield')).map((el) => {
+        const style = (selector: string) => getComputedStyle(el.shadowRoot!.querySelector(selector)!);
+        return Array.from(new Set(['.label', '.input', '.icon', '#description'].map((selector) => style(selector).color)));
+      }),
+    );
+    expect(painted).toEqual([['color(srgb 0 0 0 / 0.38)'], ['color(srgb 0 0 0 / 0.38)']]);
+  });
 });

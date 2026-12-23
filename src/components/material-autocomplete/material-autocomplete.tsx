@@ -775,7 +775,11 @@ export class MaterialAutocomplete {
 
     const supportingRow = subText && (
       <div class="supporting-row">
-        <span id="description" class={this.error ? 'error' : 'idle'} role={this.error ? 'alert' : undefined}>
+        <span
+          id="description"
+          class={this.disabled ? 'disabled' : this.error ? 'error' : 'idle'}
+          role={this.error ? 'alert' : undefined}
+        >
           {subText}
         </span>
       </div>

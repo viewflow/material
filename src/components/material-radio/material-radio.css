@@ -44,10 +44,7 @@
   border-radius: 9999px;
 }
 
-.target:disabled {
-  cursor: not-allowed;
-  opacity: .4;
-}
+.target:disabled { cursor: not-allowed; }
 
 .state-layer {
   position: relative;
@@ -114,6 +111,14 @@
 .dot.primary { background: var(--md-sys-color-primary); }
 .dot.error { background: var(--md-sys-color-error); }
 
+/* MD3 disabled, per Google's radio-button tokens: ring and dot at on-surface
+   38%, an error radio included. Neutral grey, not a blanket opacity, which
+   would keep the primary/error hue. */
+.target:disabled .ring { border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+.target:disabled .dot { background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+/* A disabled button still matches :hover. */
+.target:disabled .state-layer { visibility: hidden; }
+
 /* Disabled changes don't animate (.target:disabled covers both the local
    `disabled` prop and a `disabled` group). */
 .target:disabled .dot,
@@ -171,11 +176,6 @@
   .target:disabled .dot.primary,
   .target:disabled .dot.error {
     background: GrayText;
-  }
-
-  /* Cancel the .4 dim — GrayText already communicates disabled. */
-  .target:disabled {
-    opacity: 1;
   }
 }
 

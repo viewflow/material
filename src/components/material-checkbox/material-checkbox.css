@@ -44,10 +44,7 @@
   border-radius: 9999px;
 }
 
-.target:disabled {
-  cursor: not-allowed;
-  opacity: .4;
-}
+.target:disabled { cursor: not-allowed; }
 
 .state-layer {
   position: relative;
@@ -125,6 +122,19 @@
   transform: scale(1);
   transition: transform 350ms cubic-bezier(0.05, 0.7, 0.1, 1), opacity 50ms linear;
 }
+
+/* MD3 disabled, per Google's checkbox tokens: outline and fill at on-surface
+   38%, mark in the surface color, an error box included. Neutral grey, not a
+   blanket opacity, which would keep the primary/error hue. */
+.target:disabled .box {
+  color: var(--md-sys-color-surface);
+  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+.target:disabled .box::before {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+/* A disabled button still matches :hover. */
+.target:disabled .state-layer { visibility: hidden; }
 
 .mark {
   /* Positioned so it paints above the positioned .box::before fill layer
@@ -231,11 +241,6 @@
   .target:disabled .box.on::before,
   .target:disabled .box.on-err::before {
     background: GrayText;
-  }
-
-  /* Cancel the .4 dim — GrayText already communicates disabled. */
-  .target:disabled {
-    opacity: 1;
   }
 }
 
