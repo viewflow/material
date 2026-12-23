@@ -114,6 +114,7 @@ export class MaterialSelect {
 
   private defaultValue = '';
   private defaultValues: string[] = [];
+  private seeded = false;
   private menuEl?: MaterialMenuLike;
   private textfieldEl?: HTMLElement;
   private shellEl?: HTMLElement;
@@ -159,6 +160,7 @@ export class MaterialSelect {
     // Seed initial state from declarative selected options when no explicit
     // value/values were supplied. This matches native <select> SSR behavior.
     const marked = this.selectedOptionValues();
+    this.seeded = true;
     if (this.multiple) {
       if (!this.values?.length && this.value) {
         this.values = this.value.split(VALUE_SEP).filter(Boolean);
@@ -167,14 +169,11 @@ export class MaterialSelect {
       }
       this.value = this.values.join(VALUE_SEP);
       this.defaultValues = [...(this.values ?? [])];
-      this.defaultValue = this.value;
-      return;
-    }
-
-    if (!this.value && marked.length) {
+    } else if (!this.value && marked.length) {
       this.value = marked[0];
     }
     this.defaultValue = this.value;
+    this.applySelection();
   }
 
   connectedCallback() {
@@ -427,7 +426,10 @@ export class MaterialSelect {
         : (this.value ? [this.value] : []),
     );
     for (const o of this.getOptions(true)) {
-      o.selected = set.has(o.value);
+      // The first connectedCallback gets here before componentWillLoad has read
+      // the `selected` marks. In the custom-elements build (the CDN bundle) the
+      // options render in between and would drop the attribute for good.
+      if (this.seeded) o.selected = set.has(o.value);
       o.multi = this.multiple;
     }
   }

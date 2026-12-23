@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { newE2EPage } from '@stencil/core/testing';
 
 // Real browser, not newSpecPage: material-select is formAssociated and calls
@@ -409,5 +411,55 @@ describe('material-select (multiple)', () => {
       outlined,
       { ...shared, container: 'color(srgb 0 0 0 / 0.04)', line: '1px color(srgb 0 0 0 / 0.38)' },
     ]);
+  });
+});
+
+// The e2e page always loads the lazy loader, where options render after their
+// select. In the custom-elements build (dist/components, what the CDN bundle is
+// made of) options that are already in the page render first, so that build gets
+// its own page here. Module scripts run once the markup is parsed, which is the
+// order the README's quick start ends up with.
+describe('material-select (custom-elements build)', () => {
+  it('submits the options marked `selected` in the markup', async () => {
+    const page = await (await newE2EPage() as any).browser().newPage();
+    await page.setRequestInterception(true);
+    page.on('request', (request: any) => {
+      const { pathname } = new URL(request.url());
+      const file = join('dist/components', pathname);
+      if (pathname === '/') {
+        request.respond({
+          contentType: 'text/html',
+          body: `
+            <form>
+              <material-select label="Country" name="country">
+                <material-option value="us">United States</material-option>
+                <material-option value="ca" selected>Canada</material-option>
+              </material-select>
+              <material-select label="Toppings" name="toppings" multiple>
+                <material-option value="cheese" selected>Cheese</material-option>
+                <material-option value="olives">Olives</material-option>
+                <material-option value="onion" selected>Onion</material-option>
+              </material-select>
+            </form>
+            <script type="module">
+              import './material-option.js';
+              import './material-select.js';
+            </script>`,
+        });
+      } else if (existsSync(file)) {
+        request.respond({ contentType: 'text/javascript', body: readFileSync(file, 'utf8') });
+      } else {
+        request.respond({ status: 404 });
+      }
+    });
+    await page.goto('http://material.test/');
+    await page.waitForSelector('material-select[multiple].hydrated');
+
+    const submitted = await page.evaluate(() => {
+      const fd = new FormData(document.querySelector('form')!);
+      return { country: fd.getAll('country'), toppings: fd.getAll('toppings') };
+    });
+    await page.close();
+    expect(submitted).toEqual({ country: ['ca'], toppings: ['cheese', 'onion'] });
   });
 });

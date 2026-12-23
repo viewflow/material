@@ -301,11 +301,17 @@ export class MaterialAutocomplete {
       disabled: !!o.disabled,
     }));
     for (const o of this.slottedOptions) this.labelCache.set(o.value, o.label);
-    // Selected markers seed value state on first read (server-rendered form).
+    // Selected markers seed value state on first read (server-rendered form),
+    // and are what a form reset returns to.
     const marked = nodes.filter((o) => o.selected).map((o) => o.value);
     if (marked.length && !this.value && !this.values.length) {
-      if (this.multiple) this.values = marked;
-      else this.value = marked[0];
+      if (this.multiple) {
+        this.values = marked;
+        this.defaultValues = [...marked];
+      } else {
+        this.value = marked[0];
+        this.defaultValue = marked[0];
+      }
     }
   }
 

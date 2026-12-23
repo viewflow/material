@@ -435,6 +435,38 @@ describe('material-autocomplete', () => {
     expect(await resetInput.getProperty('value')).toBe('Acme Corp');
   });
 
+  it('a native form reset returns to the options marked `selected`', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <form id="f">
+        <material-autocomplete name="vendor">
+          <material-option value="1">Acme Corp</material-option>
+          <material-option value="2" selected>Globex Ltd</material-option>
+        </material-autocomplete>
+        <material-autocomplete name="tags" multiple>
+          <material-option value="a" selected>Alpha</material-option>
+          <material-option value="b">Beta</material-option>
+          <material-option value="c" selected>Gamma</material-option>
+        </material-autocomplete>
+      </form>
+    `);
+    const submitted = () =>
+      page.evaluate(() => {
+        const fd = new FormData(document.getElementById('f') as HTMLFormElement);
+        return { vendor: fd.getAll('vendor'), tags: fd.getAll('tags') };
+      });
+    const [vendor, tags] = await page.findAll('material-autocomplete');
+
+    vendor.setProperty('value', '1');
+    tags.setProperty('values', ['b']);
+    await page.waitForChanges();
+    expect(await submitted()).toEqual({ vendor: ['1'], tags: ['b'] });
+
+    await page.evaluate(() => (document.getElementById('f') as HTMLFormElement).reset());
+    await page.waitForChanges();
+    expect(await submitted()).toEqual({ vendor: ['2'], tags: ['a', 'c'] });
+  });
+
   it('a fieldset disabling the form disables the input and blocks the shell from opening', async () => {
     const page = await newE2EPage();
     await page.setContent(`
