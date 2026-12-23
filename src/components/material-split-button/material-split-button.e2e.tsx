@@ -112,4 +112,46 @@ describe('material-split-button', () => {
     expect((await page.find('material-split-button >>> button[part="trailing"]')).getAttribute('aria-expanded')).toBe('false');
     expect(close).toHaveReceivedEventTimes(1);
   });
+
+  // Split buttons share Google's md.comp.button.<color>.disabled.* tokens.
+  it('disabled: both segments of every variant take the M3 disabled colors', async () => {
+    const page = await newE2EPage();
+    const buttons: string[] = [];
+    for (const variant of ['filled', 'tonal', 'elevated', 'outlined']) {
+      for (const state of ['disabled', 'disabled href="#"']) {
+        buttons.push(`<material-split-button variant="${variant}" ${state} icon="save" label="Save"></material-split-button>`);
+      }
+    }
+    await page.setContent(`
+      <style>
+        :root { --md-sys-color-on-surface: rgb(0, 0, 0); --md-sys-color-outline-variant: rgb(0, 0, 255); }
+      </style>
+      ${buttons.join('')}
+    `);
+
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-split-button')).map((el) =>
+        ['leading', 'trailing'].map((part) => {
+          const style = getComputedStyle(el.shadowRoot!.querySelector(`[part="${part}"]`)!);
+          return {
+            color: style.color,
+            background: style.backgroundColor,
+            border: style.borderTopWidth === '0px' ? 'none' : style.borderTopColor,
+            shadow: style.boxShadow,
+          };
+        }),
+      ),
+    );
+
+    expect(painted).toHaveLength(buttons.length);
+    painted.forEach((segments, i) => {
+      const expected = {
+        color: 'color(srgb 0 0 0 / 0.38)',
+        background: 'color(srgb 0 0 0 / 0.1)',
+        border: buttons[i].includes('outlined') ? 'rgb(0, 0, 255)' : 'none',
+        shadow: 'none',
+      };
+      expect({ button: buttons[i], segments }).toEqual({ button: buttons[i], segments: [expected, expected] });
+    });
+  });
 });

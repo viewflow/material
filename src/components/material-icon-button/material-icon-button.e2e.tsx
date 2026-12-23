@@ -211,4 +211,50 @@ describe('material-icon-button', () => {
     const buttonAfter = await page.find('material-icon-button >>> button');
     expect(buttonAfter.getAttribute('disabled')).not.toBeNull();
   });
+
+  // A selected toggle has the most specific color rules, so it is the one that
+  // keeps its live colors when the disabled rule is too weak. Expected values
+  // are Google's md.comp.icon-button.<color>.disabled.* tokens.
+  it('disabled: every variant takes the M3 disabled colors, soft-disabled and toggles included', async () => {
+    const page = await newE2EPage();
+    const variants = ['standard', 'filled', 'tonal', 'outlined'];
+    const states = ['disabled', 'disabled href="#"', 'disabled toggle', 'disabled toggle selected', 'soft-disabled toggle selected'];
+    const buttons: string[] = [];
+    for (const variant of variants) {
+      for (const state of states) {
+        buttons.push(`<material-icon-button variant="${variant}" ${state} icon="add" aria-label="Add"></material-icon-button>`);
+      }
+    }
+    await page.setContent(`
+      <style>
+        :root { --md-sys-color-on-surface: rgb(0, 0, 0); --md-sys-color-outline-variant: rgb(0, 0, 255); }
+      </style>
+      ${buttons.join('')}
+    `);
+
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-icon-button')).map((el) => {
+        const style = getComputedStyle(el.shadowRoot!.querySelector('[part="visual"]')!);
+        return {
+          color: style.color,
+          background: style.backgroundColor,
+          border: style.borderTopWidth === '0px' ? 'none' : style.borderTopColor,
+        };
+      }),
+    );
+
+    const clear = 'rgba(0, 0, 0, 0)';
+    expect(painted).toHaveLength(buttons.length);
+    painted.forEach((actual, i) => {
+      const outlined = buttons[i].includes('outlined');
+      const selected = buttons[i].includes('selected');
+      const filled = buttons[i].includes('filled') || buttons[i].includes('tonal') || (outlined && selected);
+      expect({ button: buttons[i], ...actual }).toEqual({
+        button: buttons[i],
+        color: 'color(srgb 0 0 0 / 0.38)',
+        background: filled ? 'color(srgb 0 0 0 / 0.1)' : clear,
+        border: outlined ? (selected ? clear : 'rgb(0, 0, 255)') : 'none',
+      });
+    });
+  });
 });

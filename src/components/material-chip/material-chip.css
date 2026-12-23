@@ -91,24 +91,26 @@
   outline-offset: var(--md-focus-ring-offset);
 }
 
-/* MD3 disabled: content on-surface 38%, container/outline 12% — not a blanket
-   opacity that keeps the hue. [aria-disabled="true"] also covers soft-disabled
-   for the button/anchor variants (the TSX sets it there instead of the native
-   `disabled` attribute, which would drop the element from the tab order).
-   Input chips render [part="chip"] as a non-interactive wrapper `<div>`
-   around `.body`/`.trailing-btn`, so it never carries either attribute — the
-   `:host(:is([disabled], [soft-disabled]))` selector reaches it via the
-   reflected host attribute instead. */
-[part="chip"]:disabled,
-[part="chip"][aria-disabled="true"],
-:host(:is([disabled], [soft-disabled])) [part="chip"] {
+/* MD3 disabled, per Google's chip tokens: label and icons at on-surface 38%,
+   outline at 12%; selected and elevated chips trade the outline for an
+   on-surface 12% container; avatars drop to 38% opacity. Not a blanket opacity,
+   which would keep the hue. Matched on the reflected host attributes, so it
+   also reaches input chips, whose [part="chip"] is a plain wrapper `<div>`.
+   `[variant]` is there for specificity: the variant rules below set the same
+   custom properties and would win otherwise. */
+:host([variant]:is([disabled], [soft-disabled])) [part="chip"] {
   pointer-events: none;
   --chip-fg: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  --chip-leading: var(--chip-fg);
   border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
 }
-:host(:is([disabled], [soft-disabled])[selected]) [part="chip"] {
+:host([variant]:is([disabled], [soft-disabled]):is([selected], [elevated])) [part="chip"] {
   --chip-bg: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+  --chip-fg: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  --chip-leading: var(--chip-fg);
+  border-color: transparent;
 }
+:host(:is([disabled], [soft-disabled])) .avatar { opacity: 0.38; }
 
 .label {
   display: inline-flex;
@@ -288,17 +290,15 @@
     border-color: Highlight;
   }
 
-  [part="chip"]:disabled,
-  [part="chip"][aria-disabled="true"],
-  :host(:is([disabled], [soft-disabled])) [part="chip"] {
+  :host([variant]:is([disabled], [soft-disabled])) [part="chip"] {
     --chip-fg: GrayText;
     border-color: GrayText;
   }
-  /* Ties the selected block above on specificity and comes later, so it wins
-     all four properties — otherwise a disabled+selected filter/input chip
-     would keep HighlightText-on-Canvas from the selected rule (near-
-     invisible text) instead of falling back to GrayText. */
-  :host(:is([disabled], [soft-disabled])[selected]) [part="chip"] {
+  /* Outranks the selected block above on all four properties — otherwise a
+     disabled+selected filter/input chip would keep HighlightText-on-Canvas
+     from the selected rule (near-invisible text) instead of falling back to
+     GrayText. */
+  :host([variant]:is([disabled], [soft-disabled]):is([selected], [elevated])) [part="chip"] {
     --chip-bg: Canvas;
     --chip-fg: GrayText;
     --chip-leading: GrayText;

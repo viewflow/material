@@ -369,4 +369,61 @@ describe('material-chip', () => {
     const buttonAfter = await page.find('material-chip >>> button');
     expect(buttonAfter.getAttribute('disabled')).not.toBeNull();
   });
+
+  // The variant rules set --chip-bg / --chip-fg / --chip-leading themselves, so
+  // a disabled rule that loses to them on specificity fails silently: the chip
+  // is inert but still looks enabled. Expected values are Google's
+  // md.comp.<variant>-chip.*.disabled.* tokens.
+  it('disabled: every variant takes the M3 disabled colors, soft-disabled included', async () => {
+    const page = await newE2EPage();
+    const chips: string[] = [];
+    for (const state of ['disabled', 'soft-disabled']) {
+      for (const variant of ['assist', 'filter', 'input', 'suggestion']) {
+        const looks = variant === 'filter' || variant === 'input' ? ['', 'elevated', 'selected'] : ['', 'elevated'];
+        for (const look of looks) {
+          chips.push(`<material-chip variant="${variant}" ${look} ${state} icon="add" label="Tag"></material-chip>`);
+        }
+      }
+    }
+    await page.setContent(`
+      <style>:root { --md-sys-color-on-surface: rgb(0, 0, 0); --md-sys-color-primary: rgb(255, 0, 0); }</style>
+      ${chips.join('')}
+    `);
+
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-chip')).map((el) => {
+        const style = getComputedStyle(el.shadowRoot!.querySelector('[part="chip"]')!);
+        return {
+          color: style.color,
+          icon: getComputedStyle(el.shadowRoot!.querySelector('.icon.leading')!).color,
+          background: style.backgroundColor,
+          border: style.borderTopColor,
+          shadow: style.boxShadow,
+        };
+      }),
+    );
+
+    const clear = 'rgba(0, 0, 0, 0)';
+    expect(painted).toHaveLength(chips.length);
+    painted.forEach((actual, i) => {
+      const filled = /elevated|selected/.test(chips[i]);
+      expect({ chip: chips[i], ...actual }).toEqual({
+        chip: chips[i],
+        color: 'color(srgb 0 0 0 / 0.38)',
+        icon: 'color(srgb 0 0 0 / 0.38)',
+        background: filled ? 'color(srgb 0 0 0 / 0.12)' : clear,
+        border: filled ? clear : 'color(srgb 0 0 0 / 0.12)',
+        shadow: 'none',
+      });
+    });
+  });
+
+  it('disabled: dims the avatar of an input chip to 38%', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-chip variant="input" label="Ada" disabled><img slot="avatar" alt=""></material-chip>
+    `);
+    const avatar = await page.find('material-chip >>> .avatar');
+    expect((await avatar.getComputedStyle()).opacity).toBe('0.38');
+  });
 });

@@ -147,25 +147,27 @@
   color: var(--md-sys-color-primary);
 }
 
-/* MD3 disabled system (placed after the variants so it overrides their live
-   colors): content at on-surface 38%, container/outline at 12% — neutral grey,
-   not a dimmed hue. [aria-disabled="true"] also covers `soft-disabled` — the
-   TSX sets it on [part="button"] for that state (in place of the native
-   `disabled` attribute, which would drop it from the tab order) so it rides
-   the same selectors as regular disabled with no extra rules needed here. */
-[part="button"]:disabled [part="visual"],
-[part="button"][aria-disabled="true"] [part="visual"] {
+/* MD3 disabled, per Google's icon-button tokens: icon at on-surface 38%;
+   filled, tonal and selected outlined sit on an on-surface 10% container;
+   unselected outlined keeps its outline-variant border. Neutral grey, not a
+   dimmed hue. Placed after the variants, and `:host([variant])` lifts it to the
+   specificity of their toggle rules, which would otherwise keep a selected
+   button in its live colors.
+   [aria-disabled="true"] also covers `soft-disabled` — the TSX sets it on
+   [part="button"] for that state (in place of the native `disabled` attribute,
+   which would drop it from the tab order) so it rides the same selectors as
+   regular disabled with no extra rules needed here. */
+:host([variant]) [part="button"]:disabled [part="visual"],
+:host([variant]) [part="button"][aria-disabled="true"] [part="visual"] {
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
 }
 :host([variant="filled"]) [part="button"]:disabled [part="visual"],
 :host([variant="filled"]) [part="button"][aria-disabled="true"] [part="visual"],
 :host([variant="tonal"]) [part="button"]:disabled [part="visual"],
-:host([variant="tonal"]) [part="button"][aria-disabled="true"] [part="visual"] {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
-}
-:host([variant="outlined"]) [part="button"]:disabled [part="visual"],
-:host([variant="outlined"]) [part="button"][aria-disabled="true"] [part="visual"] {
-  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+:host([variant="tonal"]) [part="button"][aria-disabled="true"] [part="visual"],
+:host([variant="outlined"][toggle][selected]) [part="button"]:disabled [part="visual"],
+:host([variant="outlined"][toggle][selected]) [part="button"][aria-disabled="true"] [part="visual"] {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
 }
 
 [part="state-layer"] {
@@ -220,15 +222,15 @@
   :host([variant="outlined"]) [part="visual"] {
     border-color: CanvasText;
   }
-  [part="button"]:disabled [part="visual"],
-  [part="button"][aria-disabled="true"] [part="visual"] {
+  :host([variant]) [part="button"]:disabled [part="visual"],
+  :host([variant]) [part="button"][aria-disabled="true"] [part="visual"] {
     color: GrayText;
   }
   :host([variant="outlined"]) [part="button"]:disabled [part="visual"],
   :host([variant="outlined"]) [part="button"][aria-disabled="true"] [part="visual"] {
     border-color: GrayText;
   }
-  :host([toggle][selected]:not([disabled])) [part="visual"] {
+  :host([toggle][selected]:not([disabled]):not([soft-disabled])) [part="visual"] {
     border: 1px solid Highlight;
   }
 }

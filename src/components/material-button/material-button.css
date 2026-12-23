@@ -49,29 +49,26 @@
   outline-offset: var(--md-focus-ring-offset);
 }
 
-/* MD3 disabled system: content at on-surface 38%, container/outline at 12% —
-   not a blanket opacity, which would keep the primary hue and read as tinted
-   grey rather than neutral. Text/outlined variants carry no fill.
+/* MD3 disabled, per Google's current button tokens: label and icon at
+   on-surface 38%, and every variant — outlined and text included — sits on an
+   on-surface 10% container. Outlined keeps its outline-variant border. Not a
+   blanket opacity, which would keep the primary hue and read as tinted grey.
+   `:host([variant])` is there for specificity: the variant rules below set the
+   same custom properties and beat a bare [part] selector.
    [aria-disabled="true"] also covers `soft-disabled` — the TSX sets it on
    [part="button"] for that state (in place of the native `disabled`
    attribute, which would drop it from the tab order) so it rides the same
    selectors as regular disabled with no extra rules needed here. */
-[part="button"]:disabled,
-[part="button"][aria-disabled="true"] {
+:host([variant]) [part="button"]:disabled,
+:host([variant]) [part="button"][aria-disabled="true"] {
   pointer-events: none;
+  --btn-bg: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
   --btn-fg: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
 }
-:host([variant="filled"]) [part="button"]:disabled,
-:host([variant="filled"]) [part="button"][aria-disabled="true"],
-:host([variant="tonal"]) [part="button"]:disabled,
-:host([variant="tonal"]) [part="button"][aria-disabled="true"],
-:host([variant="elevated"]) [part="button"]:disabled,
-:host([variant="elevated"]) [part="button"][aria-disabled="true"] {
-  --btn-bg: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
-}
-:host([variant="outlined"]) [part="button"]:disabled,
-:host([variant="outlined"]) [part="button"][aria-disabled="true"] {
-  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+/* A selected outlined toggle has no outline, disabled included. */
+:host([variant="outlined"][toggle][selected]) [part="button"]:disabled,
+:host([variant="outlined"][toggle][selected]) [part="button"][aria-disabled="true"] {
+  border-color: transparent;
 }
 
 .icon {
@@ -162,24 +159,24 @@
 /* Selected color treatment per variant (mirrors icon-button's toggle set).
    Unselected toggle variants keep a quieter resting look; selected switches to
    the vivid/emphasis tone. */
-:host([variant="filled"][toggle]:not([selected]):not([disabled])) [part="button"] {
+:host([variant="filled"][toggle]:not([selected]):not([disabled]):not([soft-disabled])) [part="button"] {
   --btn-bg: var(--md-sys-color-surface-container);
   --btn-fg: var(--md-sys-color-on-surface-variant);
 }
-:host([variant="tonal"][toggle][selected]:not([disabled])) [part="button"] {
+:host([variant="tonal"][toggle][selected]:not([disabled]):not([soft-disabled])) [part="button"] {
   --btn-bg: var(--md-sys-color-secondary);
   --btn-fg: var(--md-sys-color-on-secondary);
 }
-:host([variant="elevated"][toggle][selected]:not([disabled])) [part="button"] {
+:host([variant="elevated"][toggle][selected]:not([disabled]):not([soft-disabled])) [part="button"] {
   --btn-bg: var(--md-sys-color-primary);
   --btn-fg: var(--md-sys-color-on-primary);
 }
-:host([variant="outlined"][toggle][selected]:not([disabled])) [part="button"] {
+:host([variant="outlined"][toggle][selected]:not([disabled]):not([soft-disabled])) [part="button"] {
   --btn-bg: var(--md-sys-color-inverse-surface);
   --btn-fg: var(--md-sys-color-inverse-on-surface);
   border-color: transparent;
 }
-:host([variant="text"][toggle][selected]:not([disabled])) [part="button"] {
+:host([variant="text"][toggle][selected]:not([disabled]):not([soft-disabled])) [part="button"] {
   --btn-bg: var(--md-sys-color-secondary-container);
   --btn-fg: var(--md-sys-color-on-secondary-container);
 }
@@ -202,21 +199,23 @@
   :host([variant="outlined"]) [part="button"] {
     border-color: CanvasText;
   }
-  [part="button"]:disabled,
-  [part="button"][aria-disabled="true"] {
+  :host([variant]) [part="button"]:disabled,
+  :host([variant]) [part="button"][aria-disabled="true"] {
     --btn-fg: GrayText;
   }
   :host([variant="outlined"]) [part="button"]:disabled,
-  :host([variant="outlined"]) [part="button"][aria-disabled="true"] {
+  :host([variant="outlined"]) [part="button"][aria-disabled="true"],
+  :host([variant="outlined"][toggle][selected]) [part="button"]:disabled,
+  :host([variant="outlined"][toggle][selected]) [part="button"][aria-disabled="true"] {
     border-color: GrayText;
   }
-  :host([toggle][selected]:not([disabled])) [part="button"] {
+  :host([toggle][selected]:not([disabled]):not([soft-disabled])) [part="button"] {
     border: 1px solid Highlight;
   }
   /* Outlined-selected sets border-color:transparent at higher specificity in
      normal mode; re-assert Highlight here (matching that selector's specificity,
      placed later) so the selected border isn't erased to transparent in HCM. */
-  :host([variant="outlined"][toggle][selected]:not([disabled])) [part="button"] {
+  :host([variant="outlined"][toggle][selected]:not([disabled]):not([soft-disabled])) [part="button"] {
     border-color: Highlight;
   }
 }

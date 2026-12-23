@@ -128,4 +128,50 @@ describe('material-button', () => {
     const buttonAfter = await page.find('material-button >>> button');
     expect(buttonAfter.getAttribute('disabled')).not.toBeNull();
   });
+
+  // The variant and toggle rules set --btn-bg / --btn-fg themselves, so a
+  // disabled rule that loses to them on specificity fails silently: the button
+  // is inert but still looks enabled. Expected values are Google's
+  // md.comp.button.<color>.disabled.* tokens.
+  it('disabled: every variant takes the M3 disabled colors, soft-disabled and toggles included', async () => {
+    const page = await newE2EPage();
+    const variants = ['filled', 'tonal', 'elevated', 'outlined', 'text'];
+    const states = ['disabled', 'disabled href="#"', 'soft-disabled', 'soft-disabled toggle', 'soft-disabled toggle selected'];
+    const buttons: string[] = [];
+    for (const variant of variants) {
+      for (const state of states) {
+        buttons.push(`<material-button variant="${variant}" ${state} icon="add" label="Add"></material-button>`);
+      }
+    }
+    await page.setContent(`
+      <style>
+        :root { --md-sys-color-on-surface: rgb(0, 0, 0); --md-sys-color-outline-variant: rgb(0, 0, 255); }
+      </style>
+      ${buttons.join('')}
+    `);
+
+    const painted = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-button')).map((el) => {
+        const style = getComputedStyle(el.shadowRoot!.querySelector('[part="button"]')!);
+        return {
+          color: style.color,
+          background: style.backgroundColor,
+          border: style.borderTopWidth === '0px' ? 'none' : style.borderTopColor,
+          shadow: style.boxShadow,
+        };
+      }),
+    );
+
+    expect(painted).toHaveLength(buttons.length);
+    painted.forEach((actual, i) => {
+      const outline = buttons[i].includes('toggle selected') ? 'rgba(0, 0, 0, 0)' : 'rgb(0, 0, 255)';
+      expect({ button: buttons[i], ...actual }).toEqual({
+        button: buttons[i],
+        color: 'color(srgb 0 0 0 / 0.38)',
+        background: 'color(srgb 0 0 0 / 0.1)',
+        border: buttons[i].includes('outlined') ? outline : 'none',
+        shadow: 'none',
+      });
+    });
+  });
 });

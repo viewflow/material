@@ -207,29 +207,16 @@
   z-index: 1;
 }
 
-/* MD3 disabled: content on-surface 38%, container/outline 12% — not a blanket
-   opacity (which keeps the hue and reads as tinted grey). */
+/* MD3 disabled — split buttons use Google's button tokens: label and icon at
+   on-surface 38%, every variant (outlined included) on an on-surface 10%
+   container, outlined keeps its outline-variant border. Not a blanket opacity,
+   which keeps the hue and reads as tinted grey. */
 .leading:disabled,
 .leading[aria-disabled="true"],
 .trailing:disabled {
   pointer-events: none;
+  --sb-bg: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
   --sb-fg: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
-}
-:host([variant="filled"]) .leading:disabled,
-:host([variant="filled"]) .leading[aria-disabled="true"],
-:host([variant="filled"]) .trailing:disabled,
-:host([variant="tonal"]) .leading:disabled,
-:host([variant="tonal"]) .leading[aria-disabled="true"],
-:host([variant="tonal"]) .trailing:disabled,
-:host([variant="elevated"]) .leading:disabled,
-:host([variant="elevated"]) .leading[aria-disabled="true"],
-:host([variant="elevated"]) .trailing:disabled {
-  --sb-bg: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
-}
-:host([variant="outlined"]) .leading:disabled,
-:host([variant="outlined"]) .leading[aria-disabled="true"],
-:host([variant="outlined"]) .trailing:disabled {
-  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
 }
 
 /* State layer — fills the button on hover / focus / press. */
@@ -281,6 +268,7 @@
     0 1px 3px 1px rgb(0 0 0 / .15);
 }
 :host([variant="elevated"]) .leading:disabled,
+:host([variant="elevated"]) .leading[aria-disabled="true"],
 :host([variant="elevated"]) .trailing:disabled { box-shadow: none; }
 :host([variant="outlined"]) {
   --sb-bg: transparent;
