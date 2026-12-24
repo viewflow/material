@@ -26,7 +26,12 @@ import { dirname, join } from 'node:path';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const pkg = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8'));
-const docs = JSON.parse(readFileSync(join(root, 'dist/docs.json'), 'utf8'));
+const docsPath = join(root, 'dist/docs.json');
+// Stencil writes some paths in full, from the root of the disk. They say
+// nothing to a reader of the package but where it was built.
+const docsJson = readFileSync(docsPath, 'utf8').replaceAll(`${root}/`, '');
+writeFileSync(docsPath, docsJson);
+const docs = JSON.parse(docsJson);
 
 /** web-types wants a plain string; docs entries carry markdown-ish text. */
 const description = (entry) => (entry.docs || '').trim() || undefined;

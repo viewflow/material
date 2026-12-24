@@ -68,8 +68,9 @@ const getChromeHeadlessShellPath = () => {
 // when `headless: 'shell'` is active, which launches the system Chrome on macOS.
 // Puppeteer 21 also resolves its full `.app` browser for Stencil's string
 // `shell` mode; point it at Puppeteer's headless-shell binary unless the caller
-// opts into a different browser explicitly.
-if (!process.env.PUPPETEER_EXECUTABLE_PATH && !process.env.CHROME_PATH) {
+// opts into a different browser explicitly. Only for the browser tests: a build
+// runs without a browser, and the machine may have none.
+if (process.argv.includes('--e2e') && !process.env.PUPPETEER_EXECUTABLE_PATH && !process.env.CHROME_PATH) {
   process.env.PUPPETEER_EXECUTABLE_PATH = getChromeHeadlessShellPath();
 }
 
