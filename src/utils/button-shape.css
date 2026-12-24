@@ -1,0 +1,53 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+/* Size and shape of a button and an icon button, on their .shape element.
+   --btn-square is the square shape and a selected round toggle, --btn-pressed
+   any shape under a press. A button group sets --btn-fill, the width to take,
+   and --btn-r-start and --btn-r-end, the corners on each side. */
+@import "./ripple.css";
+
+:host {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+:host(:is([size="xs"], [size="s"])) { --btn-h: 2.5rem; --btn-square: 0.75rem; --btn-pressed: 0.5rem; }
+:host([size="xs"]) { --btn-h: 2rem; }
+:host([size="m"]) { --btn-h: 3.5rem; --btn-square: 1rem; --btn-pressed: 0.75rem; }
+:host(:is([size="l"], [size="xl"])) { --btn-h: 6rem; --btn-square: 1.75rem; --btn-pressed: 1rem; }
+:host([size="l"]) { --btn-line: 2px; }
+:host([size="xl"]) { --btn-h: 8.5rem; --btn-line: 3px; }
+
+.shape {
+  /* A pill is half the height, not a big number: from there the corners would
+     stay at their limit for most of the way to another shape. */
+  --btn-r: calc(var(--btn-h) / 2);
+  box-sizing: border-box;
+  width: var(--btn-fill);
+  height: var(--btn-h);
+  border-start-start-radius: var(--btn-r-start, var(--btn-r-active, var(--btn-r)));
+  border-end-start-radius: var(--btn-r-start, var(--btn-r-active, var(--btn-r)));
+  border-start-end-radius: var(--btn-r-end, var(--btn-r-active, var(--btn-r)));
+  border-end-end-radius: var(--btn-r-end, var(--btn-r-active, var(--btn-r)));
+}
+:host([shape="square"]:not([toggle][selected])) .shape,
+:host([shape="round"][toggle][selected]) .shape { --btn-r: var(--btn-square); }
+[part="button"]:active:not([aria-disabled="true"]) { --btn-r-active: var(--btn-pressed); }
+
+[part="button"]:focus-visible { outline: 0; }
+[part="button"]:focus-visible .shape,
+.shape:focus-visible {
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
+}

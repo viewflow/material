@@ -23,13 +23,11 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { Field, FieldTone, Supporting, countOf, markTabbed } from '../../utils/field';
 import { dispatchNativeEvents, activateOnLabelClick } from '../../utils/form-events';
 import { handleInvalidEvent, defineValiditySurface } from '../../utils/native-validation';
 
 export type MaterialTextareaVariant = 'filled' | 'outlined';
-
-// Line-box height matches MD3 textarea spec (24dp per line).
-const LINE_H = 24;
 
 @Component({
   tag: 'material-textarea',
@@ -53,7 +51,6 @@ export class MaterialTextarea {
   @Prop() errorText?: string;
   @Prop({ reflect: true }) error = false;
   @Prop() trailingIcon?: string;
-  @Prop() wideTrailing = false;
   @Prop() maxLength?: number;
   @Prop() rows = 3;
   @Prop() autoResize = false;
@@ -78,21 +75,14 @@ export class MaterialTextarea {
     this.defaultValue = this.value;
   }
 
-  private teardownLabelActivation?: () => void;
-
   componentDidLoad() {
     this.applyAutoResize();
     // External <label for="…"> / internals.labels click activation: the
     // inner <label htmlFor="input"> only wires clicks within the shadow
     // tree — an outside label needs this to reach the inner textarea.
-    this.teardownLabelActivation = activateOnLabelClick(this.el, () => {
+    activateOnLabelClick(this.el, () => {
       this.textareaEl?.focus();
     });
-  }
-
-  disconnectedCallback() {
-    this.teardownLabelActivation?.();
-    this.teardownLabelActivation = undefined;
   }
 
   connectedCallback() {
@@ -220,19 +210,14 @@ export class MaterialTextarea {
   }
 
   private applyAutoResize() {
-    if (!this.autoResize || !this.textareaEl) return;
-    // scrollHeight is content + padding (border-box), so the row minimum/maximum
-    // must include the textarea's vertical padding too — otherwise min-rows=3
-    // yields ~1.5 visible lines because the padding eats into the line box.
-    const cs = getComputedStyle(this.textareaEl);
-    const padY = parseFloat(cs.paddingTop || '0') + parseFloat(cs.paddingBottom || '0');
-    const min = (this.minRows ?? this.rows) * LINE_H + padY;
-    const max = this.maxRows ? this.maxRows * LINE_H + padY : Infinity;
-    this.textareaEl.style.height = 'auto';
-    const next = Math.max(min, Math.min(this.textareaEl.scrollHeight, max));
-    this.textareaEl.style.height = `${next}px`;
-    this.textareaEl.style.overflowY =
-      this.textareaEl.scrollHeight > max ? 'auto' : 'hidden';
+    const ta = this.textareaEl;
+    if (!this.autoResize || !ta) return;
+    const line = parseFloat(getComputedStyle(ta).lineHeight);
+    const min = (this.minRows ?? this.rows) * line;
+    const max = this.maxRows ? this.maxRows * line : Infinity;
+    ta.style.height = 'auto';
+    ta.style.height = `${Math.max(min, Math.min(ta.scrollHeight, max))}px`;
+    ta.style.overflowY = ta.scrollHeight > max ? 'auto' : 'hidden';
   }
 
   private handleInput = (e: Event) => {
@@ -251,125 +236,49 @@ export class MaterialTextarea {
   };
 
   render() {
-    const { variant, label, helpText,
-            trailingIcon, maxLength, rows } = this;
-
     // See material-textfield's render() for the error/errorText fold-in and
     // empty-errorText-falls-back-to-helpText rationale.
     const error = this.error || this.nativeError;
     const errorText = this.errorText || this.nativeErrorText;
-
+    const subText = (error && errorText) ? errorText : this.helpText;
+    const tone: FieldTone = this.disabled ? 'disabled' : error ? 'error' : 'idle';
     const hasTrailingSlot = !!this.el.querySelector(':scope > [slot="trailing"]');
-    const hasTrailingAction = hasTrailingSlot;
-    const showStaticTrailing = !!trailingIcon && !hasTrailingAction;
-    const reserveTrailing = !!trailingIcon || hasTrailingAction;
 
-    const disabled = this.disabled;
-    const subText = (error && errorText) ? errorText : helpText;
-    const showCounter = typeof maxLength === 'number';
-    const tone = disabled ? 'disabled' : error ? 'error' : 'idle';
-
-    // Safari's :has(textarea:not(:placeholder-shown)) doesn't reliably
-    // re-evaluate after a programmatic value assignment, leaving the label
-    // stuck "down". Mirror the textfield fix: an explicit is-filled class on
-    // the shell drives the float too.
-    const hasValue = (this.value ?? '') !== '';
-    const shellBase = hasValue ? 'shell is-filled' : 'shell';
-
-    const renderTrailing = () => (
-      (showStaticTrailing || hasTrailingAction) && (
-        <span class={`trailing ${tone}`}>
-          {showStaticTrailing
-            ? <span class="icon" aria-hidden="true">{trailingIcon}</span>
-            : <slot name="trailing" />}
-        </span>
-      )
-    );
-
-    const trailingStyle: { [k: string]: string } = {
-      paddingRight: reserveTrailing ? (this.wideTrailing ? '6rem' : '3rem') : '1rem',
-    };
-
-    const renderTextarea = (variantCls: string) => (
-      <textarea
-        ref={el => (this.textareaEl = el)}
-        id="input"
-        class={`input ${variantCls}`}
-        style={trailingStyle}
-        name={this.name}
-        rows={rows}
-        placeholder={this.placeholder ?? ' '}
-        disabled={this.disabled}
+    return [
+      <Field
+        variant={this.variant}
+        tone={tone}
+        label={this.label}
         required={this.required}
-        readonly={this.readOnly}
-        maxLength={maxLength}
-        aria-label={this.ariaLabel}
-        aria-invalid={error ? 'true' : null}
-        aria-describedby={subText ? 'description' : null}
-        onInput={this.handleInput}
-        onChange={this.handleChange}>{this.value}</textarea>
-    );
-
-    const renderSupporting = () => (subText || showCounter) && (
-      <div class="supporting">
-        <span id="description" class={tone}
-              role={error && !this.refreshErrorAlert ? 'alert' : undefined}>
-          {subText}
-        </span>
-        {showCounter && (
-          <span class="counter">
-            {(this.value?.length ?? 0)}/{maxLength}
-          </span>
+        floated={!!(this.value || this.placeholder)}
+        trailing={hasTrailingSlot ? <slot name="trailing" /> : this.trailingIcon && (
+          <span class="icon" aria-hidden="true">{this.trailingIcon}</span>
         )}
-      </div>
-    );
-
-    if (variant === 'filled') {
-      return (
-        <div class="wrapper">
-          <div class={`${shellBase} filled ${tone}`}>
-            {renderTrailing()}
-            {renderTextarea('filled')}
-            {label && (
-              <label htmlFor="input" class={`label filled ${tone}`}>
-                {label}{this.required ? ' *' : ''}
-              </label>
-            )}
-            <span class={`indicator ${tone}`} aria-hidden="true"></span>
-          </div>
-          {renderSupporting()}
-        </div>
-      );
-    }
-
-    // Outlined: label rests aligned with the textarea's first input line
-    // (24dp below the top edge, per the multi-line spec). Floats up to sit
-    // centred on the top stroke, matching textfield's notch.
-    return (
-      <div class="wrapper">
-        <div class={`${shellBase} outlined ${tone}`}>
-          {renderTrailing()}
-          {/* Clip the textarea's top 24dp so scrolled content can't render
-              under the floated label / notch. The top padding already
-              positions text at y=24, so the clip is invisible at rest. */}
-          {renderTextarea('outlined')}
-          {label && (
-            <label htmlFor="input" class={`label outlined ${tone}`}>
-              {label}{this.required ? ' *' : ''}
-            </label>
-          )}
-          <fieldset aria-hidden="true" class={`fieldset ${tone}`}>
-            {label && (
-              <legend class="legend">
-                <span class="legend-text">
-                  {label}{this.required ? ' *' : ''}
-                </span>
-              </legend>
-            )}
-          </fieldset>
-        </div>
-        {renderSupporting()}
-      </div>
-    );
+      >
+        <textarea
+          ref={el => (this.textareaEl = el)}
+          id="input"
+          class="input"
+          name={this.name}
+          rows={this.rows}
+          placeholder={this.placeholder || ' '}
+          disabled={this.disabled}
+          required={this.required}
+          readonly={this.readOnly}
+          maxLength={this.maxLength}
+          aria-label={this.ariaLabel}
+          aria-invalid={error ? 'true' : null}
+          aria-describedby={subText ? 'description' : null}
+          onFocus={markTabbed}
+          onInput={this.handleInput}
+          onChange={this.handleChange}>{this.value}</textarea>
+      </Field>,
+      <Supporting
+        tone={tone}
+        text={subText}
+        counter={countOf(this.value, this.maxLength)}
+        alert={error && !this.refreshErrorAlert}
+      />,
+    ];
   }
 }

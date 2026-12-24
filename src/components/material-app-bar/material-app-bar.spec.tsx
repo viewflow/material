@@ -50,24 +50,13 @@ describe('material-app-bar', () => {
       components: [MaterialAppBar],
       html: `<material-app-bar variant="medium"></material-app-bar>`,
     });
+    expect(page.root!.shadowRoot!.querySelector('.bar.flexible')).not.toBeNull();
     page.rootInstance.scrolled = true;
     await page.waitForChanges();
 
     expect(page.root!.getAttribute('scrolled')).toBe('');
     const bar = page.root!.shadowRoot!.querySelector('.bar')!;
-    expect(bar.getAttribute('data-collapsed')).toBe('');
-  });
-
-  it('never collapses the small variant even when scrolled', async () => {
-    const page = await newSpecPage({
-      components: [MaterialAppBar],
-      html: `<material-app-bar variant="small"></material-app-bar>`,
-    });
-    page.rootInstance.scrolled = true;
-    await page.waitForChanges();
-
-    const bar = page.root!.shadowRoot!.querySelector('.bar')!;
-    expect(bar.getAttribute('data-collapsed')).toBeNull();
+    expect(bar.classList.contains('flexible')).toBe(false);
   });
 
   it('does not collapse when collapseOnScroll is false', async () => {
@@ -78,8 +67,7 @@ describe('material-app-bar', () => {
     page.rootInstance.scrolled = true;
     await page.waitForChanges();
 
-    const bar = page.root!.shadowRoot!.querySelector('.bar')!;
-    expect(bar.getAttribute('data-collapsed')).toBeNull();
+    expect(page.root!.shadowRoot!.querySelector('.bar.flexible')).not.toBeNull();
   });
 
   it('has no has-content class on the subtitle wrapper until the subtitle slot is assigned content', async () => {

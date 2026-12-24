@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/ripple.css";
+
 /* Stepper header — M2 anatomy, M3 tokens, rem-based for the density picker. */
 
 :host {
@@ -19,6 +21,7 @@
 /* --- header item ----------------------------------------------------------- */
 
 .item {
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -41,10 +44,9 @@
 }
 
 .item:focus-visible {
-  /* 2px width predates the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 .circle {

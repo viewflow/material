@@ -70,6 +70,16 @@ describe('material-dialog', () => {
     expect(dialog.getAttribute('aria-labelledby')).toBeNull();
   });
 
+  it('no actions: hides their row, and aria-label names the dialog', async () => {
+    const page = await newSpecPage({
+      components: [MaterialDialog],
+      html: `<material-dialog aria-label="Select time"></material-dialog>`,
+    });
+    const dialog = page.root!.shadowRoot!.querySelector('dialog')!;
+    expect(dialog.getAttribute('aria-label')).toBe('Select time');
+    expect(dialog.querySelector('.dlg__actions')!.hasAttribute('hidden')).toBe(true);
+  });
+
   it('icon prop: renders the glyph, hidden with aria-hidden', async () => {
     const page = await newSpecPage({
       components: [MaterialDialog],

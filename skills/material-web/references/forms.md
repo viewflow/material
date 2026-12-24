@@ -31,7 +31,7 @@ Single-line text input, MD3 filled/outlined.
 
 - `variant` — `"filled"` | `"outlined"` (default `outlined`).
 - `type` — `text` | `email` | `password` | `number` | `tel` | `url` | `search`.
-- `leading-icon` / `trailing-icon` (Material Symbols names), `leading-text` / `trailing-text` (e.g. `$`, `.00`), `password-toggle` (show/hide eye for `type=password`), `placeholder`, `max-length`.
+- `leading-icon` / `trailing-icon` (Material Symbols names), or your own content in `slot="leading"` / `slot="trailing"` (several buttons: give each one the slot, without a wrapper), `leading-text` / `trailing-text` (e.g. `$`, `.00`), `password-toggle` (show/hide eye for `type=password`), `placeholder`, `max-length`.
 - Events: `valueChange` (`{value}`, on commit/blur) and `valueInput` (`{value}`, per keystroke).
 - For formatted numbers/masks/dates use the dedicated components in `references/fields.md`, not `type=number`.
 

@@ -9,6 +9,10 @@
  * help as a derived work: placing it in a model's context is copying it.
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
+@import "../../utils/list-item.css";
+@import "../../utils/popup.css";
+
+/* The contained style of m3.material.io/components/search/specs. */
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -27,32 +31,24 @@
 }
 
 :host(.disabled) {
-  opacity: 0.4;
+  opacity: 0.38;
   pointer-events: none;
 }
 
-.frame {
-  display: block;
-  width: 100%;
-}
-
-/* --- search bar (contained style: 56dp pill on surface-container-high) --- */
+/* --- search bar ----------------------------------------------------------- */
 
 .bar {
   position: relative;
   display: flex;
   align-items: center;
-  gap: 0.25rem;
   width: 100%;
   height: 3.5rem;
-  padding-inline: 1rem 0.5rem;
-  border-radius: 9999px;
+  padding-inline: 0.25rem;
+  border-radius: 1.75rem;
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface-variant);
   cursor: text;
-  transition:
-    margin-inline 250ms cubic-bezier(0.2, 0, 0, 1),
-    width 250ms cubic-bezier(0.2, 0, 0, 1);
+  transition: margin-inline var(--md-motion-spatial), width var(--md-motion-spatial);
 }
 
 /* Expressive focus motion (spec: pane margins 24dp unfocused → 12dp focused,
@@ -63,29 +59,16 @@
   width: calc(100% + 2 * var(--search-focus-expand, 0.75rem));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .bar {
-    transition: none;
-  }
-}
-
-/* Hover/pressed state layer over the pill. */
 .bar::after {
   content: '';
   position: absolute;
   inset: 0;
   border-radius: inherit;
   pointer-events: none;
-  background: transparent;
-  transition: background-color 120ms linear;
+  transition: background-color 15ms linear;
 }
-
 :host(:not(.view-open)) .bar:hover::after {
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
-}
-
-:host(:not(.view-open)) .bar:active::after {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
 }
 
 /* Keyboard focus lands on the input, which has no visible outline of its
@@ -96,34 +79,28 @@
 .bar:has(.input:focus-visible) {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
+/* Centered where the back button will be, 48dp wide. */
 .lead-icon {
-  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
-  font-weight: normal;
-  font-size: 1.5rem;
-  line-height: 1;
   flex: none;
+  width: 3rem;
+  text-align: center;
+  font: 1.5rem/1 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
   color: var(--md-sys-color-on-surface);
   direction: ltr;
-  margin-inline-end: 0.25rem;
-}
-
-.back {
-  flex: none;
-  margin-inline-start: -0.5rem;
 }
 
 /* arrow_back is a navigation arrow — it points toward "back", so mirror the
    glyph in RTL (the icon button renders it direction-agnostic). */
-.back:dir(rtl) {
-  scale: -1 1;
-}
+.back:dir(rtl), .go:dir(rtl) { scale: -1 1; }
 
 .input {
   flex: 1 1 auto;
   min-width: 0;
   height: 100%;
+  margin-inline: 0.25rem;
   border: 0;
   outline: none;
   background: transparent;
@@ -131,13 +108,14 @@
   font: inherit;
   font-size: 1rem;
   line-height: 1.5rem;
-  letter-spacing: 0.03125em;
+  letter-spacing: 0.03125rem;
   color: var(--md-sys-color-on-surface);
   caret-color: var(--md-sys-color-primary);
 }
 
 .input::placeholder {
   color: var(--md-sys-color-on-surface-variant);
+  opacity: 1;
 }
 
 /* Chrome draws its own clearer in type=search inputs — ours replaces it. */
@@ -147,119 +125,38 @@
   appearance: none;
 }
 
-.clear {
-  flex: none;
-}
-
 .trailing {
   flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 0.25rem;
 }
+/* As wide a target as an icon button has. */
+.trailing ::slotted(material-avatar) { margin-inline: 0.5rem !important; }
 
-/* --- suggestion / result list (shared by docked popup and fullscreen) ----- */
+/* --- suggestions and results ---------------------------------------------- */
 
-.list {
-  padding-block: 0.5rem;
-}
-
-.row {
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  min-height: 3rem;
-  padding-inline: 1rem;
-  padding-block: 0.375rem;
-  font-size: 1rem;
-  color: var(--md-sys-color-on-surface);
-  cursor: pointer;
-}
+.list { padding-block: 0.25rem; }
 
 .row.highlighted {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
+  --corner: 1rem;
+  --layer: 10%;
 }
 
-.row:active {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
-}
-
-.row.disabled {
-  opacity: 0.38;
-  pointer-events: none;
-}
-
-.row-icon {
-  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
-  font-weight: normal;
-  font-size: 1.5rem;
-  line-height: 1;
-  flex: none;
-  color: var(--md-sys-color-on-surface-variant);
-  direction: ltr;
-}
-
-.row-avatar {
-  flex: none;
-}
-
-.row-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.row-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.row-label .match {
+.match {
   font-weight: 600;
   color: var(--md-sys-color-primary);
 }
 
-.row-supporting {
-  font-size: 0.875rem;
-  color: var(--md-sys-color-on-surface-variant);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-/* "Navigates away" affordance on href rows; the arrow points toward the
-   reading start, so mirror it in RTL. */
-.row-go {
-  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
-  font-weight: normal;
-  font-size: 1.25rem;
-  line-height: 1;
-  flex: none;
-  color: var(--md-sys-color-on-surface-variant);
-  direction: ltr;
-}
-
-.row-go:dir(rtl) {
-  scale: -1 1;
-}
-
 .section {
-  padding-inline: 1rem;
-  padding-block: 0.5rem 0.25rem;
+  padding: 0.5rem 1rem 0.25rem;
   font-size: 0.75rem;
   font-weight: 500;
-  letter-spacing: 0.03em;
+  line-height: 1rem;
+  letter-spacing: 0.03125rem;
   color: var(--md-sys-color-on-surface-variant);
 }
-
 /* Spec guideline: gaps separate list groups. */
-.section.gap {
-  margin-top: 0.5rem;
-  border-top: 1px solid var(--md-sys-color-outline-variant);
-  padding-top: 0.75rem;
-}
+.section.gap { margin-top: 0.5rem; }
 
 .status {
   min-height: 3rem;
@@ -269,44 +166,18 @@
   color: var(--md-sys-color-on-surface-variant);
   font-size: 0.875rem;
 }
-
-.status.loading-more {
-  min-height: 2rem;
-}
+.status.loading-more { min-height: 2rem; }
 
 /* --- docked view: results container tracks 2dp below the bar -------------- */
 
 .popup {
-  position: fixed;
-  inset: unset;
-  margin: 0;
   padding: 0;
-  border: 0;
   max-width: min(45rem, calc(100vw - 1rem));
   overflow-y: auto;
   background: var(--md-sys-color-surface-container-high);
   color: var(--md-sys-color-on-surface);
-  border-radius: 1rem; /* spec: docked results shape = rounded */
-  box-shadow:
-    0 2px 6px 2px rgb(0 0 0 / 0.15),
-    0 1px 2px 0 rgb(0 0 0 / 0.3);
-}
-
-.popup:popover-open {
-  animation: search-pop-in 120ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-@keyframes search-pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(-0.25rem);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .popup:popover-open {
-    animation: none;
-  }
+  border-radius: 0.75rem;
+  box-shadow: var(--md-sys-elevation-3);
 }
 
 /* --- fullscreen view (compact windows) ------------------------------------ */
@@ -320,23 +191,20 @@
   display: flex;
   flex-direction: column;
   background: var(--md-sys-color-surface-container-low);
-  padding: 0.75rem; /* spec: 12dp focused margins */
-  max-width: none;
 }
 
 :host(.fullscreen) .bar {
   flex: none;
+  width: auto;
+  margin: 0.75rem 0.75rem 0;
 }
 
-:host(.fullscreen) .sheet {
+.sheet {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  margin-top: 0.125rem; /* spec: 2dp bar-to-results gap */
-  border-radius: 1rem;
-  background: var(--md-sys-color-surface-container-high);
 }
 
-.option-source {
-  display: none;
+@media (forced-colors: active) {
+  .bar { border: 1px solid; }
 }

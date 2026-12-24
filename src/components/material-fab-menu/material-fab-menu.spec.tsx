@@ -55,7 +55,8 @@ describe('material-fab-menu', () => {
     });
     const fab = page.root!.shadowRoot!.querySelector('[part="fab"]')!;
     expect(fab.getAttribute('aria-expanded')).toBe('true');
-    expect(fab.querySelector('.icon')!.textContent).toBe('clear');
+    expect(page.root!.hasAttribute('open')).toBe(true);
+    expect(fab.querySelector('.icon.close')!.textContent).toBe('clear');
   });
 
   it('a custom icon prop replaces the default glyph while closed', async () => {

@@ -12,6 +12,7 @@
 
 import { newSpecPage } from '@stencil/core/testing';
 import { MaterialDatetimeField } from './material-datetime-field';
+import { MaterialTimePicker } from '../material-time-picker/material-time-picker';
 
 describe('material-datetime-field', () => {
   it('renders a textfield, hidden input, calendar and time picker', async () => {
@@ -119,5 +120,56 @@ describe('material-datetime-field', () => {
     expect(page.rootInstance.view).toBe('time');
     expect(page.root!.querySelector('material-calendar')!.hasAttribute('hidden')).toBe(true);
     expect(page.root!.querySelector('material-time-picker')!.hasAttribute('hidden')).toBe(false);
+  });
+
+  it('offers only typing while the window is too low for the dial', async () => {
+    const media = jest.spyOn(globalThis as any, 'matchMedia').mockReturnValue({ matches: true });
+    const page = await newSpecPage({
+      components: [MaterialDatetimeField],
+      html: `<material-datetime-field></material-datetime-field>`,
+    });
+    const buttons = () => page.root!.querySelectorAll('.dtf__actions material-icon-button');
+    (buttons()[0] as HTMLElement).click();
+    await page.waitForChanges();
+    expect(buttons()).toHaveLength(1);
+    expect((page.root!.querySelector('material-time-picker') as any).getAttribute('view')).toBe('input');
+
+    media.mockRestore();
+    page.win.dispatchEvent(new Event('resize'));
+    await page.waitForChanges();
+    expect(buttons()).toHaveLength(2);
+    expect((page.root!.querySelector('material-time-picker') as any).getAttribute('view')).toBe('dial');
+  });
+
+  it('in the time view a second button switches to typing, and OK waits for a time that exists', async () => {
+    const page = await newSpecPage({
+      components: [MaterialDatetimeField, MaterialTimePicker],
+      html: `<material-datetime-field value="2024-03-15T09:00" mode="24"></material-datetime-field>`,
+    });
+    const field = page.root!;
+    field.querySelector('material-calendar')!
+      .dispatchEvent(new CustomEvent('dateSelect', { detail: { value: '2024-03-15' }, bubbles: true }));
+    const buttons = () => Array.from(field.querySelectorAll('.dtf__actions material-icon-button')) as HTMLElement[];
+    expect(buttons()).toHaveLength(1);
+    buttons()[0].click();
+    await page.waitForChanges();
+    buttons()[1].click();
+    await page.waitForChanges();
+
+    const picker = field.querySelector('material-time-picker')!;
+    expect(picker.getAttribute('view')).toBe('input');
+    const hour = picker.shadowRoot!.querySelector('input.field') as HTMLInputElement;
+    const type = async (text: string) => {
+      hour.value = text;
+      hour.dispatchEvent(new Event('input', { bubbles: true }));
+      await page.waitForChanges();
+      (field.querySelector('material-button[variant="filled"]') as HTMLElement).click();
+      await page.waitForChanges();
+    };
+
+    await type('25');
+    expect(page.rootInstance.value).toBe('2024-03-15T09:00');
+    await type('17');
+    expect(page.rootInstance.value).toBe('2024-03-15T17:00');
   });
 });

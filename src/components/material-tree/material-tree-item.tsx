@@ -19,6 +19,7 @@ import {
   Prop,
   h,
 } from '@stencil/core';
+import { Ripple } from '../../utils/ripple';
 
 // One node of material-tree. Renders its own row (chevron / checkbox / icon /
 // label / trailing cells); children are light-DOM material-tree-items — either
@@ -141,8 +142,11 @@ export class MaterialTreeItem {
         <div
           class={{ row: true, disabled: this.disabled, dense: this.dense }}
           part="row"
+          data-ripple
+          aria-disabled={this.disabled ? 'true' : null}
           onClick={this.onRowClick}
         >
+          <Ripple />
           {this.loading ? (
             <span class="spinner" aria-hidden="true">progress_activity</span>
           ) : expandable ? (
@@ -151,8 +155,10 @@ export class MaterialTreeItem {
               class="chevron"
               tabIndex={-1}
               aria-hidden="true"
+              data-ripple
               onClick={this.toggle}
             >
+              <Ripple />
               <span class={{ 'chevron-icon': true, open: this.expanded }}>chevron_right</span>
             </button>
           ) : (

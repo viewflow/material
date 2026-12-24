@@ -29,7 +29,6 @@
 | `type`           | `type`            |             | `"email" \| "number" \| "password" \| "search" \| "tel" \| "text" \| "url"` | `'text'`     |
 | `value`          | `value`           |             | `string`                                                                    | `''`         |
 | `variant`        | `variant`         |             | `"filled" \| "outlined"`                                                    | `'outlined'` |
-| `wideTrailing`   | `wide-trailing`   |             | `boolean`                                                                   | `false`      |
 
 
 ## Events

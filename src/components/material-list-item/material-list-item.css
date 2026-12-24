@@ -9,229 +9,86 @@
  * help as a derived work: placing it in a model's context is copying it.
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
-
-@import "../../utils/ripple.css";
-
-/* Preflight normally provides this; restore it now that the component no
-   longer adopts the shared Tailwind stylesheet — several rules below combine
-   width/padding on the same box and need border-box to size correctly. */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
+@import "../../utils/list-item.css";
 
 :host {
   display: block;
-  outline: none;
-}
-
-:host(:focus-visible) > div,
-:host(:focus-visible) > a > div {
-  /* Inset ring (row has no room for an outward offset); 2px width predates
-     the 3px MD3 default — kept for visual continuity with the row's density. */
-  --md-focus-ring-width: 2px;
-  --md-focus-ring-offset: -0.125rem;
-  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
-  outline-offset: var(--md-focus-ring-offset);
-}
-
-:host([divider="top"]) {
-  border-top: 1px solid var(--md-sys-color-outline-variant);
-}
-
-:host([divider="bottom"]) {
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
+  outline: 0;
 }
 
 .link {
   display: block;
-  text-decoration: none;
   color: inherit;
+  text-decoration: none;
 }
 
-.row {
-  position: relative;
-  display: flex;
-  width: 100%;
-  align-items: center;
-  min-height: 3.5rem;
-  padding: 0.5rem 1rem;
-  gap: 1rem;
-  cursor: pointer;
-  user-select: none;
-  color: var(--md-sys-color-on-surface);
+.three-line { align-items: flex-start; }
+
+.row:is(.selected, .active),
+:host(:focus-visible) .row { --corner: 1rem; }
+
+:host(:focus-visible) .row {
+  --layer: 10%;
+  --md-focus-ring-offset: -3px;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
-.row.two-line {
-  min-height: 4.5rem;
+.selected:not(.disabled) {
+  --color: var(--md-sys-color-secondary-container);
+  --text: var(--md-sys-color-on-secondary-container);
+  --detail: var(--md-sys-color-on-secondary-container);
 }
 
-.row.three-line {
-  min-height: 5.5rem;
-  align-items: flex-start;
-  padding-top: 0.75rem;
-  padding-bottom: 0.75rem;
+.active:not(.disabled) {
+  --color: color-mix(in srgb, var(--md-sys-color-secondary-container) 40%, var(--list-item-color, transparent));
 }
 
-.row.dense {
-  padding-top: 0.25rem;
-  padding-bottom: 0.25rem;
+/* Google's token has the container of a selected row at 38% as well, but the
+   state pictures draw 10%, like every other disabled container; at 38% it would
+   swallow the text. */
+.disabled:is(.selected, .active) {
+  --color: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
 }
 
-.row.expressive {
-  border-radius: 1rem;
-  margin: 0 0.5rem;
-  width: calc(100% - 1rem);
+.row > ::slotted(*), .trailing-text { flex-shrink: 0; }
+
+.overline, .trailing-text {
+  font-size: 0.6875rem;
+  font-weight: 500;
+  letter-spacing: 0.00625rem;
+  line-height: 1rem;
 }
-
-.row.selected {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-
-.row.expressive.selected {
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-}
-
-.row.active {
-  background: color-mix(in srgb, var(--md-sys-color-secondary-container) 40%, transparent);
-}
-
-/* MD3 disabled, per Google's list tokens: text and icons at on-surface 38%, a
-   selected row on a neutral container. The token table puts that container at
-   38% as well, but Google's own state pictures draw 10%, like every other
-   disabled container; at 38% it would swallow the text.
-   The opacity sits on the parts, not the row, so the container keeps its own
-   value and a slotted control that is itself disabled isn't dimmed twice. */
-.row.disabled { pointer-events: none; }
-.row.disabled,
-.row.disabled.selected { color: var(--md-sys-color-on-surface); }
-.row.disabled:is(.selected, .active) {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
-}
-.row.disabled :is(.icon, .text, .trailing-text),
-.row.disabled :is(.leading, .trailing) ::slotted(:not([disabled])) { opacity: .38; }
-.row.disabled :is(.overline, .supporting-text, .trailing-text, .trailing-icon) { color: inherit; }
-
-.state-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: var(--md-sys-color-on-surface);
-  opacity: 0;
-  transition: background-color 15ms linear;
-}
-
-/* Press feedback comes from the shared ripple (held 12% layer); hover-only
-   state layer here. */
-.row:hover .state-layer { opacity: .1; }
-
-.leading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-  min-width: 1.5rem;
-}
-
-.row.three-line .leading {
-  align-items: flex-start;
-  padding-top: 0.125rem;
-}
-
-.icon {
-  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
-  font-weight: normal;
-  line-height: 1;
-  font-size: 24px;
-}
-
-.text {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0%;
-  min-width: 0;
-  gap: 0.125rem;
-  justify-content: center;
-}
-
 .overline {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  font-size: 11px;
-  text-transform: uppercase;
-  letter-spacing: 0.025em;
-  color: var(--md-sys-color-on-surface-variant);
+}
+.trailing-text { line-height: 1.75rem; }
+
+:host([divider="top"])::before,
+:host([divider="bottom"])::after {
+  content: "";
+  display: block;
+  margin-inline: 1rem;
+  border-top: 1px solid var(--md-sys-color-outline-variant);
 }
 
-.label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-
-.supporting-text {
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.trailing {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.75rem;
-  flex-shrink: 0;
-}
-
-.row.three-line .trailing {
-  align-items: flex-start;
-}
-
-.trailing-text {
-  font-size: 0.75rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.trailing-icon {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-/* Windows High Contrast: `.row.selected`/`.row.active` tints are color-only
-   (secondary/primary container backgrounds collapse to Canvas under forced
-   colors) — add a CanvasText double-border affordance so the row still
-   reads as selected/active (mutually exclusive, so the shared rule never
-   double-applies). Hover/focus get an explicit Highlight ring too, since the
-   browser would otherwise force the row's default outline to the same
-   CanvasText as any idle border, erasing the distinction. */
+/* Windows High Contrast: containers and state layers collapse to Canvas there,
+   so a selected or open row gets a double border instead. */
 @media (forced-colors: active) {
-  .row.selected::after,
-  .row.active::after {
+  .row:is(.selected, .active)::after {
     content: "";
     position: absolute;
     inset: 0;
+    border: 3px double CanvasText;
     border-radius: inherit;
     pointer-events: none;
-    border: 3px double CanvasText;
   }
   .row.disabled::after { border-color: GrayText; }
 
-  .row:hover {
-    outline: 1px solid Highlight;
-    outline-offset: -1px;
-  }
-
-  :host(:focus-visible) > div,
-  :host(:focus-visible) > a > div {
-    outline-color: Highlight;
-  }
+  :host(:focus-visible) .row { outline-color: Highlight; }
 }
 
 /* `hidden` is a global attribute, but a :host display declaration outranks the

@@ -411,8 +411,8 @@ describe('material-chip', () => {
         chip: chips[i],
         color: 'color(srgb 0 0 0 / 0.38)',
         icon: 'color(srgb 0 0 0 / 0.38)',
-        background: filled ? 'color(srgb 0 0 0 / 0.12)' : clear,
-        border: filled ? clear : 'color(srgb 0 0 0 / 0.12)',
+        background: filled ? 'color(srgb 0 0 0 / 0.1)' : clear,
+        border: filled ? clear : 'color(srgb 0 0 0 / 0.1)',
         shadow: 'none',
       });
     });

@@ -23,9 +23,9 @@ describe('material-menu-item', () => {
     expect(page.root!.getAttribute('tabindex')).toBe('0');
     expect(page.root!.getAttribute('aria-disabled')).toBeNull();
     expect(page.root!.getAttribute('aria-current')).toBeNull();
-    const label = page.root!.shadowRoot!.querySelector('.label')!;
+    const label = page.root!.shadowRoot!.querySelector('.row-label')!;
     expect(label.textContent).toBe('Cut');
-    const icon = page.root!.shadowRoot!.querySelector('.leading .icon')!;
+    const icon = page.root!.shadowRoot!.querySelector('.row-icon')!;
     expect(icon.textContent).toBe('content_cut');
   });
 
@@ -65,10 +65,9 @@ describe('material-menu-item', () => {
       components: [MaterialMenuItem],
       html: `<material-menu-item label="Cut" supporting-text="Removes selection"></material-menu-item>`,
     });
-    const supporting = page.root!.shadowRoot!.querySelector('.supporting-text');
+    const supporting = page.root!.shadowRoot!.querySelector('.row-supporting');
     expect(supporting).not.toBeNull();
     expect(supporting!.textContent).toBe('Removes selection');
-    expect(page.root!.shadowRoot!.querySelector('.row')!.classList.contains('two-line')).toBe(true);
   });
 
   it('renders trailing icon/text via the trailing slot fallback', async () => {
@@ -76,9 +75,8 @@ describe('material-menu-item', () => {
       components: [MaterialMenuItem],
       html: `<material-menu-item label="Cut" trailing-text="⌘X" trailing-icon="star"></material-menu-item>`,
     });
-    const trailingText = page.root!.shadowRoot!.querySelector('.trailing-text')!;
-    expect(trailingText.textContent).toBe('⌘X');
-    const trailingIcon = page.root!.shadowRoot!.querySelector('.trailing .icon')!;
-    expect(trailingIcon.textContent).toBe('star');
+    const [text, icon] = Array.from(page.root!.shadowRoot!.querySelectorAll('slot[name="trailing"] > *'));
+    expect(text.textContent).toBe('⌘X');
+    expect(icon.textContent).toBe('star');
   });
 });

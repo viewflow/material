@@ -13,119 +13,167 @@
 import { newSpecPage } from '@stencil/core/testing';
 import { MaterialTimePicker } from './material-time-picker';
 
+const render = async (attrs: string) => {
+  const page = await newSpecPage({
+    components: [MaterialTimePicker],
+    html: `<material-time-picker ${attrs}></material-time-picker>`,
+  });
+  const root = page.root!.shadowRoot!;
+  const on = (event: string) => {
+    const spy = jest.fn();
+    page.root!.addEventListener(event, spy);
+    return spy;
+  };
+  const all = (selector: string) => Array.from(root.querySelectorAll(selector)) as HTMLElement[];
+  const marks = () => all('.face > .mark') as HTMLButtonElement[];
+  const mark = (text: string) => marks().find((el) => el.textContent === text)!;
+  const click = async (el: HTMLElement) => {
+    el.click();
+    await page.waitForChanges();
+  };
+  return { page, picker: page.rootInstance as MaterialTimePicker, on, all, marks, mark, click };
+};
+
 describe('material-time-picker', () => {
-  it('renders the dial view with selected hour/minute tiles and a default headline', async () => {
-    const page = await newSpecPage({
-      components: [MaterialTimePicker],
-      html: `<material-time-picker value="08:30" mode="24"></material-time-picker>`,
-    });
-    expect(page.root!.getAttribute('value')).toBe('08:30');
+  it('renders the dial with a field for the hour, which is being picked, and for the minute', async () => {
+    const { page, all, marks, mark } = await render('value="08:30" mode="24"');
     expect(page.root!.getAttribute('view')).toBe('dial');
-    expect(page.root!.shadowRoot!.querySelector('.tp__headline')!.textContent).toBe('Select time');
-    expect(page.root!.shadowRoot!.querySelector('.tp__tile[aria-label="Hour"]')!.textContent).toBe('08');
-    expect(page.root!.shadowRoot!.querySelector('.tp__tile[aria-label="Minute"]')!.textContent).toBe('30');
+    expect(all('.field').map((el) => [el.textContent, el.getAttribute('aria-label'), el.getAttribute('aria-pressed')]))
+      .toEqual([['08', 'Hour 08', 'true'], ['30', 'Minute 30', 'false']]);
+    expect(marks()).toHaveLength(24);
+    expect(mark('8').getAttribute('tabindex')).toBe('0');
   });
 
-  it('clicking an hour cell changes the hour, emits valueChange and advances to minute editing', async () => {
-    const page = await newSpecPage({
-      components: [MaterialTimePicker],
-      html: `<material-time-picker value="08:30" mode="24"></material-time-picker>`,
-    });
-    const spy = jest.fn();
-    page.root!.addEventListener('valueChange', spy);
+  it('a click on a number changes the hour, emits valueChange and goes on to the minutes', async () => {
+    const { picker, on, all, marks, mark, click } = await render('value="08:30" mode="24"');
+    const change = on('valueChange');
 
-    const hourNine = Array.from(page.root!.shadowRoot!.querySelectorAll('.tp__dial-cell'))
-      .find((el) => el.textContent === '9') as HTMLElement;
-    hourNine.click();
-    await page.waitForChanges();
+    await click(mark('9'));
 
-    expect(page.rootInstance.value).toBe('09:30');
-    expect(page.rootInstance.editing).toBe('minute');
-    expect(spy.mock.calls[0][0].detail).toEqual({ value: '09:30' });
+    expect(picker.value).toBe('09:30');
+    expect(change.mock.calls.map(([e]) => e.detail)).toEqual([{ value: '09:30' }]);
+    expect(all('.field').map((el) => el.getAttribute('aria-pressed'))).toEqual(['false', 'true']);
+    expect(marks()).toHaveLength(12);
   });
 
-  it('minute dial respects precision steps', async () => {
-    const page = await newSpecPage({
-      components: [MaterialTimePicker],
-      html: `<material-time-picker value="08:00" mode="24" precision="00:15"></material-time-picker>`,
-    });
-    page.rootInstance.editing = 'minute';
-    await page.waitForChanges();
+  it('arrow keys move between the numbers that may be picked', async () => {
+    const { page, marks, mark } = await render('value="09:00" mode="12" maximum="10:00"');
+    const press = async (key: string) => {
+      marks().find((el) => el.getAttribute('tabindex') === '0')!
+        .dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true }));
+      await page.waitForChanges();
+    };
 
-    const minuteButtons = Array.from(page.root!.shadowRoot!.querySelectorAll('.tp__dial-cell')) as HTMLButtonElement[];
-    expect(minuteButtons.find((button) => button.textContent === '15')!.hasAttribute('disabled')).toBe(false);
-    const spy = jest.fn();
-    page.root!.addEventListener('valueChange', spy);
-
-    minuteButtons.find((button) => button.textContent === '15')!.click();
-    await page.waitForChanges();
-
-    expect(page.rootInstance.value).toBe('08:15');
-    expect(spy.mock.calls[0][0].detail).toEqual({ value: '08:15' });
+    await press('ArrowRight');
+    expect(mark('10').getAttribute('tabindex')).toBe('0');
+    await press('ArrowDown');
+    expect(mark('11').hasAttribute('disabled')).toBe(true);
+    expect(mark('12').getAttribute('tabindex')).toBe('0');
+    await press('ArrowLeft');
+    expect(mark('10').getAttribute('tabindex')).toBe('0');
   });
 
-  it('12-hour mode renders period buttons and toggling PM updates the canonical value', async () => {
-    const page = await newSpecPage({
-      components: [MaterialTimePicker],
-      html: `<material-time-picker value="08:30" mode="12"></material-time-picker>`,
-    });
-    const pm = Array.from(page.root!.shadowRoot!.querySelectorAll('.tp__period-btn'))
-      .find((button) => button.textContent === 'PM') as HTMLElement;
+  it('precision sets the numbers of the minute dial', async () => {
+    const { picker, marks, mark, click, all } = await render('value="08:00" mode="24" precision="00:15"');
+    await click(all('.field')[1]);
+    expect(marks().map((el) => el.textContent)).toEqual(['00', '15', '30', '45']);
 
-    pm.click();
-    await page.waitForChanges();
-
-    expect(page.rootInstance.value).toBe('20:30');
+    await click(mark('15'));
+    expect(picker.value).toBe('08:15');
   });
 
-  it('input view edits hour and minute fields through public input controls', async () => {
-    const page = await newSpecPage({
-      components: [MaterialTimePicker],
-      html: `<material-time-picker value="08:30" mode="24" view="input"></material-time-picker>`,
-    });
-    const [hour, minute] = Array.from(page.root!.shadowRoot!.querySelectorAll('input.tp__input')) as HTMLInputElement[];
+  it('stays within minimum and maximum', async () => {
+    const { picker, mark, click } = await render('value="06:50" mode="24" minimum="09:00" maximum="17:30"');
+    expect(picker.value).toBe('09:00');
+    expect(mark('8').hasAttribute('disabled')).toBe(true);
+    expect(mark('18').hasAttribute('disabled')).toBe(true);
 
-    hour.value = '9';
-    hour.dispatchEvent(new Event('input', { bubbles: true }));
-    await page.waitForChanges();
-    minute.value = '45';
-    minute.dispatchEvent(new Event('input', { bubbles: true }));
-    await page.waitForChanges();
-
-    expect(page.rootInstance.value).toBe('09:45');
+    // 17:50 is not allowed, 17:00 is.
+    picker.value = '10:50';
+    await click(mark('17'));
+    expect(picker.value).toBe('17:00');
   });
 
-  it('footer view toggle emits viewChange and hide-actions removes OK/Cancel buttons', async () => {
-    const page = await newSpecPage({
-      components: [MaterialTimePicker],
-      html: `<material-time-picker value="08:30" hide-actions></material-time-picker>`,
-    });
-    const viewSpy = jest.fn();
-    page.root!.addEventListener('viewChange', viewSpy);
+  it('12-hour mode has an AM/PM choice, which keeps the time of the clock', async () => {
+    const { picker, all, click } = await render('value="08:30" mode="12"');
+    const [am, pm] = all('.period');
+    expect([am, pm].map((el) => el.getAttribute('aria-checked'))).toEqual(['true', 'false']);
 
-    const toggle = page.root!.shadowRoot!.querySelector('material-icon-button') as HTMLElement;
-    toggle.click();
-    await page.waitForChanges();
+    await click(pm);
 
-    expect(page.rootInstance.view).toBe('input');
+    expect(picker.value).toBe('20:30');
+    expect(all('.field')[0].textContent).toBe('08');
+  });
+
+  it('input view: a typed hour and minute change the value', async () => {
+    const { page, picker, all } = await render('value="08:30" mode="24" view="input"');
+    const type = async (index: number, text: string) => {
+      const input = all('input.field')[index] as HTMLInputElement;
+      input.value = text;
+      input.dispatchEvent(new Event('input', { bubbles: true }));
+      await page.waitForChanges();
+    };
+
+    await type(0, '9');
+    await type(1, '45');
+    expect(picker.value).toBe('09:45');
+  });
+
+  it('input view: OK waits until a time that does not exist is corrected', async () => {
+    const { page, picker, on, all, click } = await render('value="08:30" mode="24" view="input"');
+    const okSpy = on('pickerOk');
+    const [hour] = all('input.field') as HTMLInputElement[];
+    const [, ok] = all('material-button');
+    const type = async (text: string) => {
+      hour.value = text;
+      hour.dispatchEvent(new Event('input', { bubbles: true }));
+      await page.waitForChanges();
+    };
+
+    await type('25');
+    expect(hour.getAttribute('aria-invalid')).toBe('true');
+    expect(all('[role="alert"]')).toHaveLength(1);
+    await click(ok);
+    expect(okSpy).not.toHaveBeenCalled();
+    expect(picker.value).toBe('08:30');
+
+    await type('23');
+    expect(hour.hasAttribute('aria-invalid')).toBe(false);
+    await click(ok);
+    expect(okSpy.mock.calls[0][0].detail).toEqual({ value: '23:30' });
+  });
+
+  it('the view button emits viewChange; hide-actions leaves nothing else below', async () => {
+    const { picker, on, all, click } = await render('value="08:30" hide-actions');
+    const viewSpy = on('viewChange');
+
+    await click(all('material-icon-button')[0]);
+
+    expect(picker.view).toBe('input');
     expect(viewSpy.mock.calls[0][0].detail).toEqual({ view: 'input' });
-    expect(page.root!.shadowRoot!.querySelectorAll('material-button').length).toBe(0);
+    expect(all('material-button')).toHaveLength(0);
   });
 
-  it('footer buttons emit pickerCancel and pickerOk with the current value', async () => {
-    const page = await newSpecPage({
-      components: [MaterialTimePicker],
-      html: `<material-time-picker value="08:30"></material-time-picker>`,
-    });
-    const cancelSpy = jest.fn();
-    const okSpy = jest.fn();
-    page.root!.addEventListener('pickerCancel', cancelSpy);
-    page.root!.addEventListener('pickerOk', okSpy);
+  it('has only the fields while the window is too low for the dial', async () => {
+    const media = jest.spyOn(globalThis as any, 'matchMedia').mockReturnValue({ matches: true });
+    const { page, picker, all } = await render('value="08:30"');
+    expect([all('.face').length, all('input.field').length, all('material-icon-button').length]).toEqual([0, 2, 0]);
+    expect(picker.view).toBe('dial');
 
-    const [cancel, ok] = Array.from(page.root!.shadowRoot!.querySelectorAll('material-button')) as HTMLElement[];
-    cancel.click();
-    ok.click();
+    media.mockRestore();
+    page.win.dispatchEvent(new Event('resize'));
     await page.waitForChanges();
+    expect([all('.face').length, all('input.field').length, all('material-icon-button').length]).toEqual([1, 0, 1]);
+  });
+
+  it('Cancel and OK emit pickerCancel and pickerOk with the current value', async () => {
+    const { on, all, click } = await render('value="08:30"');
+    const cancelSpy = on('pickerCancel');
+    const okSpy = on('pickerOk');
+
+    const [cancel, ok] = all('material-button');
+    await click(cancel);
+    await click(ok);
 
     expect(cancelSpy).toHaveBeenCalledTimes(1);
     expect(okSpy.mock.calls[0][0].detail).toEqual({ value: '08:30' });

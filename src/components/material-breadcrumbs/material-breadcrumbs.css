@@ -57,10 +57,9 @@ material-breadcrumbs a:hover {
 }
 
 material-breadcrumbs a:focus-visible {
-  /* 2px width predates the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 material-breadcrumbs [aria-current='page'] {

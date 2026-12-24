@@ -23,6 +23,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { Ripple } from '../../utils/ripple';
 
 // MD3 Expressive navigation rail — collapsed (96dp) and expanded (220–360dp)
 // variants in a single component. Items are slotted (<material-navigation-item>);
@@ -46,8 +47,7 @@ import {
 // Section headers: slot any element with `data-section-header` between items —
 // the rail shows it only while expanded (spec: 12dp top / 8dp bottom padding).
 //
-// Out of scope (see plan): collapsed↔expanded item morph motion, predictive
-// back, expandable group sub-items (idea-expandable-tree-nav.md).
+// Out of scope: predictive back.
 
 export type MaterialNavigationRailAlignment = 'top' | 'center';
 export type MaterialNavigationRailModality = 'standard' | 'modal' | 'auto';
@@ -104,18 +104,17 @@ export class MaterialNavigationRail {
 
   @State() private isCompact = false;
   @State() private hasMenuSlot = false;
+  /** The modal panel holds the content, from opening until it has left. */
+  @State() private inPanel = false;
 
   private dialogEl?: HTMLDialogElement;
   private mql?: MediaQueryList;
   private mqlHandler?: (e: MediaQueryListEvent) => void;
-  private pendingToggleFocus = false;
+  private focusToggle = false;
   private menuEls = new Set<Element>();
 
-  componentWillLoad() {
-    this.setupMqlIfNeeded();
-  }
-
   connectedCallback() {
+    this.setupMqlIfNeeded();
     this.syncItems();
     this.detectMenuSlot();
   }
@@ -123,33 +122,37 @@ export class MaterialNavigationRail {
   disconnectedCallback() {
     this.teardownMql();
     this.clearMenuListeners();
-    if (this.dialogEl) {
-      this.dialogEl.removeEventListener('close', this.handleDialogClose);
-      this.dialogEl.removeEventListener('click', this.handleDialogClick);
-      if (this.dialogEl.open) this.dialogEl.close();
-    }
+    if (this.dialogEl?.open) this.dialogEl.close();
+  }
+
+  componentWillRender() {
+    if (this.isModalOpen()) this.inPanel = true;
   }
 
   componentDidRender() {
-    // The header is keyed per layout, so toggling recreates the built-in
-    // toggle button; restore focus to it after the switch (keyboard users
-    // would otherwise drop to <body>).
-    if (this.pendingToggleFocus) {
-      this.pendingToggleFocus = false;
-      this.el.shadowRoot
-        ?.querySelector<HTMLElement>('button[aria-expanded]')
-        ?.focus();
-    }
-
     // <dialog> open state must be driven imperatively; sync it after the
     // slots have (re)projected into the panel.
     const dlg = this.dialogEl;
-    if (!dlg) return;
-    const shouldBeOpen = this.isModalOpen();
-    if (shouldBeOpen && !dlg.open) {
-      dlg.showModal();
-    } else if (!shouldBeOpen && dlg.open) {
-      dlg.close();
+    if (dlg && this.inPanel) {
+      if (this.isModalOpen()) {
+        if (!dlg.open) dlg.showModal();
+      } else {
+        dlg.close();
+        Promise.all(dlg.getAnimations().map((a) => a.finished))
+          .then(this.handlePanelGone, this.handlePanelGone);
+      }
+      return;
+    }
+
+    // Each layout has a built-in toggle of its own; the new one takes over the
+    // focus that got lost with the old one.
+    if (this.focusToggle) {
+      this.focusToggle = false;
+      if (document.activeElement === document.body) {
+        this.el.shadowRoot
+          ?.querySelector<HTMLElement>('button[aria-expanded]')
+          ?.focus();
+      }
     }
   }
 
@@ -248,7 +251,8 @@ export class MaterialNavigationRail {
   }
 
   private syncItems() {
-    const variant = this.expanded ? 'rail-expanded' : 'rail-collapsed';
+    const expanded = this.expanded || this.inPanel;
+    const variant = expanded ? 'rail-expanded' : 'rail-collapsed';
     this.el.querySelectorAll('material-navigation-item').forEach((it) => {
       (it as HTMLElement & { variant: string }).variant = variant;
     });
@@ -257,7 +261,7 @@ export class MaterialNavigationRail {
     });
     // Section headers don't fit the 96dp collapsed rail — expanded-only per spec.
     this.el.querySelectorAll<HTMLElement>('[data-section-header]').forEach((elm) => {
-      elm.hidden = !this.expanded;
+      elm.hidden = !expanded;
     });
   }
 
@@ -299,11 +303,18 @@ export class MaterialNavigationRail {
 
   private handleToggleClick = () => {
     this.expanded = !this.expanded;
-    this.pendingToggleFocus = true;
+    this.focusToggle = true;
   };
 
   private handleDialogClose = () => {
-    if (this.expanded) this.expanded = false;
+    this.expanded = false;
+  };
+
+  private handlePanelGone = () => {
+    if (!this.inPanel || this.isModalOpen()) return;
+    this.inPanel = false;
+    this.focusToggle = true;
+    this.syncItems();
   };
 
   // Native <dialog> doesn't dismiss on backdrop click; the click lands on the
@@ -318,12 +329,7 @@ export class MaterialNavigationRail {
     if (!inside) dlg.close();
   };
 
-  private setDialogRef = (el?: HTMLDialogElement) => {
-    if (!el || el === this.dialogEl) return;
-    this.dialogEl = el;
-    el.addEventListener('close', this.handleDialogClose);
-    el.addEventListener('click', this.handleDialogClick);
-  };
+  private setDialogRef = (el?: HTMLDialogElement) => { this.dialogEl = el; };
 
   private setupMqlIfNeeded() {
     if (this.modality !== 'auto' || typeof window === 'undefined') return;
@@ -354,18 +360,20 @@ export class MaterialNavigationRail {
   // Built-in toggle, rendered when nothing is slotted into `menu`. A plain
   // shadow button (not material-icon-button) so aria-expanded sits on the
   // real <button> element.
-  private renderToggle() {
+  private renderToggle(expanded: boolean) {
     return (
       <button
         type="button"
         class="toggle"
-        aria-expanded={this.expanded ? 'true' : 'false'}
+        aria-expanded={expanded ? 'true' : 'false'}
         aria-label={this.toggleLabel}
+        data-ripple
         onClick={this.handleToggleClick}
       >
         <span class="state-layer" aria-hidden="true" />
+        <Ripple />
         <span class="icon" aria-hidden="true">
-          {this.expanded ? 'menu_open' : 'menu'}
+          {expanded ? 'menu_open' : 'menu'}
         </span>
       </button>
     );
@@ -380,12 +388,12 @@ export class MaterialNavigationRail {
         <slot name="menu" onSlotchange={this.handleMenuSlotChange} />
       </div>
     );
-    const toggle = this.hasMenuSlot ? null : this.renderToggle();
+    const toggle = this.hasMenuSlot ? null : this.renderToggle(expandedLayout);
 
     if (expandedLayout) {
       return (
         <div key="header-expanded" class="header-expanded">
-          <span class="title rail-morph-in">
+          <span class="title">
             <slot name="title">{this.label}</slot>
           </span>
           {menuSlot}
@@ -401,19 +409,16 @@ export class MaterialNavigationRail {
     );
   }
 
-  // Items area uses px-2 (8dp) so the indicator pill (56dp) fits centered
-  // inside a 96dp rail (96 - 16 = 80, indicator 56dp leaves 12dp/side gutter).
-  private renderContent(expandedLayout: boolean) {
-    const itemsAlign = this.alignment === 'center' ? 'align-center' : 'align-start';
+  private renderContent(expanded: boolean) {
     return [
-      this.renderHeader(expandedLayout),
-      <div class={expandedLayout ? 'fab-expanded' : 'fab-collapsed'}>
+      this.renderHeader(expanded),
+      <div class={expanded ? 'fab-expanded' : 'fab-collapsed'}>
         <slot name="fab" />
       </div>,
-      <div class={`items ${itemsAlign}`}>
+      <div class={{ items: true, expanded, 'align-center': this.alignment === 'center' }}>
         <slot onSlotchange={this.handleSlotChange} />
       </div>,
-      <div class="bottom">
+      <div class={{ bottom: true, expanded }}>
         <slot name="bottom" onSlotchange={this.handleSlotChange} />
       </div>,
     ];
@@ -422,7 +427,6 @@ export class MaterialNavigationRail {
   render() {
     const autoCompact = this.modality === 'auto' && this.isCompact;
     const modal = this.isModal();
-    const modalOpen = this.isModalOpen();
 
     // Footprint the rail keeps in the page flow. Collapsed = 96dp; expanded
     // standard = 220dp default (spec range 220–360 via custom property).
@@ -436,17 +440,23 @@ export class MaterialNavigationRail {
     const shellGone = shellWidth === '0px';
 
     return (
-      <Host>
+      <Host data-modal={modal}>
         <nav
           class={shellGone ? 'shell gone' : 'shell'}
           style={{ width: shellWidth }}
           aria-label={this.ariaLabel}
-          aria-hidden={shellGone || modalOpen ? 'true' : undefined}
+          aria-hidden={shellGone || this.inPanel ? 'true' : undefined}
         >
-          {!modalOpen && this.renderContent(!modal && this.expanded)}
+          {!this.inPanel && this.renderContent(!modal && this.expanded)}
         </nav>
-        <dialog class="rail-dialog" ref={this.setDialogRef} aria-label={this.ariaLabel}>
-          {modalOpen && (
+        <dialog
+          class="md-sheet rail-dialog"
+          ref={this.setDialogRef}
+          aria-label={this.ariaLabel}
+          onClose={this.handleDialogClose}
+          onClick={this.handleDialogClick}
+        >
+          {this.inPanel && (
             <nav class="modal-nav" aria-label={this.ariaLabel}>
               {this.renderContent(true)}
             </nav>

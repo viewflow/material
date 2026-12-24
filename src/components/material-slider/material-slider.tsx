@@ -183,20 +183,21 @@ export class MaterialSlider {
     return Math.round((n - this.min) / this.step) * this.step + this.min;
   }
 
-  private pct(n: number) {
-    if (this.max === this.min) return 0;
-    return ((n - this.min) / (this.max - this.min)) * 100;
+  /** Where a value stands on the track, 0 to 1. */
+  private place(n: number) {
+    return this.max === this.min ? 0 : (n - this.min) / (this.max - this.min);
   }
 
   private valueFromPointer(e: PointerEvent, container: HTMLElement) {
+    // The handle is 4px thick and never leaves the track.
     const rect = container.getBoundingClientRect();
     let frac: number;
     if (this.orientation === 'vertical') {
       // Top is max in MD3 vertical sliders.
-      frac = 1 - (e.clientY - rect.top) / rect.height;
+      frac = (rect.bottom - 2 - e.clientY) / (rect.height - 4);
     } else {
       const isRTL = getComputedStyle(this.el).direction === 'rtl';
-      const x = (e.clientX - rect.left) / rect.width;
+      const x = (e.clientX - rect.left - 2) / (rect.width - 4);
       frac = isRTL ? 1 - x : x;
     }
     frac = Math.max(0, Math.min(1, frac));
@@ -327,50 +328,23 @@ export class MaterialSlider {
     return this.valueFormatter ? this.valueFormatter(n) : String(n);
   }
 
-  private renderStops() {
-    if (!this.discrete) return null;
-    const span = this.max - this.min;
-    if (span <= 0 || this.step <= 0) return null;
-    const count = Math.round(span / this.step) + 1;
-    if (count <= 2 || count > 200) return null;
+  /** Steps between the first and the last dot on the track. */
+  private intervals() {
+    const count = this.discrete ? Math.round((this.max - this.min) / this.step) : 1;
+    return count >= 1 && Number.isFinite(count) ? count : 1;
+  }
 
-    const lowPct = this.pct(this.isRange() ? this.valueLow! : this.min);
-    const highPct = this.pct(this.isRange() ? this.valueHigh! : this.value);
-
-    // Skip i=0 and i=count-1 — endpoints coincide with track ends.
-    const stops = [];
-    for (let i = 1; i < count - 1; i++) {
-      const p = (i / (count - 1)) * 100;
-      let active: boolean;
-      if (this.isRange()) {
-        active = p >= lowPct && p <= highPct;
-      } else if (this.origin !== undefined) {
-        const op = this.pct(this.origin);
-        active = p >= Math.min(op, highPct) && p <= Math.max(op, highPct);
-      } else {
-        active = p <= highPct;
-      }
-      const v = this.min + (i * (this.max - this.min)) / (count - 1);
-      stops.push(
-        <div
-          part="stop"
-          class={active ? 'stop active' : 'stop'}
-          style={{ '--p': `${p}%` } as Record<string, string>}
-          aria-hidden="true"
-        ></div>,
+  private renderTickLabels() {
+    const count = this.intervals();
+    if (!this.tickLabels || count > 200) return null;
+    return Array.from({ length: count - 1 }, (_, i) => {
+      const p = (i + 1) / count;
+      return (
+        <span part="tick-label" class="tick-label" style={{ '--p': `${p}` }} aria-hidden="true">
+          {this.formatValue(this.min + p * (this.max - this.min))}
+        </span>
       );
-      if (this.tickLabels) {
-        stops.push(
-          <span
-            part="tick-label"
-            class="tick-label"
-            style={{ '--p': `${p}%` } as Record<string, string>}
-            aria-hidden="true"
-          >{this.formatValue(v)}</span>,
-        );
-      }
-    }
-    return stops;
+    });
   }
 
   private renderThumb(thumb: Thumb, descId?: string, labelId?: string) {
@@ -380,12 +354,11 @@ export class MaterialSlider {
         : this.isRange()
           ? this.valueLow!
           : this.value;
-    const p = this.pct(v);
     const partExtra = thumb === 'high' ? 'thumb-high' : 'thumb-low';
     return (
       <div
         part={`thumb ${partExtra}`}
-        class="thumb"
+        class={{ thumb: true, dragged: this.dragging && this.activeThumb === thumb }}
         role="slider"
         tabindex={this.isInert() ? -1 : 0}
         aria-orientation={this.orientation}
@@ -400,7 +373,7 @@ export class MaterialSlider {
         aria-required={this.required ? 'true' : null}
         aria-invalid={this.error ? 'true' : null}
         aria-describedby={descId}
-        style={{ '--p': `${p}%` } as Record<string, string>}
+        style={{ '--p': `${this.place(v)}` }}
         onKeyDown={this.handleThumbKeyDown(thumb)}
       >
         {this.valueIndicator && (
@@ -414,22 +387,23 @@ export class MaterialSlider {
 
   render() {
     const range = this.isRange();
-    const valueLeft =
-      range ? this.pct(this.valueLow!) :
-      this.origin !== undefined ? Math.min(this.pct(this.clamp(this.origin)), this.pct(this.value)) :
-      0;
-    const valueRight =
-      range ? this.pct(this.valueHigh!) :
-      this.origin !== undefined ? Math.max(this.pct(this.clamp(this.origin)), this.pct(this.value)) :
-      this.pct(this.value);
+    // The active stretch: between the two handles, or from the origin, or else
+    // the start of the track, to the one handle.
+    const centered = !range && this.origin !== undefined;
+    const fromStart = !range && !centered;
+    const from = range ? this.place(this.valueLow!) : centered ? this.place(this.clamp(this.origin!)) : 0;
+    const to = this.place(range ? this.valueHigh! : this.value);
+    const track = {
+      '--low': `${Math.min(from, to)}`,
+      '--high': `${Math.max(from, to)}`,
+      // No handle stands at the origin, only a thin cut.
+      '--gap-low': centered && to > from ? '2px' : 'var(--gap)',
+      '--gap-high': centered && to < from ? '2px' : 'var(--gap)',
+      '--n': `${this.intervals()}`,
+    };
 
-    // Active rounding: rounded only on the side that touches the track edge.
-    // Standard slider starts at track-start (left); centered and range never
-    // touch an edge because the thumb sits on at least one boundary.
-    const activeRoundLeft = !range && this.origin === undefined;
-
-    const showInsetIcon =
-      !!this.icon && (this.size === 'm' || this.size === 'l' || this.size === 'xl');
+    // Per spec: from size m, and only where the track has one clear start.
+    const showInsetIcon = !!this.icon && fromStart && ['m', 'l', 'xl'].includes(this.size);
 
     const subText = this.error ? this.errorText : this.helpText;
     const subId = subText ? 'sub' : undefined;
@@ -450,18 +424,11 @@ export class MaterialSlider {
           onPointerUp={this.handlePointerUp}
           onPointerCancel={this.handlePointerUp}
         >
-          <div
-            part="track"
-            class="track"
-            style={{
-              '--vl': `${valueLeft}%`,
-              '--vr': `${valueRight}%`,
-            } as Record<string, string>}
-          >
+          <div part="track" class="track" style={track}>
             <div part="seg-leading" class="seg leading" aria-hidden="true"></div>
             <div
               part="seg-active"
-              class={{ seg: true, active: true, 'round-l': activeRoundLeft }}
+              class={{ seg: true, active: true, 'from-start': fromStart }}
               aria-hidden="true"
             ></div>
             <div part="seg-trailing" class="seg trailing" aria-hidden="true"></div>
@@ -473,7 +440,7 @@ export class MaterialSlider {
               <span part="icon-active" class="icon active" aria-hidden="true">{this.icon}</span>
             )}
 
-            {this.renderStops()}
+            {this.renderTickLabels()}
           </div>
 
           {this.renderThumb('low', subId, labelId)}

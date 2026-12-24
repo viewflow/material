@@ -62,7 +62,7 @@ Time entry + dial picker. Posts `HH:MM[:SS]`.
 <material-time-field name="at" label="Time" mode="24"></material-time-field>
 ```
 
-- `mode` — `"12"` (default) | `"24"`. `precision` (`minute` | `second`), `minimum` / `maximum`, `format`, `headline`; `inputFormats` as a JS property (see date-field).
+- `mode` — `"12"` | `"24"` (default: what the locale uses). `precision` — the step as `HH:MM` (e.g. `00:15`), `minimum` / `maximum` (`HH:MM`), `format`; `inputFormats` as a JS property (see date-field).
 - Event: `valueChange` (`{value}`).
 
 ## material-datetime-field
@@ -84,7 +84,8 @@ The dial/input time picker surface without a field wrapper — embed it in your 
 <material-time-picker mode="24" view="dial"></material-time-picker>
 ```
 
-- `view` (`dial` | `input`), `mode`, `precision`, `minimum` / `maximum`, `hide-actions` (no OK/Cancel), `headline`.
+- `view` (`dial` | `input`), `mode`, `precision`, `minimum` / `maximum`, `hide-actions` (no Cancel/OK and no container — for a form or a dialog of your own).
+- A window too low for the dial gets the input view, whatever `view` says, and no button to switch (not with `hide-actions`: there it is your call).
 - Events: `valueChange` (`{value}`, live), `pickerOk` (`{value}`), `pickerCancel`, `viewChange` (`{view}`).
 
 ## material-calendar (standalone)

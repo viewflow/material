@@ -30,15 +30,25 @@
   --md-sys-motion-easing-emphasized-accelerate: cubic-bezier(0.3, 0, 0.8, 0.15);
   --md-sys-motion-easing-linear: linear;
 
-  /* Expressive spring approximations as CSS linear() easings. The slight
-     overshoot (>1) gives the characteristic bounce of the M3 spring tokens
-     without a JS animation. */
-  --md-sys-motion-spring-fast-spatial: linear(
-    0, 0.4 20%, 0.9 40%, 1.04 65%, 0.99 85%, 1
-  );
-  --md-sys-motion-spring-default-effects: linear(
-    0, 0.6 30%, 1.05 60%, 0.98 80%, 1
-  );
+  /* ---- Motion: springs ---------------------------------------------------
+     Google's expressive springs in its own conversion for the web. Each curve
+     goes with a duration: 350, 500 and 650ms for fast, default and slow spatial
+     (position, size, corners; it overshoots), 150, 200 and 300ms for effects
+     (color, opacity). Fast is for components, default for what covers a part of
+     the screen, slow for all of it. */
+  --md-sys-motion-spring-fast-spatial: cubic-bezier(0.42, 1.67, 0.21, 0.9);
+  --md-sys-motion-spring-default-spatial: cubic-bezier(0.38, 1.21, 0.22, 1);
+  --md-sys-motion-spring-slow-spatial: cubic-bezier(0.39, 1.29, 0.35, 0.98);
+  --md-sys-motion-spring-fast-effects: cubic-bezier(0.31, 0.94, 0.34, 1);
+  --md-sys-motion-spring-default-effects: cubic-bezier(0.34, 0.8, 0.34, 1);
+  --md-sys-motion-spring-slow-effects: cubic-bezier(0.34, 0.88, 0.34, 1);
+
+  /* Ready for `transition`: what moves a component, what recolors it, what
+     opens a sheet or a rail, and the way off the screen. */
+  --md-motion-spatial: 350ms var(--md-sys-motion-spring-fast-spatial);
+  --md-motion-effects: 150ms var(--md-sys-motion-spring-fast-effects);
+  --md-motion-panel: 500ms var(--md-sys-motion-spring-default-spatial);
+  --md-motion-exit: 200ms var(--md-sys-motion-easing-emphasized-accelerate);
 
   /* ---- Motion: duration -------------------------------------------------- */
   --md-sys-motion-duration-short1: 50ms;
@@ -90,29 +100,16 @@
   --md-focus-ring-color: var(--md-sys-color-secondary);
   --md-focus-ring-width: 3px;
   --md-focus-ring-offset: 2px;
+  /* The keyframes are in utils/focus-ring.css. */
+  --md-focus-ring-animation: md-focus-ring 600ms var(--md-sys-motion-easing-standard);
 }
 
-/* Shared entrance animation for focus rings: outline-width grows past its
-   resting width then settles back down, giving the MD3 "spring" feel on an
-   outline instead of a dedicated ring element. Components opt in on their
-   :focus-visible rule, e.g.:
-     [part="button"]:focus-visible {
-       outline-width: var(--md-focus-ring-width);
-       animation: md-focus-ring-grow 600ms var(--md-sys-motion-easing-emphasized);
-     }
-     @media (prefers-reduced-motion: reduce) {
-       [part="button"]:focus-visible { animation: none; }
-     }
-   150ms grow to ~8px, 450ms settle back to the base width (matches
-   --md-sys-motion-duration-short3 + --md-sys-motion-duration-long1). */
-@keyframes md-focus-ring-grow {
-  0% {
-    outline-width: var(--md-focus-ring-width);
-  }
-  25% {
-    outline-width: 8px;
-  }
-  100% {
-    outline-width: var(--md-focus-ring-width);
+/* With reduced motion nothing moves or bounces; fades stay. */
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --md-motion-spatial: 0s;
+    --md-motion-panel: 0s;
+    --md-motion-exit: 0s;
+    --md-focus-ring-animation: none;
   }
 }

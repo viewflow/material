@@ -23,7 +23,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { installRipple, RippleHandle } from '../../utils/ripple';
+import { Ripple } from '../../utils/ripple';
 import { dispatchNativeEvents, activateOnLabelClick } from '../../utils/form-events';
 import {
   handleInvalidEvent,
@@ -35,7 +35,7 @@ import {
 // The button is a 1×1 inline-grid; the 40px state-layer and 18px box share the
 // single cell so both auto-center without absolute positioning. State-layer
 // opacities follow the spec's 8% (hover) / 10% (focus) tokens; pressed is the
-// shared ripple's 12% held state layer (utils/ripple.css), not a local rule.
+// shared ripple held at 10% (utils/ripple.css), not a local rule.
 
 @Component({
   tag: 'material-checkbox',
@@ -238,24 +238,13 @@ export class MaterialCheckbox {
     }
   };
 
-  private ripple?: RippleHandle;
-  private teardownLabelActivation?: () => void;
-
   componentDidLoad() {
-    this.ripple = installRipple(this.el.shadowRoot!);
     // External <label for="…"> / internals.labels click activation: toggle
     // and focus the inner control (a no-op in `nested` mode — no button).
-    this.teardownLabelActivation = activateOnLabelClick(this.el, () => {
+    activateOnLabelClick(this.el, () => {
       this.toggle();
       this.el.shadowRoot?.querySelector('button')?.focus();
     });
-  }
-
-  disconnectedCallback() {
-    this.ripple?.destroy();
-    this.ripple = undefined;
-    this.teardownLabelActivation?.();
-    this.teardownLabelActivation = undefined;
   }
 
   render() {
@@ -283,7 +272,7 @@ export class MaterialCheckbox {
 
     const visuals = [
       <span class={stateLayerCls} aria-hidden="true">
-        {!this.nested && <span class="md-ripple" aria-hidden="true"></span>}
+        {!this.nested && <Ripple />}
       </span>,
       <span class={boxClasses}>
         {/* Always rendered so the check can animate in — a conditionally

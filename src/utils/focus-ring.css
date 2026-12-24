@@ -1,0 +1,23 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+/* Google's focus ring grows to 8dp in 150ms and settles on its width in 450; an
+   inner one, with a negative offset, grows inward. Keyframes don't cross into a
+   shadow tree, so every component with a ring imports this file and sets
+   `animation: var(--md-focus-ring-animation)` next to the outline. */
+@keyframes md-focus-ring {
+  from { outline-width: 0; }
+  25% {
+    outline-width: 8px;
+    outline-offset: calc(var(--md-focus-ring-offset) + min(var(--md-focus-ring-offset), 0px) * 5 / 3);
+  }
+}

@@ -1,0 +1,34 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+/* What pops up over the page: fades in while `trackAnchored` unfolds it from
+   its anchor, and just fades out. */
+:host(:where([popover])), .md-popup {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  opacity: 0;
+  transition:
+    opacity var(--md-motion-effects),
+    display 150ms allow-discrete,
+    overlay 150ms allow-discrete;
+}
+
+:host(:popover-open), .md-popup:popover-open {
+  opacity: 1;
+}
+
+/* Not nested: Stencil's minifier gives up on the whole file otherwise. */
+@starting-style {
+  :host(:popover-open), .md-popup:popover-open { opacity: 0; }
+}

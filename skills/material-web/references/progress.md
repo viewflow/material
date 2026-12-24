@@ -12,7 +12,8 @@ Horizontal bar.
 ```
 
 - `value` — 0–100; **omit it for the indeterminate animation.**
-- `label`, `thickness` (px), `wavy` (MD3 wavy track), `stop-indicator` (`auto` default | `always` | `never` — the trailing dot), `paused`.
+- `label`, `thickness` (px, of the active line and the track; default 4), `wavy` (MD3 wavy active line), `stop-indicator` (`auto` default | `always` | `never` — the trailing dot), `paused`.
+- A new `value` glides in over half a second; don't animate it yourself.
 
 ## material-circular-progress
 
@@ -23,7 +24,8 @@ Ring form; same value contract.
 <material-circular-progress label="Loading"></material-circular-progress>       <!-- indeterminate -->
 ```
 
-- `value` (omit → indeterminate), `size` (px), `thickness` (px), `wavy`, `paused`, `label`.
+- `value` (omit → indeterminate), `thickness` (px, default 4), `size` (px; without it 36 plus the thickness, 44 plus the thickness when `wavy`), `wavy`, `paused`, `label`.
+- In a `material-button`, put it right before the text with `size="20"`: it takes the color of the label and drops the track.
 
 ## material-loading-indicator
 

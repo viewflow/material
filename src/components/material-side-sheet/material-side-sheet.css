@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/sheet.css";
+
 /* MD3 side sheet. Modal surface is a trailing-edge <dialog>; the standard
    surface is an in-flow panel whose host animates its inline size, so the
    primary content shrinks to make room (place the host as a flex/grid
@@ -34,15 +36,11 @@
   flex: none;
   inline-size: 0;
   overflow: hidden;
-  transition: inline-size var(--md-sys-motion-duration-medium2, 300ms) var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
+  transition: inline-size var(--md-motion-panel);
 }
 
 :host([data-effective-variant='standard'][open]) {
   inline-size: min(var(--_width), 100vw);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :host([data-effective-variant='standard']) { transition: none; }
 }
 
 .sheet--standard {
@@ -66,77 +64,27 @@
 /* ---------- Modal surface: trailing-edge dialog -------------------------- */
 
 .sheet--modal {
-  position: fixed;
+  --sheet-from: 100%;
+  --sheet-cover: 2rem 0;
   inset: 0;
   margin: 0;
   margin-inline-start: auto;
-  border: none;
-  padding: 0;
   inline-size: min(var(--_width), calc(100vw - 3rem));
   block-size: 100dvh;
   max-block-size: 100dvh;
   max-inline-size: 100vw;
-  background: var(--md-sys-color-surface-container-low);
-  color: var(--md-sys-color-on-surface);
-  font-family: inherit;
   /* Rounded on the edge facing the content only (logical: flips in RTL). */
   border-start-start-radius: 1rem;
   border-end-start-radius: 1rem;
-  box-shadow: var(--md-sys-elevation-1,
-    0 1px 2px 0 rgb(0 0 0 / 0.30),
-    0 1px 3px 1px rgb(0 0 0 / 0.15));
-
   flex-direction: column;
-
-  transform: translateX(100%);
-  transition:
-    transform var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
-    overlay 200ms allow-discrete,
-    display 200ms allow-discrete;
 }
 
 .sheet--modal:dir(rtl) {
-  transform: translateX(-100%);
+  --sheet-from: -100%;
+  --sheet-cover: -2rem 0;
 }
 
-.sheet--modal[open] {
-  display: flex;
-  transform: translateX(0);
-  transition:
-    transform var(--md-sys-motion-duration-medium2, 300ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
-    overlay 300ms allow-discrete,
-    display 300ms allow-discrete;
-}
-
-@starting-style {
-  .sheet--modal[open] { transform: translateX(100%); }
-  .sheet--modal[open]:dir(rtl) { transform: translateX(-100%); }
-}
-
-.sheet--modal::backdrop {
-  background: rgb(0 0 0 / 0);
-  transition:
-    background var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
-    overlay 200ms allow-discrete,
-    display 200ms allow-discrete;
-}
-
-.sheet--modal[open]::backdrop {
-  background: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
-  transition:
-    background var(--md-sys-motion-duration-medium2, 300ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
-    overlay 300ms allow-discrete,
-    display 300ms allow-discrete;
-}
-
-@starting-style {
-  .sheet--modal[open]::backdrop { background: rgb(0 0 0 / 0); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sheet--modal, .sheet--modal[open] { transition: none; transform: none; }
-  .sheet--modal::backdrop, .sheet--modal[open]::backdrop { transition: none; }
-}
+.sheet--modal[open] { display: flex; }
 
 /* ---------- Shared inner layout ----------------------------------------- */
 

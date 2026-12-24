@@ -10,345 +10,339 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-/* MD3 time picker — dial + input variants. */
+/* Google's md.comp.time-pickers. */
+@import "../../utils/ripple.css";
 
-/* Preflight normally provides this; restore it now that the component no
-   longer adopts the shared Tailwind stylesheet. */
 *, *::before, *::after {
   box-sizing: border-box;
 }
 
 :host {
   display: inline-block;
-  font-family: inherit;
   color: var(--md-sys-color-on-surface);
+  letter-spacing: 0;
 }
 
 :host([hidden]) { display: none; }
 
-.tp {
-  background: var(--md-sys-color-surface-container-high);
-  border-radius: 1rem;
-  padding: 1.5rem;
-  box-sizing: border-box;
+button, input {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+}
+
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+
+.picker {
   display: grid;
-  /* Explicit single column pinned to the container width. Without it the
-     implicit column is auto-sized to the widest row's max-content, which
-     Chromium lets overflow the padding box while WebKit clamps to the
-     container — so the margin-auto-centred dial rode off-centre (and got
-     right-clipped) in Chrome only. minmax(0, 1fr) makes the column exactly
-     the content width in both. */
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto auto auto auto;
-  row-gap: 1.25rem;
-  width: 20.5rem;
-}
-
-.tp.is-24h {
-  width: 21.75rem;
-}
-
-/* ---------- Headline ---------- */
-
-.tp__headline {
-  font-size: 0.75rem;
-  line-height: 1rem;
-  font-weight: 500;
-  letter-spacing: 0.03125rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-/* ---------- Selector row (HH : MM [AM/PM]) ---------- */
-
-.tp__selector {
-  display: flex;
-  align-items: center;
   gap: 0.5rem;
 }
 
-.tp__tile {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  width: 6rem;
-  height: 5rem;
-  border-radius: 0.5rem;
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface);
-  font: inherit;
-  font-size: 2.8125rem;
-  line-height: 3.25rem;
-  letter-spacing: -0.015625rem;
-  font-weight: 400;
-  cursor: pointer;
-  font-variant-numeric: tabular-nums;
-  transition: background-color 80ms linear, color 80ms linear;
+.dial { gap: 0.75rem; }
+
+.modal {
+  padding: 0.75rem;
+  border-radius: 1.75rem;
+  background: var(--md-sys-color-surface-container);
 }
 
-.tp.is-24h .tp__tile {
-  width: 7.125rem;
+/* ---------- Hour and minute ---------- */
+
+.time {
+  display: flex;
+  gap: 0.5rem;
 }
 
-.tp__tile:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, var(--md-sys-color-surface-container-highest));
+.fields {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  /* Hours come first in every script. */
+  direction: ltr;
+  font-size: 3.5625rem;
+  font-weight: 500;
+  line-height: 4rem;
 }
 
-.tp__tile.is-active {
-  background: var(--md-sys-color-primary-container);
-  color: var(--md-sys-color-on-primary-container);
-  outline: 2px solid var(--md-sys-color-primary);
-  outline-offset: -0.125rem;
+.field {
+  flex: 1;
+  width: 6.25rem;
+  height: 7.5rem;
+  border: 2px solid transparent;
+  border-radius: 1rem;
+  outline: 0;
+  background: var(--md-sys-color-surface-container-lowest);
+  text-align: center;
+  appearance: textfield;
 }
 
-.tp__tile:focus-visible {
-  /* 2px width predates the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
+.field::-webkit-inner-spin-button { appearance: none; }
+
+.field:hover {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, var(--md-sys-color-surface-container-lowest));
+}
+
+.field:is([aria-pressed="true"], input:focus) {
+  border-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-primary);
+}
+
+:host .field[aria-invalid] {
+  border-color: var(--md-sys-color-error);
+  background: var(--md-sys-color-error-container);
+  color: var(--md-sys-color-on-error-container);
+}
+
+.field.tabbed:focus,
+.period:focus-visible,
+.mark:focus-visible::before {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
-.tp__sep {
-  font-size: 2.8125rem;
-  line-height: 3.25rem;
-  color: var(--md-sys-color-on-surface);
-  width: 0.75rem;
+.separator {
+  width: 1rem;
   text-align: center;
+  /* A colon sits lower than the digits it separates. */
+  transform: translateY(-0.09em);
 }
 
-/* ---------- AM / PM selector (12h only) ---------- */
+/* ---------- AM and PM ---------- */
 
-.tp__period {
+.periods {
   display: flex;
   flex-direction: column;
-  margin-inline-start: 0.75rem;
-  border: 1px solid var(--md-sys-color-outline);
-  border-radius: 0.5rem;
-  overflow: hidden;
-  width: 3.25rem;
-  height: 5rem;
+  gap: 0.5rem;
+  width: 3.5rem;
 }
 
-.tp__period-btn {
-  appearance: none;
-  border: 0;
-  margin: 0;
-  padding: 0;
+.period {
+  --fill: var(--md-sys-color-surface-container-lowest);
+  --layer: var(--md-sys-color-on-surface);
+  --square: 1rem;
+  position: relative;
   flex: 1;
-  background: transparent;
+  border-radius: 1.75rem;
+  background: var(--fill);
   color: var(--md-sys-color-on-surface-variant);
-  font: inherit;
   font-size: 1rem;
   font-weight: 500;
-  letter-spacing: 0.009375rem;
-  cursor: pointer;
-  transition: background-color 80ms linear, color 80ms linear;
+  line-height: 1.5rem;
+  transition: border-radius var(--md-motion-spatial);
 }
 
-.tp__period-btn + .tp__period-btn {
-  border-top: 1px solid var(--md-sys-color-outline);
+.period[aria-checked="true"] {
+  --fill: var(--md-sys-color-primary-container);
+  --layer: var(--md-sys-color-on-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  font-weight: 700;
 }
 
-.tp__period-btn:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
-}
+.period:is([aria-checked="true"], :active) { border-radius: var(--square); }
 
-.tp__period-btn.is-selected {
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-}
+.period:hover { background: color-mix(in srgb, var(--layer) 8%, var(--fill)); }
+.period:focus-visible { background: color-mix(in srgb, var(--layer) 10%, var(--fill)); }
 
-.tp__period-btn:focus-visible {
-  /* Inset ring (button has no room for an outward offset); 2px width
-     predates the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
-  --md-focus-ring-offset: -0.125rem;
-  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
-  outline-offset: var(--md-focus-ring-offset);
+.period:disabled {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
 }
 
 /* ---------- Dial ---------- */
 
-.tp__dial {
+.face {
   position: relative;
   width: 16rem;
   height: 16rem;
+  margin-inline: 0.75rem;
   border-radius: 50%;
-  background: var(--md-sys-color-surface-container-highest);
-  margin: 0 auto;
+  /* The hand is a turned square, a dialog would scroll to its corners. */
+  overflow: clip;
+  background: var(--md-sys-color-surface-container-lowest);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  user-select: none;
 }
 
-.tp__dial-track {
-  position: absolute;
-  height: 0.125rem;
-  background: var(--md-sys-color-primary);
-  transform-origin: 0 50%;
-  pointer-events: none;
-}
+.mark, .hand { --reach: 6.3125rem; }
+.mark.inner, .hand.inner { --reach: 4.5625rem; }
 
-.tp__dial-handle {
+.mark {
   position: absolute;
+  left: calc(50% + var(--reach) * sin(var(--turn)));
+  top: calc(50% - var(--reach) * cos(var(--turn)));
+  display: grid;
+  place-items: center;
   width: 3rem;
   height: 3rem;
   border-radius: 50%;
-  background: var(--md-sys-color-primary);
+  outline: 0;
+  transform: translate(-50%, -50%);
+  animation: hours 200ms;
+}
+/* The same fade by another name, which starts it when the face changes. */
+.minutes .mark { animation-name: minutes; }
+@keyframes hours { from { opacity: 0; } }
+@keyframes minutes { from { opacity: 0; } }
+
+/* Two rings leave no room for 3rem. */
+.double .mark {
+  width: 1.75rem;
+  height: 1.75rem;
+}
+
+.mark::before {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 1.5rem);
+  border-radius: 50%;
   pointer-events: none;
 }
 
-.tp__dial-center {
+.mark:hover::before { background: color-mix(in srgb, var(--md-sys-color-primary) 8%, transparent); }
+.mark:focus-visible::before { background: color-mix(in srgb, var(--md-sys-color-primary) 10%, transparent); }
+
+.mark:disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+.mark:disabled::before { background: none; }
+
+.hand {
   position: absolute;
-  width: 0.5rem;
-  height: 0.5rem;
-  border-radius: 50%;
-  background: var(--md-sys-color-primary);
+  inset: 0;
+  transform: rotate(var(--turn));
   pointer-events: none;
 }
 
-.tp__dial-cell {
-  appearance: none;
+.hand::before {
+  content: "";
   position: absolute;
-  width: 2rem;
-  height: 2rem;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  background: transparent;
+  bottom: 50%;
+  left: calc(50% - 1px);
+  width: 2px;
+  height: calc(var(--reach) - 1.5rem);
+  background: var(--md-sys-color-primary);
+}
+
+.hand::after {
+  content: "";
+  position: absolute;
+  inset: calc(50% - 0.25rem);
   border-radius: 50%;
-  font: inherit;
-  font-size: 1rem;
-  line-height: 1.5rem;
-  color: var(--md-sys-color-on-surface);
-  cursor: pointer;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  transition: color 80ms linear;
-  font-variant-numeric: tabular-nums;
+  background: var(--md-sys-color-primary);
 }
 
-.tp__dial-cell:hover:not(.is-selected) {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
-}
-
-.tp__dial-cell.is-selected {
+.knob {
+  position: absolute;
+  top: calc(6.5rem - var(--reach));
+  left: 6.5rem;
+  width: 3rem;
+  height: 3rem;
+  border-radius: 50%;
+  overflow: hidden;
+  background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
-  font-weight: 500;
 }
 
-.tp__dial-cell:disabled {
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
-  cursor: default;
+.mark[aria-pressed="true"]:hover ~ .hand .knob {
+  background: color-mix(in srgb, var(--md-sys-color-on-primary) 8%, var(--md-sys-color-primary));
+}
+.mark[aria-pressed="true"]:focus-visible ~ .hand .knob {
+  background: color-mix(in srgb, var(--md-sys-color-on-primary) 10%, var(--md-sys-color-primary));
 }
 
-.tp__dial-cell:disabled:hover {
-  background: transparent;
+/* Stays in place over the face while the knob goes round. */
+.under {
+  position: absolute;
+  top: calc(var(--reach) - 6.5rem);
+  left: -6.5rem;
+  width: 16rem;
+  height: 16rem;
+  transform: rotate(calc(-1 * var(--turn)));
 }
 
-.tp__period-btn:disabled {
-  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
-  cursor: default;
+.hand, .hand::before, .knob, .under {
+  transition: var(--md-motion-panel);
+  transition-property: transform, top, height;
 }
 
-.tp__period-btn:disabled:hover {
-  background: transparent;
-}
+/* ---------- Below ---------- */
 
-.tp__dial-cell:focus-visible {
-  /* 2px width predates the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
-  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
-  outline-offset: var(--md-focus-ring-offset);
-}
-
-.tp__dial-cell--inner {
-  font-size: 0.875rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-/* ---------- Input view ---------- */
-
-.tp__inputs {
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-  gap: 0.75rem;
-  padding: 1rem 0;
-}
-
-.tp__inputs .tp__period {
-  /* In input view the AM/PM column matches the 72dp input height, not 80dp. */
-  height: 4.5rem;
-  margin-inline-start: 0;
-}
-
-.tp__input-col {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 0.25rem;
-  width: 6rem;
-}
-
-.tp__input {
-  width: 6rem;
-  height: 4.5rem;
-  border: 1px solid var(--md-sys-color-outline);
-  border-radius: 0.5rem;
-  background: var(--md-sys-color-surface-container-highest);
-  color: var(--md-sys-color-on-surface);
-  font: inherit;
-  font-size: 2.8125rem;
-  line-height: 3.25rem;
-  text-align: center;
-  font-variant-numeric: tabular-nums;
-  /* hide spinner */
-  appearance: textfield;
-  -moz-appearance: textfield;
-  padding: 0;
-}
-
-.tp__input::-webkit-outer-spin-button,
-.tp__input::-webkit-inner-spin-button {
-  -webkit-appearance: none;
-  margin: 0;
-}
-
-.tp__input:focus {
-  outline: 2px solid var(--md-sys-color-primary);
-  outline-offset: -0.125rem;
-  border-color: var(--md-sys-color-primary);
-}
-
-.tp__input-label {
+.error {
+  /* No say in how wide the picker is. */
+  width: 0;
+  min-width: 100%;
+  color: var(--md-sys-color-error);
   font-size: 0.75rem;
   line-height: 1rem;
-  color: var(--md-sys-color-on-surface-variant);
-  text-align: center;
 }
 
-.tp__input-sep {
-  font-size: 2.8125rem;
-  line-height: 4.5rem;
-  color: var(--md-sys-color-on-surface);
-}
-
-/* ---------- Footer ---------- */
-
-.tp__footer {
+.actions {
   display: flex;
   align-items: center;
+  justify-content: end;
   gap: 0.5rem;
-  margin-top: 0.25rem;
 }
 
-.tp__footer-spacer {
-  flex: 1;
-}
+.actions > material-icon-button { margin-inline-end: auto; }
 
-@media (prefers-reduced-motion: reduce) {
-  .tp__tile,
-  .tp__dial-cell,
-  .tp__period-btn {
-    transition: none;
+/* Google puts the dial beside the fields when the screen is wide. Without the
+   container the picker is in a place whose width it does not know. */
+@media (orientation: landscape) and (min-width: 620px) {
+  .dial.modal {
+    grid-template-columns: auto auto;
+    gap: 1.5rem 3.25rem;
+    padding: 1.5rem;
   }
+
+  .dial.modal .time {
+    flex-direction: column;
+    justify-content: center;
+    gap: 1rem;
+  }
+
+  .dial.modal .fields { flex: none; }
+
+  .dial.modal .periods {
+    flex-direction: row;
+    gap: 1rem;
+    width: auto;
+  }
+
+  .dial.modal .period {
+    --square: 0.75rem;
+    height: 2.5rem;
+  }
+
+  .dial.modal .face { margin: 0; }
+
+  .dial.modal .actions { grid-column: 1 / -1; }
+
+  /* The icon lines up with the fields. */
+  .dial.modal .actions > material-icon-button { margin-inline-start: -0.75rem; }
+}
+
+@media (forced-colors: active) {
+  .face {
+    outline: 1px solid;
+    outline-offset: -1px;
+  }
+
+  .field:is([aria-pressed="true"], input:focus) { border-color: Highlight; }
+
+  .period { border: 1px solid; }
+
+  .period[aria-checked="true"], .knob {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .hand::before, .hand::after { background: Highlight; }
+
+  .period:disabled, .mark:disabled { color: GrayText; }
 }

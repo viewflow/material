@@ -9,12 +9,7 @@
  * help as a derived work: placing it in a model's context is copying it.
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
-
-/* Preflight normally provides this; restore it now that the component no
-   longer adopts the shared Tailwind stylesheet. */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
+@import "../../utils/progress.css";
 
 :host {
   display: inline-block;
@@ -23,17 +18,45 @@
   content-visibility: auto;
 }
 
-.track {
-  color: var(--md-sys-color-secondary-container);
+/* Lengths are percent of the way round, from the top. */
+svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  rotate: -90deg;
 }
+
+path { --head: calc(var(--md-head) * 100px); }
 
 .active {
-  color: var(--md-sys-color-primary);
+  --a: 0px;
+  --b: var(--head);
+  --rest: calc(100px - var(--head));
+  rotate: calc(var(--md-wave) * var(--wave-turn));
+}
+.track {
+  --a: calc(var(--head) + min(var(--head), var(--gap)));
+  --b: calc(100px - min(var(--head), var(--gap)));
 }
 
-/* `hidden` is a global attribute, but a :host display declaration outranks the
-   UA's [hidden] rule, so it has to be restated here or hiding the element from
-   markup silently does nothing. */
-:host([hidden]) {
-  display: none !important;
+.indeterminate {
+  --md-head: 0.25;
+  animation: 6s linear infinite;
+  animation-name: sweep, spin, step;
 }
+@keyframes sweep {
+  from, to { --md-head: 0.1; }
+  50% {
+    --md-head: 0.87;
+    animation-timing-function: var(--md-sys-motion-easing-standard);
+  }
+}
+@keyframes spin { to { transform: rotate(3turn); } }
+@keyframes step {
+  from { rotate: 0deg; }
+  5%, 25% { rotate: 90deg; }
+  30%, 50% { rotate: 180deg; }
+  55%, 75% { rotate: 270deg; }
+  80%, to { rotate: 360deg; }
+}
+.indeterminate { animation-timing-function: linear, linear, var(--md-sys-motion-easing-emphasized-decelerate); }

@@ -12,6 +12,7 @@
 
 import { Component, Element, Event, EventEmitter, Host, Prop, h } from '@stencil/core';
 import { gettext } from '../../utils/i18n';
+import { Ripple } from '../../utils/ripple';
 
 // Pagination — 40dp round page targets with ellipsis windowing, prev/next
 // chevrons. Light DOM (like material-date-field) so that in server-driven
@@ -102,7 +103,9 @@ export class MaterialPagination {
           up-target={this.upTarget}
           aria-label={label}
           aria-current={current ? 'page' : undefined}
+          data-ripple
         >
+          <Ripple />
           {p}
         </a>
       );
@@ -113,8 +116,10 @@ export class MaterialPagination {
         class={current ? 'item current' : 'item'}
         aria-label={label}
         aria-current={current ? 'page' : undefined}
+        data-ripple
         onClick={() => this.go(p)}
       >
+        <Ripple />
         {p}
       </button>
     );
@@ -125,10 +130,10 @@ export class MaterialPagination {
     const disabled = delta < 0 ? this.page <= 1 : this.page >= this.pages;
     const label = delta < 0 ? gettext('Previous page') : gettext('Next page');
     const glyph = delta < 0 ? 'chevron_left' : 'chevron_right';
-    const inner = <span class="chevron" aria-hidden="true">{glyph}</span>;
+    const inner = [<Ripple />, <span class="chevron" aria-hidden="true">{glyph}</span>];
     if (this.hrefTemplate && !disabled) {
       return (
-        <a class="item nav" href={this.href(p)} up-target={this.upTarget} aria-label={label}>
+        <a class="item nav" data-ripple href={this.href(p)} up-target={this.upTarget} aria-label={label}>
           {inner}
         </a>
       );
@@ -139,6 +144,7 @@ export class MaterialPagination {
         class="item nav"
         aria-label={label}
         disabled={disabled}
+        data-ripple
         onClick={() => this.go(p)}
       >
         {inner}

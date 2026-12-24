@@ -32,7 +32,7 @@ Horizontal scroller of media items with MD3 snap.
 </material-carousel>
 ```
 
-- Carousel: `layout` (`uncontained` default | `uncontained-multi-aspect`), `large-width` (px width of the focused large item), `snap` (`mandatory` default | `proximity` | `none`), `parallax`.
+- Carousel: `layout` (`uncontained` default | `uncontained-multi-aspect`), `large-width` (px width of the focused large item), `snap` (`proximity` default | `mandatory` | `none`), `parallax`.
 - Item: put the image in `slot="media"`. `aspect` (`16:9` default, `1:1`, `4:3`, …), `clickable`, `href` (+ `target`/`rel`) link mode, `disabled`.
 - Keyboard arrows scroll the track; direction is RTL-aware.
 

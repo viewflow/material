@@ -11,7 +11,7 @@
  */
 
 import { Component, Element, Prop, Watch, AttachInternals, h } from '@stencil/core';
-import { installRipple, RippleHandle } from '../../utils/ripple';
+import { Ripple } from '../../utils/ripple';
 import { handleFormSubmitterClick, resolveSubmitterForm } from '../../utils/form-submitter';
 
 export type MaterialFabSize = 'small' | 'medium' | 'large';
@@ -37,10 +37,9 @@ export class MaterialFab {
   @Prop({ reflect: true }) size: MaterialFabSize = 'medium';
   @Prop({ reflect: true }) variant: MaterialFabVariant = 'primary-container';
   @Prop() icon!: string;
-  /** When set, the FAB renders "extended": icon + text label side by side in a
-   *  pill, instead of the icon-only circle/square. `size` is ignored while
-   *  extended — the reference always uses the base (small) height/shape.
-   *  Setting/clearing it at runtime animates the width and label fade. */
+  /** When set, the FAB renders "extended": icon + text label side by side, as
+   *  high as the icon-only FAB of the same `size`. Setting/clearing it at
+   *  runtime animates the width and label fade. */
   @Prop() label?: string;
   @Prop({ mutable: true, reflect: true }) disabled = false;
   @Prop() type: MaterialFabType = 'button';
@@ -69,6 +68,9 @@ export class MaterialFab {
     this.disabled = disabled;
   }
 
+  /** The label, or the last one while the FAB closes over it. */
+  private shownLabel?: string;
+
   private get isExtended(): boolean {
     return !!this.label && this.label.trim().length > 0;
   }
@@ -91,8 +93,6 @@ export class MaterialFab {
 
   disconnectedCallback() {
     this.detachScrollListener();
-    this.ripple?.destroy();
-    this.ripple = undefined;
   }
 
   @Watch('hideNearEnd')
@@ -166,20 +166,15 @@ export class MaterialFab {
     }
   };
 
-  private ripple?: RippleHandle;
-
-  componentDidLoad() {
-    this.ripple = installRipple(this.el.shadowRoot!);
-  }
-
   render() {
+    if (this.isExtended) this.shownLabel = this.label;
     const inner = (
       <span part="visual">
-        <span class="md-ripple" aria-hidden="true"></span>
+        <Ripple />
         <span part="state-layer" aria-hidden="true"></span>
         <span class="icon" aria-hidden="true">{this.icon}</span>
         <span class="label-track">
-          <span class="label">{this.label}</span>
+          <span class="label">{this.shownLabel}</span>
         </span>
       </span>
     );

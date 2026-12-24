@@ -9,6 +9,7 @@
  * help as a derived work: placing it in a model's context is copying it.
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
+@import "../../utils/focus-ring.css";
 
 /* Measurements per m3.material.io/components/sliders/specs. */
 
@@ -16,17 +17,15 @@
   display: inline-block;
   vertical-align: middle;
   width: 100%;
-  /* track / handle / radius / icon for the current size */
-  --track-h: 24px;
-  --handle-h: 44px;
-  --track-r: 8px;
-  --icon-size: 24px;
-  /* gap between each segment and the handle (spec: 6dp). */
-  --seg-gap: 6px;
-  --seg-r-flat: 2px;
-  /* color tokens */
+  /* The handle, 4px thick, keeps 6px off the track. */
+  --gap: 8px;
+  --track-h: 1.5rem;
+  --handle-h: 2.75rem;
+  --track-r: 0.5rem;
+  --icon-size: 1.5rem;
+  --icon-pad: 0.375rem;
   --slider-active: var(--md-sys-color-primary);
-  --slider-inactive: color-mix(in srgb, var(--md-sys-color-primary) 20%, transparent);
+  --slider-inactive: var(--md-sys-color-secondary-container);
   --slider-handle: var(--md-sys-color-primary);
   --slider-stop-on: var(--md-sys-color-on-primary);
   --slider-stop-off: var(--md-sys-color-on-secondary-container);
@@ -36,11 +35,16 @@
   --slider-indicator-fg: var(--md-sys-color-inverse-on-surface);
 }
 
-:host([size="xs"]) { --track-h: 16px; --handle-h: 44px;  --track-r: 8px;  --icon-size: 0; }
-:host([size="s"])  { --track-h: 24px; --handle-h: 44px;  --track-r: 8px;  --icon-size: 0; }
-:host([size="m"])  { --track-h: 40px; --handle-h: 52px;  --track-r: 12px; --icon-size: 24px; }
-:host([size="l"])  { --track-h: 56px; --handle-h: 68px;  --track-r: 16px; --icon-size: 24px; }
-:host([size="xl"]) { --track-h: 96px; --handle-h: 108px; --track-r: 28px; --icon-size: 32px; }
+:host([size="xs"]) { --track-h: 1rem; }
+:host([size="m"])  { --track-h: 2.5rem; --handle-h: 3.25rem; --track-r: 0.75rem; }
+:host([size="l"])  { --track-h: 3.5rem; --handle-h: 4.25rem; --track-r: 1rem; }
+:host([size="xl"]) {
+  --track-h: 6rem;
+  --handle-h: 6.75rem;
+  --track-r: 1.75rem;
+  --icon-size: 2rem;
+  --icon-pad: 0.5rem;
+}
 
 :host([orientation="vertical"]) {
   display: inline-flex;
@@ -52,12 +56,8 @@
 .root {
   display: flex;
   flex-direction: column;
-  gap: 0.25rem;
   width: 100%;
   height: 100%;
-  /* Pulls the label up so it lands at the same y-level as a sibling
-     outlined textfield's floated label when both sit in the same row. */
-  margin-top: -0.5rem;
 }
 
 [part="container"] {
@@ -70,318 +70,220 @@
   touch-action: none;
   user-select: none;
 }
-
 :host([orientation="vertical"]) [part="container"] {
   flex-direction: column;
   width: var(--handle-h);
   height: 100%;
 }
+.container.dragging { cursor: grabbing; }
 
-:host([disabled]) [part="container"],
-:host([readonly]) [part="container"] { cursor: default; }
-:host([disabled]) [part="container"] { cursor: not-allowed; }
-
+/* --low and --high are where the active stretch begins and ends, 0 to 1. */
 [part="track"] {
+  --_low: calc(2px + (100% - 4px) * var(--low));
+  --_high: calc(2px + (100% - 4px) * var(--high));
   position: relative;
   width: 100%;
   height: var(--track-h);
 }
-
 :host([orientation="vertical"]) [part="track"] {
   width: var(--track-h);
   height: 100%;
 }
 
-/* Three segments: leading inactive, active, trailing inactive.
-   --vl = position of left split (active start), --vr = right split. */
+/* Every part of the track has the size of the whole of it, so that their dots
+   fall on the same places, and is clipped to its own stretch: from --a after
+   the start to --b before the end. The dots are 4px in from the ends, with --n
+   steps between the first and the last; less than 8px apart, only those two
+   are left. */
 .seg {
+  --a: calc(var(--_high) + var(--gap-high));
+  --b: 0px;
+  --ra: 2px;
+  --rb: var(--track-r);
+  --_all: calc(100% - 12px);
+  --_step: calc(var(--_all) / var(--n));
+  --_pitch: calc(var(--_step) + clamp(0px, (8px - var(--_step)) * 1000, var(--_all) - var(--_step)));
   position: absolute;
-  inset-block: 0;
-  background: var(--slider-inactive);
-  border-radius: var(--seg-r-flat);
+  inset: 0;
+  background: radial-gradient(circle at 6px, var(--slider-stop-off) 1.75px, #0000 2.25px) 0 0 / var(--_pitch) 100% var(--slider-inactive);
+  clip-path: inset(0 var(--b) 0 var(--a) round var(--ra) var(--rb) var(--rb) var(--ra));
 }
-
-.seg.leading {
-  inset-inline-start: 0;
-  width: max(0%, calc(var(--vl, 0%) - var(--seg-gap)));
-  border-start-start-radius: var(--track-r);
-  border-end-start-radius: var(--track-r);
+.seg:dir(rtl) {
+  clip-path: inset(0 var(--a) 0 var(--b) round var(--rb) var(--ra) var(--ra) var(--rb));
 }
-
-.seg.active {
-  inset-inline-start: calc(var(--vl, 0%) + var(--seg-gap));
-  inset-inline-end: calc(100% - var(--vr, 0%) + var(--seg-gap));
-  background: var(--slider-active);
-}
-.seg.active.round-l {
-  /* Standard slider: active touches the track start, round that side. */
-  inset-inline-start: 0;
-  border-start-start-radius: var(--track-r);
-  border-end-start-radius: var(--track-r);
-}
-
-.seg.trailing {
-  inset-inline-start: calc(var(--vr, 0%) + var(--seg-gap));
-  inset-inline-end: 0;
-  border-start-end-radius: var(--track-r);
-  border-end-end-radius: var(--track-r);
-}
-
-/* Vertical mapping. In vertical, max is at the top. */
 :host([orientation="vertical"]) .seg {
-  inset-block: auto;
-  inset-inline: 0;
-  width: auto;
+  background-image: radial-gradient(circle at 50% 6px, var(--slider-stop-off) 1.75px, #0000 2.25px);
+  background-size: 100% var(--_pitch);
+  clip-path: inset(var(--b) 0 var(--a) 0 round var(--rb) var(--rb) var(--ra) var(--ra));
 }
-:host([orientation="vertical"]) .seg.leading {
-  /* "leading" = lower value side = bottom */
-  bottom: 0;
-  top: auto;
-  height: max(0%, calc(var(--vl, 0%) - var(--seg-gap)));
-  border-radius: 0 0 var(--track-r) var(--track-r);
+.seg.leading {
+  --a: 0px;
+  --b: calc(100% - var(--_low) + var(--gap-low));
+  --ra: var(--track-r);
+  --rb: 2px;
 }
-:host([orientation="vertical"]) .seg.active {
-  bottom: calc(var(--vl, 0%) + var(--seg-gap));
-  top: calc(100% - var(--vr, 0%) + var(--seg-gap));
-  inset-inline: 0;
-  border-radius: var(--seg-r-flat);
+.seg.active {
+  --a: calc(var(--_low) + var(--gap-low));
+  --b: calc(100% - var(--_high) + var(--gap-high));
+  --rb: 2px;
+  --slider-inactive: var(--slider-active);
+  --slider-stop-off: #0000;
 }
-:host([orientation="vertical"]) .seg.active.round-l {
-  bottom: 0;
-  border-bottom-left-radius: var(--track-r);
-  border-bottom-right-radius: var(--track-r);
-}
-:host([orientation="vertical"]) .seg.trailing {
-  top: 0;
-  bottom: calc(var(--vr, 0%) + var(--seg-gap));
-  height: auto;
-  border-radius: var(--track-r) var(--track-r) 0 0;
+:host([discrete]) .seg.active { --slider-stop-off: var(--slider-stop-on); }
+.seg.active.from-start {
+  --a: 0px;
+  --ra: var(--track-r);
 }
 
-/* Inset icon — rendered twice to color-flip across the thumb position.
-   The flip line is the active-track end (var(--vr)). */
+/* The inset icon stands in the active stretch, or past the handle while that
+   one has no room for it. CSS has no `if` for lengths, so there are two, and
+   the factor closes the wrong one. */
 .icon {
+  --_need: calc(var(--icon-size) + 2 * var(--icon-pad) + var(--gap));
+  --_open: clamp(0px, (var(--_high) - var(--_need)) * 1000, var(--icon-size));
+  --_at: var(--icon-pad);
   position: absolute;
-  top: 50%;
-  inset-inline-start: 1rem;
-  transform: translateY(-50%);
+  top: calc(50% - var(--icon-size) / 2);
+  inset-inline-start: var(--_at);
+  width: var(--_open);
+  height: var(--icon-size);
+  overflow: hidden;
+  color: var(--slider-icon-on);
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
   font-weight: normal;
   line-height: 1;
   font-size: var(--icon-size);
   pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
 }
-.icon.active   { color: var(--slider-icon-on);  clip-path: inset(0 calc(100% - var(--vr, 0%)) 0 0); }
-.icon.inactive { color: var(--slider-icon-off); clip-path: inset(0 0 0 var(--vr, 0%)); }
-/* clip-path inset() sides are physical — swap for RTL. */
-.icon.active:dir(rtl)   { clip-path: inset(0 0 0 calc(100% - var(--vr, 0%))); }
-.icon.inactive:dir(rtl) { clip-path: inset(0 var(--vr, 0%) 0 0); }
-
+.icon.inactive {
+  --_open: clamp(0px, (var(--_need) - var(--_high)) * 1000, var(--icon-size));
+  --_at: calc(var(--_high) + var(--gap) + var(--icon-pad));
+  color: var(--slider-icon-off);
+}
 :host([orientation="vertical"]) .icon {
   top: auto;
-  left: 50%;
-  bottom: 1rem;
-  transform: translateX(-50%);
-}
-:host([orientation="vertical"]) .icon.active {
-  clip-path: inset(calc(100% - var(--vr, 0%)) 0 0 0);
-}
-:host([orientation="vertical"]) .icon.inactive {
-  clip-path: inset(0 0 var(--vr, 0%) 0);
+  bottom: var(--_at);
+  left: calc(50% - var(--icon-size) / 2);
+  width: var(--icon-size);
+  height: var(--_open);
 }
 
-/* Stop indicators (discrete). */
-.stop {
-  position: absolute;
-  top: 50%;
-  inset-inline-start: var(--p, 0%);
-  width: 0.25rem;
-  height: 0.25rem;
-  border-radius: 50%;
-  background: var(--slider-stop-off);
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-.stop.active { background: var(--slider-stop-on); }
-
-.stop:dir(rtl) {
-  transform: translate(50%, -50%);
-}
-
-:host([orientation="vertical"]) .stop {
-  left: 50%;
-  top: auto;
-  bottom: var(--p, 0%);
-  transform: translate(-50%, 50%);
-}
-
-/* Tick labels (opt-in via `tick-labels` attr).
-   Horizontal: below the track. Vertical: to the right. */
+/* Labels of the steps: below a horizontal slider, clear of the handle, which
+   is higher than the track; beside a vertical one. */
 .tick-label {
+  --_at: calc(6px + (100% - 12px) * var(--p));
   position: absolute;
-  font-family: inherit;
+  top: calc(100% + (var(--handle-h) - var(--track-h)) / 2 + 0.375rem);
+  inset-inline-start: var(--_at);
   font-size: 0.6875rem;
   line-height: 1rem;
   color: var(--md-sys-color-on-surface-variant);
   pointer-events: none;
-  user-select: none;
-  -webkit-user-select: none;
   white-space: nowrap;
-  /* Horizontal: label sits below the track, clearing the handle that
-     extends past the track edges by (handle-h - track-h) / 2. */
-  top: calc(100% + (var(--handle-h) - var(--track-h)) / 2 + 6px);
-  inset-inline-start: var(--p, 0%);
   transform: translateX(-50%);
 }
-
-.tick-label:dir(rtl) {
-  transform: translateX(50%);
-}
+.tick-label:dir(rtl) { transform: translateX(50%); }
 :host([orientation="vertical"]) .tick-label {
   top: auto;
-  bottom: var(--p, 0%);
-  /* Track is narrower than the container; the handle extends past the track
-     edges. Push the label past the handle, not just past the track. */
+  bottom: var(--_at);
   inset-inline-start: calc(100% + (var(--handle-h) - var(--track-h)) / 2 + 0.5rem);
   transform: translateY(50%);
 }
-/* Reserve space below the track (horizontal) or to the right (vertical). */
 :host([tick-labels]) [part="container"] { margin-bottom: 1.375rem; }
 :host([tick-labels][orientation="vertical"]) [part="container"] {
   margin-bottom: 0;
   margin-inline-end: calc((var(--handle-h) - var(--track-h)) / 2 + 2rem);
 }
 
-
-/* Thumb — 4dp × handle-h vertical pill, rides centered on the track. */
 .thumb {
+  --_at: calc(2px + (100% - 4px) * var(--p));
   position: absolute;
-  top: 50%;
-  inset-inline-start: var(--p, 0%);
-  width: 0.25rem;
+  top: 0;
+  inset-inline-start: var(--_at);
+  width: 4px;
   height: var(--handle-h);
-  border-radius: 9999px;
+  border-radius: 2px;
   background: var(--slider-handle);
-  transform: translate(-50%, -50%);
-  cursor: grab;
+  transform: translateX(-50%);
   outline: none;
-  /* transform flips in RTL via the :dir rule below */
-  transition:
-    width 180ms cubic-bezier(.2, 0, 0, 1),
-    background-color 120ms linear,
-    box-shadow 120ms linear;
+  transition: 100ms var(--md-sys-motion-easing-standard);
+  transition-property: width, height;
 }
-
+.thumb:dir(rtl) { transform: translateX(50%); }
 :host([orientation="vertical"]) .thumb {
-  top: calc(100% - var(--p, 0%));
-  left: 50%;
+  inset: auto auto var(--_at) 0;
   width: var(--handle-h);
-  height: 0.25rem;
+  height: 4px;
+  transform: translateY(50%);
 }
 
-.thumb:active { cursor: grabbing; }
+/* Focused or dragged, it is thinner. */
+.thumb:is(:focus-visible, .dragged) { width: 2px; }
+:host([orientation="vertical"]) .thumb:is(:focus-visible, .dragged) {
+  width: var(--handle-h);
+  height: 2px;
+}
 .thumb:focus-visible {
-  /* Wider offset than the shared default: the handle narrows 4dp → 2dp on
-     focus (see below), so the ring needs extra clearance to avoid crowding
-     the thinned thumb. */
-  --md-focus-ring-offset: 0.25rem;
+  --md-focus-ring-offset: 4px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
-/* Spec: handle narrows from 4dp → 2dp on focus / press. */
-.thumb:is(:focus-visible, :active) { width: 0.125rem; }
-:host([orientation="vertical"]) .thumb:is(:focus-visible, :active) {
-  width: var(--handle-h);
-  height: 0.125rem;
-}
-
-/* Value indicator bubble — pops in on hover/focus/drag, hidden otherwise.
-   --indicator-shift/--indicator-origin carry the orientation-dependent parts
-   of the transform so the pop-in rule below stays a single declaration for
-   both orientations (mirrors the file's --vl/--vr/--p custom-prop pattern). */
+/* The value, on hover, focus and drag. */
 .indicator {
-  --indicator-shift: translateX(-50%);
-  --indicator-origin: center bottom;
+  --_shift: translateX(-50%);
   position: absolute;
-  bottom: calc(100% + 0.75rem);
+  bottom: calc(100% + 0.25rem);
   left: 50%;
+  box-sizing: border-box;
   min-width: 3rem;
-  height: 2.75rem;
-  padding: 0 0.75rem;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-radius: 1.375rem;
   background: var(--slider-indicator-bg);
   color: var(--slider-indicator-fg);
-  font-family: inherit;
   font-size: 0.875rem;
   font-weight: 500;
-  line-height: 1;
+  line-height: 1.25rem;
   letter-spacing: 0.00625rem;
+  text-align: center;
   white-space: nowrap;
   pointer-events: none;
-  transform-origin: var(--indicator-origin);
-  transform: var(--indicator-shift) scale(0);
-  transition: transform 100ms cubic-bezier(0.2, 0, 0, 1);
+  opacity: 0;
+  transform-origin: center bottom;
+  transform: var(--_shift) scale(0.8);
+  transition: 100ms var(--md-sys-motion-easing-emphasized);
+  transition-property: opacity, transform;
 }
-
-/* Pointed tail — a rotated square tucked under the bubble; same background,
-   so the seam where it meets the bubble's rounded corner is invisible. */
-.indicator::before {
-  content: '';
-  position: absolute;
-  bottom: -0.375rem;
-  left: 50%;
-  width: 0.75rem;
-  height: 0.75rem;
-  background: inherit;
-  border-radius: 0.125rem;
-  transform: translateX(-50%) rotate(45deg);
-}
-
 :host([orientation="vertical"]) .indicator {
-  --indicator-shift: translateY(50%);
-  --indicator-origin: right center;
+  --_shift: translateY(50%);
   bottom: 50%;
-  inset-inline-start: auto;
-  inset-inline-end: calc(100% + 0.75rem);
+  inset-inline: auto calc(100% + 0.25rem);
+  transform-origin: right center;
 }
-:host([orientation="vertical"]) .indicator:dir(rtl) {
-  --indicator-origin: left center;
-}
-:host([orientation="vertical"]) .indicator::before {
-  bottom: auto;
-  left: auto;
-  top: 50%;
-  inset-inline-end: -0.375rem;
-  transform: translateY(-50%) rotate(45deg);
-}
+:host([orientation="vertical"]) .indicator:dir(rtl) { transform-origin: left center; }
 
-:host(:not([disabled])) [part="container"].dragging .thumb .indicator,
-:host(:not([disabled])) .thumb:focus-visible .indicator,
-:host(:not([disabled])) .thumb:hover .indicator {
-  transform: var(--indicator-shift) scale(1);
+:host(:not([disabled])) .thumb:is(:hover, :focus-visible, .dragged) .indicator {
+  opacity: 1;
+  transform: var(--_shift);
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .indicator { transition: none; }
+  .thumb, .indicator { transition: none; }
 }
 
-/* Label above the slider. Sized + indented to harmonize with an
-   outlined textfield's floated label when placed in the same row. */
-.label {
-  display: block;
-  font-family: inherit;
-  font-size: 0.75rem;
-  font-weight: 400;
-  line-height: 1rem;
-  letter-spacing: 0.025rem;
+/* The label and the text below look as those of a text field do, and the label
+   is level with its floated one when both sit in the same row. */
+.label, .subtext {
+  padding-inline: 1rem;
   color: var(--md-sys-color-on-surface-variant);
-  padding: 0 1rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0.00625rem;
+}
+.label {
+  padding-top: 0.5rem;
   user-select: none;
   -webkit-user-select: none;
 }
@@ -391,15 +293,6 @@
   color: var(--md-sys-color-error);
 }
 
-/* Help / error text below the slider. */
-.subtext {
-  font-family: inherit;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  letter-spacing: 0.025rem;
-  color: var(--md-sys-color-on-surface-variant);
-  padding: 0 1rem;
-}
 .subtext.error { color: var(--md-sys-color-error); }
 
 /* Required indicator color hint via error-style outline on thumb when invalid. */
@@ -412,67 +305,33 @@
 :host([disabled]) {
   --slider-active: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
   --slider-inactive: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
-  --slider-handle: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  --slider-handle: var(--slider-active);
   --slider-stop-on: var(--md-sys-color-inverse-on-surface);
-  --slider-stop-off: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  --slider-stop-off: var(--slider-active);
 }
-:host([disabled]) .thumb { cursor: not-allowed; }
-:host([disabled]) .indicator { display: none; }
+:host([disabled]) [part="container"] { cursor: not-allowed; }
+:host([readonly]) [part="container"] { cursor: default; }
 
-/* Readonly: visually identical to enabled, but no cursor or interactions. */
-:host([readonly]) .thumb { cursor: default; }
-
-/* Handle centers on its logical position; translate sign flips in RTL.
-   Vertical sliders keep the physical centering (left: 50%). */
-.thumb:dir(rtl) {
-  transform: translate(50%, -50%);
-}
-
-:host([orientation="vertical"]) .thumb:dir(rtl) {
-  transform: translate(-50%, -50%);
-}
-
-/* Windows High Contrast (forced-colors): active track + handle fill via
-   Highlight; inactive segments get an outline since their tinted background
-   disappears (outline doesn't affect the position/width math above). Skips
-   material-web's SVG-redrawn tick marks (forced-colors-styles.scss) — the
-   two discrete-stop colors are swapped for system keywords instead, no
-   reshaping. */
+/* High contrast: the colors of the parts are system ones, so they need not be
+   forced, which would also take the dots away. */
 @media (forced-colors: active) {
-  :host {
+  :host, :host([error]) {
     --slider-active: Highlight;
-    --slider-inactive: Canvas;
+    --slider-inactive: ButtonBorder;
     --slider-handle: Highlight;
-    --slider-stop-on: HighlightText;
-    --slider-stop-off: CanvasText;
+    --slider-stop-on: Canvas;
+    --slider-stop-off: Canvas;
+    --slider-icon-on: HighlightText;
+    --slider-icon-off: Canvas;
+    --slider-indicator-bg: CanvasText;
+    --slider-indicator-fg: Canvas;
   }
-
-  .seg {
-    outline: 1px solid CanvasText;
-    outline-offset: -1px;
-  }
-
-  /* Same specificity as the error-token rule above (0,2,0), later in source
-     — forced-colors collapses semantic error red into the same Highlight
-     mapping as a normal active track, matching the on-err/off-err treatment
-     in material-checkbox.css/material-radio.css. Without this the error
-     token survives and can leave active/inactive segments indistinguishable
-     once the browser flattens it. */
-  :host([error]) {
-    --slider-active: Highlight;
-    --slider-handle: Highlight;
-  }
-
   :host([disabled]) {
     --slider-active: GrayText;
-    --slider-inactive: Canvas;
+    --slider-inactive: GrayText;
     --slider-handle: GrayText;
-    --slider-stop-on: GrayText;
-    --slider-stop-off: GrayText;
   }
-  :host([disabled]) .seg {
-    outline-color: GrayText;
-  }
+  .seg, .icon, .indicator { forced-color-adjust: none; }
 }
 
 /* `hidden` is a global attribute, but a :host display declaration outranks the

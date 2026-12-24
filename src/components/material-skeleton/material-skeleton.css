@@ -23,8 +23,6 @@
 :host([variant='text']) {
   display: flex;
   flex-direction: column;
-  gap: 0.5em;
-  padding-block: 0.25em;
 }
 
 :host([variant='circular']) {
@@ -46,6 +44,7 @@
 
 :host([variant='text']) .bone {
   height: 0.7em;
+  margin-block: 0.25em;
 }
 
 .bone.short {

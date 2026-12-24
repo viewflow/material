@@ -11,7 +11,7 @@
 | --------- | --------- | ----------- | -------------------------- | ----------- |
 | `label`   | `label`   |             | `string \| undefined`      | `undefined` |
 | `paused`  | `paused`  |             | `boolean`                  | `false`     |
-| `size`    | `size`    |             | `number`                   | `48`        |
+| `size`    | `size`    | 24–240dp.   | `number`                   | `48`        |
 | `variant` | `variant` |             | `"contained" \| "default"` | `'default'` |
 
 

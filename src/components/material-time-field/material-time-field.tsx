@@ -39,10 +39,7 @@ export type MaterialTimeFieldMode = '12' | '24';
 
 interface MaterialTimePickerLike extends HTMLElement {
   value: string;
-  mode: MaterialTimeFieldMode;
-  precision: string;
-  minimum: string;
-  maximum: string;
+  setFocus(): Promise<void>;
 }
 
 interface MaterialDialogLike extends HTMLElement {
@@ -50,8 +47,9 @@ interface MaterialDialogLike extends HTMLElement {
   close(returnValue?: string): Promise<void> | void;
 }
 
-// MD3 modal time field — text-field with a trailing schedule icon-button that
-// opens an adaptive material-dialog containing a material-time-picker.
+// Text field with a trailing schedule icon-button that opens Google's modal
+// time picker: a material-dialog with nothing but a material-time-picker,
+// which brings the container and the buttons.
 //
 // Light DOM, so a hidden `<input name="…" type="hidden" value="HH:MM">` can
 // ride along with a surrounding `<form>` the same way material-date-field does.
@@ -98,14 +96,10 @@ export class MaterialTimeField {
 
   @Prop() okLabel = '';
   @Prop() cancelLabel = '';
-  /** Optional headline override for the picker. Defaults to localised
-   *  "Select time" / "Enter time" depending on the picker's current view. */
-  @Prop() headline = '';
   @Prop() openLabel = '';
   @Prop() invalidLabel = '';
 
   @State() display = '';
-  @State() pending = '';
   @State() liveError = '';
 
   @Event() valueChange!: EventEmitter<{ value: string }>;
@@ -149,31 +143,16 @@ export class MaterialTimeField {
     }
   }
 
-  private openDialog = (e?: Event) => {
-    e?.stopPropagation();
-    if (this.disabled || this.readOnly) return;
-    this.pending = this.value || '';
-    if (this.picker) {
-      if (this.pending) this.picker.value = this.pending;
-      this.picker.mode = this.effectiveMode();
-      this.picker.precision = this.precision;
-      this.picker.minimum = this.minimum;
-      this.picker.maximum = this.maximum;
-    }
-    this.dialog?.show();
+  private openDialog = async (e: Event) => {
+    e.stopPropagation();
+    if (this.disabled || this.readOnly || !this.picker) return;
+    this.picker.value = this.value;
+    await this.dialog?.show();
+    await this.picker.setFocus();
   };
 
   private suppressTriggerFocus = (e: MouseEvent) => {
     e.preventDefault();
-  };
-
-  private confirm = () => {
-    if (this.pending) {
-      this.value = this.pending;
-      this.valueChange.emit({ value: this.pending });
-      this.error = false;
-      this.liveError = '';
-    }
   };
 
   private setDialogRef = (el?: HTMLElement) => {
@@ -181,28 +160,22 @@ export class MaterialTimeField {
   };
 
   private setPickerRef = (el?: HTMLElement) => {
-    if (!el) return;
-    this.picker = el as MaterialTimePickerLike;
-    this.picker.value = this.pending || this.value || '';
-    this.picker.mode = this.effectiveMode();
-    this.picker.precision = this.precision;
-    this.picker.minimum = this.minimum;
-    this.picker.maximum = this.maximum;
+    this.picker = el as MaterialTimePickerLike | undefined;
   };
 
   private setHiddenInputRef = (el?: HTMLInputElement) => {
     this.hiddenInput = el;
   };
 
-  private handlePickerChange = (e: Event) => {
-    // Inner time-picker valueChange must not surface as this field's event.
-    e.stopPropagation();
-    const detail = (e as CustomEvent<{ value: string }>).detail;
-    this.pending = detail?.value ?? '';
-  };
+  // Inner time-picker valueChange must not surface as this field's event.
+  private handlePickerChange = (e: Event) => e.stopPropagation();
 
-  private handlePickerOk = () => {
-    this.confirm();
+  private handlePickerOk = (e: Event) => {
+    const { value } = (e as CustomEvent<{ value: string }>).detail;
+    this.value = value;
+    this.valueChange.emit({ value });
+    this.error = false;
+    this.liveError = '';
     this.dialog?.close('ok');
   };
 
@@ -262,8 +235,6 @@ export class MaterialTimeField {
   }
 
   render() {
-    const okLabel = this.okLabel || gettext('OK');
-    const cancelLabel = this.cancelLabel || gettext('Cancel');
     const openLabel = this.openLabel || gettext('Open time picker');
     const subText = this.error ? (this.errorText || this.liveError) : this.helpText;
 
@@ -301,41 +272,19 @@ export class MaterialTimeField {
           value={this.value}
         />
 
-        <material-dialog
-          ref={this.setDialogRef}
-          variant="adaptive"
-        >
+        <material-dialog ref={this.setDialogRef} aria-label={gettext('Select time')}>
           <material-time-picker
             ref={this.setPickerRef}
             mode={this.effectiveMode()}
             precision={this.precision}
             minimum={this.minimum}
             maximum={this.maximum}
-            headline={this.headline}
-            hide-actions
+            okLabel={this.okLabel}
+            cancelLabel={this.cancelLabel}
             onValueChange={this.handlePickerChange as unknown as (e: Event) => void}
             onPickerOk={this.handlePickerOk as unknown as (e: Event) => void}
             onPickerCancel={this.handlePickerCancel as unknown as (e: Event) => void}
           />
-          <div slot="actions">
-            {/* type="button": this component renders into light DOM
-                (shadow: false), so when the field sits inside a consumer's
-                <form> these buttons would otherwise associate with it and
-                submit it (material-button now defaults to type="submit"). */}
-            <material-button
-              type="button"
-              variant="text"
-              label={cancelLabel}
-              data-dialog-close
-            />
-            <material-button
-              type="button"
-              variant="filled"
-              label={okLabel}
-              data-dialog-close="ok"
-              onClick={this.confirm}
-            />
-          </div>
         </material-dialog>
       </Host>
     );

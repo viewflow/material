@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/focus-ring.css";
+
 material-dropzone {
   display: block;
   width: 100%;
@@ -33,7 +35,7 @@ material-dropzone .dz-area {
   color: var(--md-sys-color-on-surface-variant);
   cursor: pointer;
   text-align: center;
-  transition: border-color 120ms linear, background-color 120ms linear;
+  transition: border-color var(--md-motion-effects), background-color var(--md-motion-effects);
 }
 
 material-dropzone .dz-area:hover {
@@ -41,8 +43,9 @@ material-dropzone .dz-area:hover {
 }
 
 material-dropzone .dz-area:focus-visible {
-  outline: 2px solid var(--md-sys-color-secondary);
-  outline-offset: 2px;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 material-dropzone .dz-area.drag-over {

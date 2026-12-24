@@ -66,11 +66,8 @@ export class MaterialNavigationBar {
   private mql?: MediaQueryList;
   private mqlHandler?: (e: MediaQueryListEvent) => void;
 
-  componentWillLoad() {
-    this.setupMqlIfNeeded();
-  }
-
   connectedCallback() {
+    this.setupMqlIfNeeded();
     this.syncItems();
   }
 

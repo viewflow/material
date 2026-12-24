@@ -83,12 +83,14 @@ export class MaterialSideSheet {
 
   componentWillLoad() {
     ensureDialogTriggersInstalled();
+  }
+
+  connectedCallback() {
     this.setupMqlIfNeeded();
   }
 
   disconnectedCallback() {
     this.teardownMql();
-    this.detachDialog();
   }
 
   @Watch('variant')
@@ -177,27 +179,10 @@ export class MaterialSideSheet {
     if (!proceed.defaultPrevented) this.dialog.close();
   };
 
-  private detachDialog() {
-    if (!this.dialog) return;
-    this.dialog.removeEventListener('close', this.handleClose);
-    this.dialog.removeEventListener('cancel', this.handleCancel);
-    this.dialog.removeEventListener('click', this.handleDialogClick);
-    this.dialog = undefined;
-  }
-
   private setDialogRef = (el?: HTMLDialogElement) => {
-    if (!el) {
-      // Adaptive switch modal -> standard drops the dialog from the tree.
-      this.detachDialog();
-      return;
-    }
-    if (el === this.dialog) return;
-    this.detachDialog();
+    // Adaptive switch modal -> standard drops the dialog from the tree.
     this.dialog = el;
-    el.addEventListener('close', this.handleClose);
-    el.addEventListener('cancel', this.handleCancel);
-    el.addEventListener('click', this.handleDialogClick);
-    if (this.open && !el.open) {
+    if (el && this.open && !el.open) {
       requestAnimationFrame(() => {
         if (this.open && this.dialog && !this.dialog.open
             && this.effectiveVariant() === 'modal') {
@@ -261,9 +246,12 @@ export class MaterialSideSheet {
             key="modal"
             ref={this.setDialogRef}
             part="sheet"
-            class="sheet sheet--modal"
+            class="md-sheet sheet sheet--modal"
             aria-labelledby={headlineId}
             aria-modal="true"
+            onClose={this.handleClose}
+            onCancel={this.handleCancel}
+            onClick={this.handleDialogClick}
           >
             {this.renderContent(headlineId)}
           </dialog>

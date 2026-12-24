@@ -25,7 +25,7 @@
 
 .tree {
   border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   background: var(--md-sys-color-surface);
   padding: 0.25rem 0;
   overflow-x: auto;
@@ -38,7 +38,7 @@
 }
 
 .tree.disabled {
-  opacity: 0.55;
+  opacity: 0.38;
   pointer-events: none;
 }
 
@@ -86,16 +86,12 @@
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
   font-size: 1.125rem;
   line-height: 1;
-  transition: rotate 150ms cubic-bezier(0.2, 0, 0, 1);
+  transition: rotate var(--md-motion-spatial);
 }
 
 .chevron-icon:dir(rtl) { rotate: 180deg; }
 .chevron-icon.open,
 .chevron-icon.open:dir(rtl) { rotate: 90deg; }
-
-@media (prefers-reduced-motion: reduce) {
-  .chevron-icon { transition: none; }
-}
 
 /* --- key / index / colon ---------------------------------------------------- */
 
@@ -194,7 +190,7 @@
   margin-inline-start: auto;
   padding-inline-start: 0.5rem;
   opacity: 0;
-  transition: opacity 120ms;
+  transition: opacity var(--md-motion-effects);
 }
 
 .row:hover .actions,

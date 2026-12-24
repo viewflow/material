@@ -21,8 +21,7 @@
 | `popoverTargetAction` | `popovertargetaction` |                                                                                                                                                                                                                                                                                                               | `"hide" \| "show" \| "toggle" \| undefined`                 | `undefined` |
 | `rel`                 | `rel`                 |                                                                                                                                                                                                                                                                                                               | `string \| undefined`                                       | `undefined` |
 | `selected`            | `selected`            |                                                                                                                                                                                                                                                                                                               | `boolean`                                                   | `false`     |
-| `shape`               | `shape`               | Resting corner shape. `round` is the pill default; `square` uses the small rounded-rect resting radius (parity with icon-button's `shape`).                                                                                                                                                                   | `"round" \| "square"`                                       | `'round'`   |
-| `shapeMorph`          | `shape-morph`         |                                                                                                                                                                                                                                                                                                               | `boolean`                                                   | `false`     |
+| `shape`               | `shape`               | Resting corner shape. `round` is the pill default; `square` uses the small rounded-rect resting radius (parity with icon-button's `shape`). A press tightens the corners of either.                                                                                                                           | `"round" \| "square"`                                       | `'round'`   |
 | `size`                | `size`                |                                                                                                                                                                                                                                                                                                               | `"l" \| "m" \| "s" \| "xl" \| "xs"`                         | `'s'`       |
 | `softDisabled`        | `soft-disabled`       | Disabled but still focusable/reachable by keyboard and AT, per https://www.w3.org/WAI/ARIA/apg/practices/keyboard-interface/#kbd_disabled_controls. Visually identical to `disabled`; the click handler blocks activation instead of the element leaving the tab order.                                       | `boolean`                                                   | `false`     |
 | `target`              | `target`              |                                                                                                                                                                                                                                                                                                               | `"_blank" \| "_parent" \| "_self" \| "_top" \| undefined`   | `undefined` |
@@ -54,7 +53,6 @@
  - [material-date-field](../material-date-field)
  - [material-date-range-field](../material-date-range-field)
  - [material-datetime-field](../material-datetime-field)
- - [material-time-field](../material-time-field)
  - [material-time-picker](../material-time-picker)
 
 ### Graph
@@ -63,7 +61,6 @@ graph TD;
   material-date-field --> material-button
   material-date-range-field --> material-button
   material-datetime-field --> material-button
-  material-time-field --> material-button
   material-time-picker --> material-button
   style material-button fill:#f9f,stroke:#333,stroke-width:4px
 ```

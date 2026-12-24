@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/focus-ring.css";
+
 /* Preflight normally provides this; restore it now that the component no
    longer adopts the shared Tailwind stylesheet. */
 *, *::before, *::after {
@@ -27,11 +29,10 @@
   width: 100%;
   height: 4rem;
   box-sizing: border-box;
-  padding-inline-start: 0.25rem;
-  padding-right: 0.25rem;
+  padding-inline: 0.25rem;
   background-color: var(--md-sys-color-surface);
   transition: background-color 200ms ease;
-  gap: 0.25rem;
+  gap: 0.5rem;
 }
 
 :host([scrolled]) .bar {
@@ -42,22 +43,21 @@
 .trailing {
   display: flex;
   align-items: center;
-  gap: 0.25rem;
   flex-shrink: 0;
 }
+/* As wide a target as an icon button has. */
+.trailing ::slotted(material-avatar) { margin-inline: 0.5rem !important; }
 
 .search-container {
   flex: 1 1 auto;
   display: flex;
   align-items: center;
-  gap: 0.25rem;
-  height: 3rem;
+  height: 3.5rem;
   min-width: 0;
-  /* Search container fills available space, capped at 312dp; CSS max-width
-     enforces the cap, the outer flex distribution handles the rest. */
-  max-width: 19.5rem;
+  /* All the space there is up to 312dp, from there on half of it. */
+  max-width: max(19.5rem, 50%);
   margin: 0 auto;
-  padding: 0 0.5rem;
+  padding-inline: 0.5rem 0.25rem;
   border-radius: 9999px;
   background-color: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface-variant);
@@ -75,7 +75,7 @@
   line-height: 1;
   color: var(--md-sys-color-on-surface-variant);
   flex-shrink: 0;
-  padding-inline-start: 0.25rem;
+  padding-inline-start: 0.5rem;
 }
 
 .search-input {
@@ -86,7 +86,7 @@
   border: 0;
   outline: 0;
   margin: 0;
-  padding: 0 0.5rem;
+  padding: 0 1rem;
   font-size: 1rem;
   line-height: 1.5rem;
   font-weight: 400;
@@ -122,13 +122,10 @@
   display: none;
 }
 
-/* Focus ring on the search container when input is focused. 2px width
-   predates the 3px MD3 default — kept for visual continuity; offset (2px)
-   already matches the shared default. */
 .search-container:focus-within {
-  --md-focus-ring-width: 2px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 /* A slotted material-search replaces the built-in input: drop the app bar's
@@ -146,7 +143,6 @@
      ring gets clipped. Overriding the shared tokens here cascades into the
      slotted <material-search>'s shadow DOM. */
   --search-focus-expand: 0;
-  --md-focus-ring-width: 2px;
   --md-focus-ring-offset: -1px;
 }
 

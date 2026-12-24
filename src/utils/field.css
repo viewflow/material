@@ -1,0 +1,215 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+/* The box all text fields share, per Google's md.comp.text-fields. Pairs with
+   field.tsx. */
+@import "./focus-ring.css";
+
+/* Preflight normally provides this; restore it now that the component no
+   longer adopts the shared Tailwind stylesheet. */
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+.field {
+  /* What a state changes. Hover and focus lay their tint over the fill. */
+  --field-fill: transparent;
+  --field-line: transparent;
+  --field-tint: var(--md-sys-color-on-surface);
+  --field-text: var(--md-sys-color-on-surface);
+  --field-soft: var(--md-sys-color-on-surface-variant);
+  /* The label and the trailing icon: an error colors these two. */
+  --field-tone: var(--field-soft);
+
+  display: flex;
+  gap: 1rem;
+  min-height: 3.5rem;
+  padding-inline: 1rem;
+  border-radius: 0.75rem;
+  background: var(--field-fill);
+  /* An outline, unlike a border, takes no room as it gets thicker. Forced
+     colors paint it even where it is transparent. */
+  outline: 1px solid var(--field-line);
+  outline-offset: -1px;
+  color: var(--field-text);
+  font-size: 1rem;
+  line-height: 1.5rem;
+  cursor: var(--field-cursor, text);
+  transition: background-color var(--md-motion-effects);
+}
+
+.field.filled { --field-fill: var(--md-sys-color-surface-container); }
+.field.outlined { --field-line: var(--md-sys-color-outline-variant); }
+
+.field.error {
+  --field-tint: var(--md-sys-color-on-error);
+  --field-tone: var(--md-sys-color-error);
+}
+.field.filled.error { --field-fill: var(--md-sys-color-error-container); }
+.field.outlined.error { --field-line: var(--md-sys-color-error); }
+
+.field.disabled {
+  --field-text: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  --field-soft: var(--field-text);
+  cursor: not-allowed;
+}
+.field.filled.disabled { --field-fill: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent); }
+.field.outlined.disabled { --field-line: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
+
+.field:hover:not(.disabled) {
+  background: color-mix(in srgb, var(--field-tint) 8%, var(--field-fill));
+}
+/* The ring is for the keyboard: markTabbed() tells how the focus got here. */
+.field:has(.tabbed:focus) {
+  background: color-mix(in srgb, var(--field-tint) 10%, var(--field-fill));
+  --md-focus-ring-color: var(--md-sys-color-primary);
+  --md-focus-ring-offset: -3px;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
+}
+
+/* A press on anything but the control and the buttons falls through to the
+   field, and focusControl() takes it from there. */
+.body,
+.leading,
+.trailing { pointer-events: none; }
+.input,
+.chips,
+:is(.leading, .trailing) > :not(.icon),
+::slotted(*) { pointer-events: auto; }
+
+.body {
+  position: relative;
+  display: flex;
+  flex: 1;
+  gap: 0.125rem;
+  min-width: 0;
+}
+
+/* Turns up while the list of the field is open. */
+.chevron { transition: rotate var(--md-motion-spatial); }
+.chevron.open { rotate: 180deg; }
+
+/* The label rests on the line of the text and moves above it once there is
+   something to read there. */
+.label {
+  position: absolute;
+  top: 1rem;
+  inset-inline: 0;
+  overflow: hidden;
+  color: var(--field-tone);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  transition: 150ms var(--md-sys-motion-easing-standard);
+  transition-property: top, font-size, line-height;
+}
+.body:is(.floated, :focus-within, :has(.input:is(:autofill, :not(:placeholder-shown)))) .label {
+  top: 0.5rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0.00625rem;
+}
+
+.input,
+.affix { padding-block: 1rem; }
+.label ~ :is(.input, .affix) { padding-block: 1.5rem 0.5rem; }
+
+.input {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  padding-inline: 0;
+  border: 0;
+  outline: 0;
+  background: none;
+  color: inherit;
+  caret-color: var(--md-sys-color-primary);
+  font: inherit;
+  cursor: inherit;
+}
+.error .input { caret-color: var(--md-sys-color-error); }
+.input::placeholder {
+  color: var(--field-soft);
+  opacity: 1;
+}
+/* The browser would paint its color behind the input alone, not the field. */
+.input:autofill {
+  background-clip: text;
+  -webkit-text-fill-color: var(--field-text);
+}
+
+.affix {
+  white-space: pre;
+  transition: opacity var(--md-motion-effects);
+}
+.label ~ .affix { opacity: 0; }
+.body:is(.floated, :focus-within, :has(.input:is(:autofill, :not(:placeholder-shown)))) .affix { opacity: 1; }
+
+.leading,
+.trailing {
+  display: flex;
+  flex: none;
+  align-items: center;
+  gap: 1rem;
+  height: 3.5rem;
+  color: var(--field-soft);
+}
+.trailing { color: var(--field-tone); }
+.error .trailing { --icon-button-color: var(--field-tone); }
+/* 24dp of the button's 48 is the icon, and the icon is what lines up. Important,
+   for a reset like Tailwind's outranks what a shadow tree says of its slots. */
+.trailing > material-icon-button,
+::slotted(material-icon-button) { margin-inline: -0.75rem !important; }
+
+.icon {
+  width: 1.5rem;
+  overflow: hidden;
+  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
+  font-size: 1.5rem;
+  font-weight: normal;
+  line-height: 1;
+  direction: ltr;
+}
+
+.supporting {
+  display: flex;
+  gap: 1rem;
+  margin-top: 0.125rem;
+  padding-inline: 1rem;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1rem;
+  letter-spacing: 0.00625rem;
+}
+.supporting.error { color: var(--md-sys-color-error); }
+.supporting.disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+
+.counter {
+  margin-inline-start: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .label { transition: none; }
+}
+
+@media (forced-colors: active) {
+  .field:is(.filled, .outlined).disabled {
+    --field-text: GrayText;
+    --field-line: GrayText;
+  }
+  .field:has(.tabbed:focus) { outline-color: Highlight; }
+  .supporting.disabled { color: GrayText; }
+}

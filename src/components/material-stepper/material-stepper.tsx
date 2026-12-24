@@ -21,6 +21,7 @@ import {
   State,
   h,
 } from '@stencil/core';
+import { Ripple } from '../../utils/ripple';
 
 // Stepper / wizard — M2 anatomy (M3 never shipped one) with M3 tokens, like
 // the data table. Children are material-step elements; this component draws
@@ -242,8 +243,10 @@ export class MaterialStepper {
         }}
         disabled={!clickable && !s.active}
         aria-current={s.active ? 'step' : undefined}
+        data-ripple={clickable}
         onClick={() => clickable && this.headerClick(i)}
       >
+        <Ripple />
         <span class="circle" aria-hidden="true">
           {s.error ? (
             <span class="glyph">priority_high</span>

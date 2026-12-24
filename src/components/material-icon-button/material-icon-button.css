@@ -11,14 +11,10 @@
  */
 
 /* Measurements per m3.material.io/components/icon-buttons/specs. */
-@import "../../utils/ripple.css";
-
-:host {
-  display: inline-flex;
-  vertical-align: middle;
-}
+@import "../../utils/button-shape.css";
 
 [part="button"] {
+  position: relative;
   display: inline-grid;
   place-items: center;
   background: transparent;
@@ -30,48 +26,38 @@
   text-decoration: none;
 }
 
-[part="button"]:focus { outline: none; }
-
 [part="button"]:disabled,
 [part="button"][aria-disabled="true"] {
   cursor: not-allowed;
   pointer-events: none;
 }
 
-/* XS/S need a 48dp interactive target for accessibility. */
-:host([size="xs"]) [part="button"],
-:host([size="s"])  [part="button"] { width: 3rem; height: 3rem; }
+/* XS/S need a 48dp interactive target for accessibility. A button group lays
+   them out by what is seen (--btn-fill) and the target reaches past the box. */
+:host(:is([size="xs"], [size="s"])) [part="button"] { width: var(--btn-fill, 3rem); height: 3rem; }
+:host(:is([size="xs"], [size="s"])) [part="button"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  inset-inline: min(0px, (100% - 3rem) / 2);
+}
 
 [part="visual"] {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  box-sizing: border-box;
-  border-start-start-radius: var(--btn-r-start, var(--btn-r, 9999px));
-  border-end-start-radius:   var(--btn-r-start, var(--btn-r, 9999px));
-  border-start-end-radius:   var(--btn-r-end,   var(--btn-r, 9999px));
-  border-end-end-radius:     var(--btn-r-end,   var(--btn-r, 9999px));
+  min-width: var(--btn-h);
   transition:
-    border-start-start-radius 180ms cubic-bezier(.2, 0, 0, 1),
-    border-end-start-radius   180ms cubic-bezier(.2, 0, 0, 1),
-    border-start-end-radius   180ms cubic-bezier(.2, 0, 0, 1),
-    border-end-end-radius     180ms cubic-bezier(.2, 0, 0, 1),
-    background-color 120ms linear,
-    color 120ms linear;
+    border-radius var(--md-motion-spatial),
+    background-color var(--md-motion-effects),
+    color var(--md-motion-effects);
 }
 
-[part="button"]:focus-visible [part="visual"] {
-  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
-  outline-offset: var(--md-focus-ring-offset);
-}
-
-/* Sizes — visual height + icon font-size. */
-:host([size="xs"]) [part="visual"] { height: 2rem;  --icon: 20px; min-width: 2rem; }
-:host([size="s"])  [part="visual"] { height: 2.5rem;  --icon: 24px; min-width: 2.5rem; }
-:host([size="m"])  [part="visual"] { height: 3.5rem;  --icon: 24px; min-width: 3.5rem; }
-:host([size="l"])  [part="visual"] { height: 6rem;  --icon: 32px; min-width: 6rem; }
-:host([size="xl"]) [part="visual"] { height: 8.5rem; --icon: 40px; min-width: 8.5rem; }
+:host([size="xs"]) { --icon: 20px; }
+:host(:is([size="s"], [size="m"])) { --icon: 24px; }
+:host([size="l"]) { --icon: 32px; }
+:host([size="xl"]) { --icon: 40px; }
 
 /* Width modifiers. */
 :host([size="xs"][width="narrow"]) [part="visual"] { min-width: 1.75rem;  }
@@ -84,30 +70,6 @@
 :host([size="l"][width="wide"])    [part="visual"] { min-width: 8rem; }
 :host([size="xl"][width="narrow"]) [part="visual"] { min-width: 6.5rem; }
 :host([size="xl"][width="wide"])   [part="visual"] { min-width: 11.5rem; }
-
-/* Resting square radius — also used as toggle morph for shape="round" + selected. */
-:host([shape="square"][size="xs"]),
-:host([shape="square"][size="s"]),
-:host([toggle][selected][shape="round"][size="xs"]),
-:host([toggle][selected][shape="round"][size="s"])  { --btn-r: 0.75rem; }
-
-:host([shape="square"][size="m"]),
-:host([toggle][selected][shape="round"][size="m"])  { --btn-r: 1rem; }
-
-:host([shape="square"][size="l"]),
-:host([shape="square"][size="xl"]),
-:host([toggle][selected][shape="round"][size="l"]),
-:host([toggle][selected][shape="round"][size="xl"]) { --btn-r: 1.75rem; }
-
-/* Toggle morph for shape="square" + selected → swap to round. */
-:host([toggle][selected][shape="square"]) { --btn-r: 9999px; }
-
-/* Pressed-state morph (radius shrinks toward square). */
-:host([size="xs"]) [part="button"]:active [part="visual"],
-:host([size="s"])  [part="button"]:active [part="visual"] { --btn-r: 0.5rem; }
-:host([size="m"])  [part="button"]:active [part="visual"] { --btn-r: 0.75rem; }
-:host([size="l"])  [part="button"]:active [part="visual"],
-:host([size="xl"]) [part="button"]:active [part="visual"] { --btn-r: 1rem; }
 
 /* Variants — non-toggle and toggle-unselected share the resting row. */
 :host([variant="filled"]) [part="visual"] {
@@ -131,7 +93,7 @@
 :host([variant="outlined"]) [part="visual"] {
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
-  border: 1px solid var(--md-sys-color-outline-variant);
+  border: var(--btn-line, 1px) solid var(--md-sys-color-outline-variant);
 }
 :host([variant="outlined"][toggle][selected]) [part="visual"] {
   background: var(--md-sys-color-inverse-surface);
@@ -139,14 +101,15 @@
   border-color: transparent;
 }
 
-/* --field-icon-color comes from the text field around the button: its trailing
-   icon has state colors of its own (see material-textfield.css). */
+/* A text field and a toolbar have colors of their own for the buttons in them;
+   in a toolbar a selected one also gets a fill. */
 :host([variant="standard"]) [part="visual"] {
   background: transparent;
-  color: var(--field-icon-color, var(--md-sys-color-on-surface-variant));
+  color: var(--icon-button-color, var(--md-sys-color-on-surface-variant));
 }
 :host([variant="standard"][toggle][selected]) [part="visual"] {
-  color: var(--field-icon-color, var(--md-sys-color-primary));
+  background: var(--icon-button-selected-fill, transparent);
+  color: var(--icon-button-selected-color, var(--icon-button-color, var(--md-sys-color-primary)));
 }
 
 /* MD3 disabled, per Google's icon-button tokens: icon at on-surface 38%;
@@ -182,8 +145,8 @@
   transition: opacity 15ms linear;
 }
 /* Hover state layer (8%). Press feedback comes from the shared ripple, which
-   holds the 12% pressed layer while held — no separate :active tint. Focus is
-   signalled by the outline ring alone (see [part="button"]:focus-visible above). */
+   stays at 10% while held, so there is no :active tint. Focus is signalled by
+   the outline ring alone (see [part="button"]:focus-visible above). */
 [part="button"]:not(:disabled):not([aria-disabled="true"]):hover [part="state-layer"] { opacity: .08; }
 
 .icon {

@@ -38,7 +38,7 @@ the Material Symbols font.
 <head>
   <link rel="stylesheet" href="https://unpkg.com/advanced-material-web/css/theme.css">
   <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0">
   <script type="module" src="https://unpkg.com/advanced-material-web"></script>
 </head>
 <body>
@@ -63,7 +63,7 @@ Want the type scale and grid as ready-made classes, or using
 
 | Method | Source | Use it when |
 |--------|--------|-------------|
-| Single bundle | `unpkg.com/advanced-material-web` (~590 KB, all elements eager) | You want one file and use many components. |
+| Single bundle | `unpkg.com/advanced-material-web` (~580 KB, all elements eager) | You want one file and use many components. |
 | Lazy loader | `.../dist/material/material.esm.js` (small entry) | A page uses a few components; chunks load on demand. |
 
 With a bundler:

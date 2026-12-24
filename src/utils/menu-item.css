@@ -1,0 +1,106 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+/* The rows of Google's vertical menu (md.comp.menus): in the menu, the select
+   and the autocomplete. A row is larger than the box that shows, so that there
+   are no gaps between the targets. */
+@import "./ripple.css";
+
+.row {
+  --corner: 0.25rem;
+  --top: max(var(--corner), var(--row-top, 0px));
+  --bottom: max(var(--corner), var(--row-bottom, 0px));
+  --color: transparent;
+  --layer: 0%;
+  --text: var(--md-sys-color-on-surface);
+  --detail: var(--md-sys-color-on-surface-variant);
+  position: relative;
+  isolation: isolate;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding: 0.5rem 1rem;
+  color: var(--detail);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+  cursor: pointer;
+  user-select: none;
+}
+
+.row::before,
+.row > .md-ripple {
+  inset: 0.125rem 0.25rem;
+  border-radius: var(--top) var(--top) var(--bottom) var(--bottom);
+}
+
+.row::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--layer), var(--color));
+}
+
+.row:hover { --layer: 8%; }
+
+.row.selected {
+  --corner: 0.75rem;
+  --color: var(--md-sys-color-tertiary-container);
+  --text: var(--md-sys-color-on-tertiary-container);
+  --detail: var(--md-sys-color-on-tertiary-container);
+}
+
+/* A selected row keeps its colors when disabled. */
+.row.disabled {
+  opacity: .38;
+  pointer-events: none;
+}
+.row.disabled:not(.selected) { --detail: var(--md-sys-color-on-surface); }
+
+.row-icon {
+  font: 1.25rem/1 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
+}
+
+.row-text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.row-label, .row-supporting {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-label { color: var(--text); }
+
+.row-supporting {
+  font-size: 0.75rem;
+  font-weight: 400;
+  line-height: 1rem;
+}
+
+/* Windows High Contrast: containers and state layers collapse to Canvas there,
+   so a selected row gets a double border instead. */
+@media (forced-colors: active) {
+  .row:hover::before { border: 1px solid Highlight; }
+  .row.selected::before { border: 3px double CanvasText; }
+  .row.disabled {
+    color: GrayText;
+    opacity: 1;
+  }
+  .row.disabled .row-label { color: inherit; }
+}

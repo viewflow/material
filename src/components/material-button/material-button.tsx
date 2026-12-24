@@ -20,7 +20,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { installRipple, RippleHandle } from '../../utils/ripple';
+import { Ripple } from '../../utils/ripple';
 import { handleFormSubmitterClick, resolveSubmitterForm } from '../../utils/form-submitter';
 
 export type MaterialButtonVariant = 'filled' | 'tonal' | 'elevated' | 'outlined' | 'text';
@@ -57,9 +57,9 @@ export class MaterialButton {
    *  Visually identical to `disabled`; the click handler blocks activation
    *  instead of the element leaving the tab order. */
   @Prop({ reflect: true, attribute: 'soft-disabled' }) softDisabled = false;
-  @Prop({ reflect: true, attribute: 'shape-morph' }) shapeMorph = false;
   /** Resting corner shape. `round` is the pill default; `square` uses the
-   *  small rounded-rect resting radius (parity with icon-button's `shape`). */
+   *  small rounded-rect resting radius (parity with icon-button's `shape`).
+   *  A press tightens the corners of either. */
   @Prop({ reflect: true }) shape: 'round' | 'square' = 'round';
   /** Toggle (selectable) button — exposes `aria-pressed`, a selected color
    *  treatment and a shape morph. Enables label-button selection inside
@@ -175,20 +175,9 @@ export class MaterialButton {
     }
   };
 
-  private ripple?: RippleHandle;
-
-  componentDidLoad() {
-    this.ripple = installRipple(this.el.shadowRoot!);
-  }
-
-  disconnectedCallback() {
-    this.ripple?.destroy();
-    this.ripple = undefined;
-  }
-
   render() {
     const inner = [
-      <span class="md-ripple" aria-hidden="true"></span>,
+      <Ripple />,
       this.icon && (
         <span class="icon" aria-hidden="true">{this.icon}</span>
       ),
@@ -213,6 +202,7 @@ export class MaterialButton {
           aria-disabled={this.disabled || this.softDisabled ? 'true' : undefined}
           tabindex={this.disabled ? -1 : undefined}
           part="button"
+          class="shape"
           data-ripple
           onClick={this.handleClick}
         >
@@ -229,6 +219,7 @@ export class MaterialButton {
         aria-disabled={this.softDisabled ? 'true' : undefined}
         aria-label={this.ariaLabel}
         part="button"
+        class="shape"
         data-ripple
         onClick={this.handleClick}
       >

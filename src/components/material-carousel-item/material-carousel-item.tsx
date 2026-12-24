@@ -11,6 +11,7 @@
  */
 
 import { Component, Element, Host, Prop, State, h } from '@stencil/core';
+import { Ripple } from '../../utils/ripple';
 
 export type MaterialCarouselItemAspect = '16:9' | '9:16' | '1:1' | '3:4';
 
@@ -73,6 +74,7 @@ export class MaterialCarouselItem {
         <slot name="supporting" onSlotchange={this.onTextSlotChange} />
       </div>,
       <span part="state-layer" aria-hidden="true" />,
+      (isLink || isButton) && <Ripple />,
     ];
 
     if (isLink) {
@@ -80,6 +82,7 @@ export class MaterialCarouselItem {
         <Host>
           <a
             part="surface"
+            data-ripple
             href={this.disabled ? undefined : this.href}
             role={this.disabled ? 'link' : undefined}
             target={this.target}
@@ -100,6 +103,7 @@ export class MaterialCarouselItem {
         <Host>
           <button
             part="surface"
+            data-ripple
             type="button"
             disabled={this.disabled}
             aria-label={this.ariaLabel}

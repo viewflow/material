@@ -24,6 +24,8 @@ import {
 } from '@stencil/core';
 import { gettext } from '../../utils/i18n';
 import { positionAnchored, trackAnchored, AnchorPositionOptions } from '../../utils/anchor-position';
+import { reducedMotion, SPATIAL } from '../../utils/motion';
+import { Ripple } from '../../utils/ripple';
 
 // MD3 Search (contained style) — the standalone search bar + search view
 // pair from m3.material.io/components/search. The bar is a 56dp pill on
@@ -175,8 +177,39 @@ export class MaterialSearch {
     this.compactMq?.removeEventListener('change', this.onCompactChange);
   }
 
+  /** Where the bar was before the fullscreen view came or went. */
+  private barFrom?: DOMRect;
+  private fullscreen = false;
+
+  componentWillRender() {
+    const fullscreen = this.open && this.isFullscreen();
+    if (fullscreen !== this.fullscreen) this.barFrom = this.barEl?.getBoundingClientRect();
+    this.fullscreen = fullscreen;
+  }
+
   componentDidRender() {
     this.syncPopup();
+    if (this.barFrom && !reducedMotion()) this.moveBar(this.barFrom);
+    this.barFrom = undefined;
+  }
+
+  /** The bar springs to its new place, and the fullscreen view fades in. */
+  private moveBar(from: DOMRect) {
+    const bar = this.barEl!;
+    bar.getAnimations().forEach((a) => a instanceof CSSTransition && a.finish());
+    const to = bar.getBoundingClientRect();
+    const side = getComputedStyle(bar).direction === 'rtl' ? 'right' : 'left';
+    bar.animate(
+      {
+        translate: [`${from[side] - to[side]}px ${from.y - to.y}px`, '0 0'],
+        width: [`${from.width}px`, `${to.width}px`],
+      },
+      SPATIAL,
+    );
+    if (!this.fullscreen) return;
+    const frame = bar.parentElement!;
+    frame.animate([{ backgroundColor: 'transparent' }, {}], 150);
+    frame.querySelector('.sheet')!.animate({ opacity: [0, 1] }, 150);
   }
 
   private onCompactChange = (e: MediaQueryListEvent) => {
@@ -331,13 +364,13 @@ export class MaterialSearch {
       popup.style.minWidth = `${Math.round(anchor.getBoundingClientRect().width)}px`;
       popup.showPopover();
       this.stopTracking = trackAnchored(popup, anchor, opts);
-      // The bar widens over 250ms on focus (expressive motion); re-measure
-      // once the transition settles so the popup matches the final geometry.
+      // The bar widens on focus (--md-motion-spatial, 350ms); re-measure once
+      // that settles so the popup matches the final geometry.
       window.setTimeout(() => {
         if (!this.open || !popup.matches(':popover-open')) return;
         popup.style.minWidth = `${Math.round(anchor.getBoundingClientRect().width)}px`;
         positionAnchored(popup, anchor, opts);
-      }, 300);
+      }, 400);
     } else if (!shouldShow && isOpen) {
       popup.hidePopover();
       this.stopTracking?.();
@@ -522,27 +555,27 @@ export class MaterialSearch {
               id={`opt-${i}`}
               aria-selected={i === this.highlightedIndex ? 'true' : 'false'}
               aria-disabled={item.disabled ? 'true' : null}
+              data-ripple
               onClick={() => this.pick(item)}
               onMouseEnter={() => (this.highlightedIndex = i)}
             >
+              <Ripple />
               {item.avatar || item.avatarName ? (
                 <material-avatar
-                  class="row-avatar"
-                  size="s"
                   src={item.avatar}
                   name={item.avatarName ?? item.label}
                   aria-hidden="true"
                 />
               ) : (
-                <span class="row-icon" aria-hidden="true">
+                <span class="icon" aria-hidden="true">
                   {item.icon ?? 'search'}
                 </span>
               )}
-              <span class="row-text">
-                <span class="row-label">{this.renderMatch(item.label)}</span>
-                {item.supportingText && <span class="row-supporting">{item.supportingText}</span>}
+              <span class="text">
+                <span class="label">{this.renderMatch(item.label)}</span>
+                {item.supportingText && <span class="supporting-text">{item.supportingText}</span>}
               </span>
-              {item.href && <span class="row-go" aria-hidden="true">north_west</span>}
+              {item.href && <span class="icon go" aria-hidden="true">north_west</span>}
             </div>,
           ];
         })}
@@ -571,7 +604,14 @@ export class MaterialSearch {
     const stopBlur = (e: Event) => e.preventDefault();
 
     const bar = (
-      <div class="bar" part="bar" ref={(el) => (this.barEl = el)} onClick={this.handleBarClick}>
+      <div
+        class="bar"
+        part="bar"
+        data-ripple={viewOpen ? null : ''}
+        ref={(el) => (this.barEl = el)}
+        onClick={this.handleBarClick}
+      >
+        <Ripple />
         {viewOpen ? (
           <material-icon-button
             key="back"
@@ -617,7 +657,7 @@ export class MaterialSearch {
             onClick={this.clear}
           />
         )}
-        <span class={'trailing' + (viewOpen ? ' view-open' : '')} onMouseDown={stopBlur as any}>
+        <span class="trailing" onMouseDown={stopBlur as any}>
           <slot name="trailing" />
         </span>
       </div>
@@ -640,7 +680,7 @@ export class MaterialSearch {
         </div>
 
         <div
-          class="popup"
+          class="popup md-popup"
           popover="manual"
           ref={(el) => (this.popupEl = el)}
           onMouseDown={(e: MouseEvent) => e.preventDefault()}

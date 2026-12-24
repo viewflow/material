@@ -344,7 +344,7 @@ export class MaterialDateField {
 
         {/* Docked dropdown (spec: calendar appears just below the field). */}
         <div
-          class="date-popup"
+          class="date-popup md-popup"
           popover="manual"
           ref={(el) => (this.popupEl = el)}
         >

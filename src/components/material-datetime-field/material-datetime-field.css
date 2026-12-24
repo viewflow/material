@@ -15,14 +15,18 @@
 material-datetime-field { display: block; }
 material-datetime-field[hidden] { display: none; }
 
-/* Dialog body wrapper — equal height across calendar/time-picker swap.
- * 440dp ≈ time-picker dial natural height; calendar (~360dp) sits centered. */
+/* The size of the calendar, so the dialog keeps still when the dial takes its
+   turn; less on a low screen, where only the calendar has to scroll. */
 material-datetime-field .dtf__body {
-  min-height: var(--dtf-body-h, 27.5rem);
+  min-width: min(20.5rem, 100vw - 6rem);
+  min-height: var(--dtf-body-h, min(28.5rem, 100dvh - 13.5rem));
   display: flex;
   align-items: center;
   justify-content: center;
 }
+
+/* The dialog has the button that switches the view of the picker. */
+material-datetime-field material-time-picker::part(actions) { display: none; }
 
 material-datetime-field .dtf__actions {
   display: flex;

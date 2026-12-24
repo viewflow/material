@@ -20,7 +20,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { installRipple, RippleHandle } from '../../utils/ripple';
+import { Ripple } from '../../utils/ripple';
 import { handleFormSubmitterClick, resolveSubmitterForm } from '../../utils/form-submitter';
 
 export type MaterialSplitButtonVariant = 'filled' | 'tonal' | 'elevated' | 'outlined';
@@ -113,17 +113,6 @@ export class MaterialSplitButton {
     else this.menuEl.show(this.trailingEl);
   };
 
-  private ripple?: RippleHandle;
-
-  componentDidLoad() {
-    this.ripple = installRipple(this.el.shadowRoot!);
-  }
-
-  disconnectedCallback() {
-    this.ripple?.destroy();
-    this.ripple = undefined;
-  }
-
   render() {
     const leadingInner = [
       this.icon && (
@@ -147,7 +136,7 @@ export class MaterialSplitButton {
         onClick={this.handleLeadingClick}
       >
         <span class="state-layer" aria-hidden="true"></span>
-        <span class="md-ripple" aria-hidden="true"></span>
+        <Ripple />
         {leadingInner}
       </a>
     ) : (
@@ -161,7 +150,7 @@ export class MaterialSplitButton {
         onClick={this.handleLeadingClick}
       >
         <span class="state-layer" aria-hidden="true"></span>
-        <span class="md-ripple" aria-hidden="true"></span>
+        <Ripple />
         {leadingInner}
       </button>
     );
@@ -184,7 +173,7 @@ export class MaterialSplitButton {
           onClick={this.handleTrailingClick}
         >
           <span class="state-layer" aria-hidden="true"></span>
-          <span class="md-ripple" aria-hidden="true"></span>
+          <Ripple />
           <span class="chevron" aria-hidden="true">arrow_drop_down</span>
         </button>
         <material-menu

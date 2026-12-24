@@ -10,7 +10,7 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-/* Measurements per m3.material.io/components/chips/specs. */
+/* Google's md.comp.chips. */
 @import "../../utils/ripple.css";
 
 :host {
@@ -18,99 +18,152 @@
   vertical-align: middle;
 }
 
+/* The chip itself is the control, except for an input chip: there .body is,
+   next to the remove button, and stretches its target over the chip. */
 [part="chip"] {
+  --chip-bg: transparent;
+  --chip-fg: var(--md-sys-color-on-surface-variant);
+  --chip-line: var(--md-sys-color-outline-variant);
+  --chip-start: 1rem;
+  --chip-end: 1rem;
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  gap: 0.25rem;
   box-sizing: border-box;
   height: 2rem;
-  border: 1px solid var(--md-sys-color-outline-variant);
-  border-radius: 0.5rem;
-  background: var(--chip-bg, transparent);
-  color: var(--chip-fg, var(--md-sys-color-on-surface));
+  /* Google measures from the outer edge of the outline. */
+  padding-inline: calc(var(--chip-start) - 1px) calc(var(--chip-end) - 1px);
+  border: 1px solid var(--chip-line);
+  border-radius: 0.75rem;
+  background: var(--chip-bg);
+  color: var(--chip-fg);
   font-family: inherit;
   font-size: 0.875rem;
   font-weight: 500;
   line-height: 1.25rem;
-  letter-spacing: 0.00625rem;
+  letter-spacing: 0;
   text-decoration: none;
   cursor: pointer;
   transition:
-    background-color 120ms linear,
-    color 120ms linear,
-    border-color 120ms linear,
-    box-shadow 120ms linear;
+    background-color var(--md-motion-effects),
+    color var(--md-motion-effects),
+    border-color var(--md-motion-effects),
+    box-shadow var(--md-motion-effects),
+    border-radius var(--md-motion-spatial);
 }
 
-/* Non-input variants render [part="chip"] as the interactive button/anchor. */
-:host(:not([variant="input"])) [part="chip"] {
-  padding: 0 1rem;
-  gap: 0.5rem;
+/* Less room on the side of an icon, least before an avatar. */
+:host([variant="input"]) [part="chip"] { --chip-start: 0.75rem; --chip-end: 0.5rem; }
+:host([icon]) [part="chip"],
+:host([variant="filter"][selected]) [part="chip"] { --chip-start: 0.5rem; }
+:host([trailing-icon]) [part="chip"] { --chip-end: 0.5rem; }
+:host([variant]) [part="chip"].has-avatar {
+  --chip-start: 0.25rem;
+  border-radius: 1rem;
 }
 
-/* 48dp touch target — the pill stays 32dp visually; a transparent pseudo
-   extends the hit area vertically (mirrors split-button's XS/S ::before). */
-:host(:not([variant="input"])) [part="chip"]::before,
-:host([variant="input"]) .body::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 50%;
-  height: 3rem;
-  transform: translateY(-50%);
+:host([elevated]) [part="chip"] {
+  --chip-bg: var(--md-sys-color-surface-container-low);
+  --chip-line: transparent;
+  box-shadow: var(--md-sys-elevation-1);
+}
+:host([elevated]) [part="chip"]:hover { box-shadow: var(--md-sys-elevation-2); }
+
+:host(:is([variant="filter"], [variant="input"])[selected]) [part="chip"] {
+  --chip-bg: var(--md-sys-color-secondary-container);
+  --chip-fg: var(--md-sys-color-on-secondary-container);
+  --chip-line: transparent;
+  border-radius: 1rem;
 }
 
-/* Input variant: [part="chip"] is a wrapper; .body is the interactive area. */
-:host([variant="input"]) [part="chip"] {
-  padding: 0;
-  gap: 0;
+/* [variant] is always there; it puts these above the colors of a selected
+   chip. An elevated chip has no outline to dim, so it keeps a container. */
+:host([variant]:is([disabled], [soft-disabled])) [part="chip"] {
+  --chip-fg: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+  --chip-line: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  box-shadow: none;
+  pointer-events: none;
 }
+:host([variant]:is([disabled], [soft-disabled]):is([selected], [elevated])) [part="chip"] {
+  --chip-bg: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  --chip-line: transparent;
+}
+:host(:is([disabled], [soft-disabled])) .avatar { opacity: 0.38; }
+
+/* A press adds the ripple to the hover tint. */
+:is(a, button)[part="chip"]:hover,
+[part="chip"]:has(.body:hover) {
+  background: color-mix(in srgb, var(--chip-fg) 8%, var(--chip-bg));
+}
+[part="chip"]:is(:focus-visible, :has(:focus-visible)) {
+  background: color-mix(in srgb, var(--chip-fg) 10%, var(--chip-bg));
+}
+[part="chip"]:is(:focus-visible, :has(.body:focus-visible)) {
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
+}
+:host([variant]) :is(a, button)[part="chip"]:active,
+:host([variant]) [part="chip"]:has(.body:active) { border-radius: 0.5rem; }
+
+.md-ripple { inset: -1px; }
 
 .body {
-  position: relative;
   display: inline-flex;
   align-items: center;
-  gap: 0.5rem;
+  gap: inherit;
   height: 100%;
-  padding: 0 0.5rem;
-  background: transparent;
+  padding: 0;
   border: 0;
+  border-radius: inherit;
+  outline: 0;
+  background: none;
   color: inherit;
   font: inherit;
   letter-spacing: inherit;
-  cursor: pointer;
-  border-radius: 0.5rem 0 0 0.5rem;
+  cursor: inherit;
 }
 
-[part="chip"]:focus-visible,
-.body:focus-visible,
+/* 48dp to aim at. */
+:is(a, button)[part="chip"]::before,
+.body::before,
+.trailing-btn::before {
+  content: "";
+  position: absolute;
+  inset-block: calc(-0.5rem - 1px);
+  inset-inline: -1px;
+}
+
+.trailing-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5rem;
+  height: 1.5rem;
+  /* The 18dp icon sets the layout. */
+  margin-inline: -0.1875rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: inherit;
+  cursor: inherit;
+}
+.trailing-btn::before {
+  inset-block: -0.75rem;
+  inset-inline: -0.4375rem -0.8125rem;
+}
+.trailing-btn .md-ripple { inset: 0; }
+.trailing-btn:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
 .trailing-btn:focus-visible {
+  --md-focus-ring-offset: -3px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
-
-/* MD3 disabled, per Google's chip tokens: label and icons at on-surface 38%,
-   outline at 12%; selected and elevated chips trade the outline for an
-   on-surface 12% container; avatars drop to 38% opacity. Not a blanket opacity,
-   which would keep the hue. Matched on the reflected host attributes, so it
-   also reaches input chips, whose [part="chip"] is a plain wrapper `<div>`.
-   `[variant]` is there for specificity: the variant rules below set the same
-   custom properties and would win otherwise. */
-:host([variant]:is([disabled], [soft-disabled])) [part="chip"] {
-  pointer-events: none;
-  --chip-fg: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
-  --chip-leading: var(--chip-fg);
-  border-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
-}
-:host([variant]:is([disabled], [soft-disabled]):is([selected], [elevated])) [part="chip"] {
-  --chip-bg: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
-  --chip-fg: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
-  --chip-leading: var(--chip-fg);
-  border-color: transparent;
-}
-:host(:is([disabled], [soft-disabled])) .avatar { opacity: 0.38; }
 
 .label {
   display: inline-flex;
@@ -124,110 +177,31 @@
   font-size: 1.125rem;
 }
 
-.icon.leading {
-  color: var(--chip-leading, var(--md-sys-color-primary));
-}
-
-/* Filter check-in: the check glyph is always in the DOM and animates its width
-   0→18dp + scale(0.6→1) on selection (~200ms standard easing). The negative
-   inline-end margin cancels the flex `gap` while collapsed so unselected chips
-   show no phantom leading space. */
-.icon.leading.check {
+/* The check mark of a filter chip grows in as the chip is selected. Until then
+   the negative margin takes the flex gap back. */
+.icon.check {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 0;
-  margin-inline-end: -0.5rem;
+  margin-inline-end: -0.25rem;
   overflow: hidden;
   transform: scale(0.6);
-  transition:
-    width var(--md-sys-motion-duration-short4, 200ms)
-      var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
-    margin-inline-end var(--md-sys-motion-duration-short4, 200ms)
-      var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1)),
-    transform var(--md-sys-motion-duration-short4, 200ms)
-      var(--md-sys-motion-easing-standard, cubic-bezier(0.2, 0, 0, 1));
+  transition: var(--md-motion-spatial);
+  transition-property: width, margin-inline-end, transform;
 }
-:host([variant="filter"][selected]) .icon.leading.check {
+:host([variant="filter"][selected]) .icon.check {
   width: 1.125rem;
   margin-inline-end: 0;
   transform: scale(1);
 }
-@media (prefers-reduced-motion: reduce) {
-  .icon.leading.check { transition: none; }
-}
 
-/* Padding shrinks to 8dp on the side that has an icon/avatar/trailing. */
-:host(:not([variant="input"])[icon]) [part="chip"],
-:host([variant="filter"][selected]) [part="chip"] { padding-inline-start: 0.5rem; }
-:host(:not([variant="input"])[trailing-icon]) [part="chip"] { padding-inline-end: 0.5rem; }
-
-/* Variant: assist — outlined, on-surface label, primary leading icon. */
-:host([variant="assist"]) [part="chip"] {
-  --chip-bg: transparent;
-  --chip-fg: var(--md-sys-color-on-surface);
-  --chip-leading: var(--md-sys-color-primary);
-}
-
-/* Variant: filter — selectable, secondary-container when on. */
-:host([variant="filter"]) [part="chip"] {
-  --chip-bg: transparent;
-  --chip-fg: var(--md-sys-color-on-surface-variant);
-  --chip-leading: var(--md-sys-color-on-surface-variant);
-}
-:host([variant="filter"][selected]) [part="chip"] {
-  --chip-bg: var(--md-sys-color-secondary-container);
-  --chip-fg: var(--md-sys-color-on-secondary-container);
-  --chip-leading: var(--md-sys-color-on-secondary-container);
-  border-color: transparent;
-}
-
-/* Variant: input — body+trailing structure. */
-:host([variant="input"]) [part="chip"] {
-  --chip-bg: transparent;
-  --chip-fg: var(--md-sys-color-on-surface-variant);
-  --chip-leading: var(--md-sys-color-primary);
-}
-:host([variant="input"][selected]) [part="chip"] {
-  --chip-bg: var(--md-sys-color-secondary-container);
-  --chip-fg: var(--md-sys-color-on-secondary-container);
-  border-color: transparent;
-}
-
-/* Variant: suggestion — outlined, on-surface-variant label. */
-:host([variant="suggestion"]) [part="chip"] {
-  --chip-bg: transparent;
-  --chip-fg: var(--md-sys-color-on-surface-variant);
-}
-
-/* Elevated — surface-container-low + shadow, no border. */
-:host([elevated]) [part="chip"] {
-  --chip-bg: var(--md-sys-color-surface-container-low);
-  border-color: transparent;
-  box-shadow:
-    0 1px 2px rgb(0 0 0 / .3),
-    0 1px 3px 1px rgb(0 0 0 / .15);
-}
-:host([elevated]:is([disabled], [soft-disabled])) [part="chip"] { box-shadow: none; }
-
-/* Hover state layer (8%). Press feedback comes from the shared ripple, which
-   holds its own pressed opacity layer while held — no separate :active tint. */
-:host(:not([variant="input"])) [part="chip"]:not(:disabled):not([aria-disabled="true"]):hover {
-  background-color: color-mix(in srgb, currentColor 8%, var(--chip-bg, transparent));
-}
-
-:host([variant="input"]) .body:not(:disabled):not([aria-disabled="true"]):hover {
-  background-color: color-mix(in srgb, currentColor 8%, transparent);
-}
-
-/* Avatar — 24dp circular, flush to the 4dp left edge. */
 .avatar {
   display: inline-flex;
   width: 1.5rem;
   height: 1.5rem;
-  border-radius: 0.75rem;
+  border-radius: 50%;
   overflow: hidden;
-  margin-inline-start: -0.25rem;
 }
 .avatar ::slotted(*) {
   width: 100%;
@@ -236,73 +210,24 @@
   border-radius: inherit;
 }
 
-/* Avatar input chips go fully-rounded (height/2). `.has-avatar` is toggled in
-   TSX from a `querySelector` — `:has(::slotted())` isn't valid CSS (see
-   material-app-bar.css's `.subtitle:not(.has-content)` note). */
-[part="chip"].has-avatar { border-radius: 1rem; }
-[part="chip"].has-avatar .body { border-radius: 1rem 0 0 1rem; }
-[part="chip"].has-avatar .trailing-btn { border-radius: 0 1rem 1rem 0; }
-
-/* Trailing remove button on input chips — own focus/hover; hit area
-   extends past the visible 18dp icon to meet the 48dp target spec. */
-.trailing-btn {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  padding: 0 0.5rem;
-  border: 0;
-  background: transparent;
-  color: inherit;
-  cursor: pointer;
-  border-radius: 0 0.5rem 0.5rem 0;
-}
-.trailing-btn::before {
-  content: "";
-  position: absolute;
-  inset: -0.5rem -0.5rem -0.5rem -0.25rem;
-}
-.trailing-btn:not(:disabled):not([aria-disabled="true"]):hover {
-  background-color: color-mix(in srgb, currentColor 8%, transparent);
-}
-
-/* Windows High Contrast (forced-colors): a border restores the container
-   edge on filled/elevated chips, whose fill/shadow otherwise flattens away.
-   Selected filter/input chips read via Highlight; disabled via GrayText.
-   --chip-bg/--chip-fg/--chip-leading cascade into .icon / .trailing-btn
-   (color: inherit) the same way the variant blocks above do. */
+/* Windows High Contrast drops the fill and the shadow: the outline is what is
+   left of the chip, and Highlight of the selection. */
 @media (forced-colors: active) {
-  [part="chip"] {
-    border-color: CanvasText;
-  }
+  :host([variant]) [part="chip"] { --chip-line: CanvasText; }
 
-  :host([elevated]) [part="chip"] {
-    border-color: CanvasText;
-    box-shadow: none;
-  }
-
-  :host([variant="filter"][selected]) [part="chip"],
-  :host([variant="input"][selected]) [part="chip"] {
+  :host(:is([variant="filter"], [variant="input"])[selected]) [part="chip"] {
     --chip-bg: Highlight;
     --chip-fg: HighlightText;
-    --chip-leading: HighlightText;
-    border-color: Highlight;
+    --chip-line: Highlight;
+    /* Or the text gets a plate of the Canvas color, and vanishes on it. */
+    forced-color-adjust: none;
   }
 
-  :host([variant]:is([disabled], [soft-disabled])) [part="chip"] {
-    --chip-fg: GrayText;
-    border-color: GrayText;
-  }
-  /* Outranks the selected block above on all four properties — otherwise a
-     disabled+selected filter/input chip would keep HighlightText-on-Canvas
-     from the selected rule (near-invisible text) instead of falling back to
-     GrayText. */
+  :host([variant]:is([disabled], [soft-disabled])) [part="chip"],
   :host([variant]:is([disabled], [soft-disabled]):is([selected], [elevated])) [part="chip"] {
     --chip-bg: Canvas;
     --chip-fg: GrayText;
-    --chip-leading: GrayText;
-    border-color: GrayText;
+    --chip-line: GrayText;
   }
 }
 

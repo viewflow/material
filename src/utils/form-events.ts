@@ -81,13 +81,10 @@ async function squelchEventsForMicrotask() {
 /** Wires a host 'click' listener that calls `activate()` only for external
  *  activation clicks (external <label for>, `host.click()`) — never for
  *  clicks that originate inside the shadow tree, since those are handled by
- *  the component's own interactive element. Returns a teardown function;
- *  call it from disconnectedCallback. */
-export function activateOnLabelClick(host: HTMLElement, activate: () => void): () => void {
-  const handleClick = (event: MouseEvent) => {
-    if (!isActivationClick(event, host)) return;
-    activate();
-  };
-  host.addEventListener('click', handleClick);
-  return () => host.removeEventListener('click', handleClick);
+ *  the component's own interactive element. Call it once: the listener stays
+ *  with the host, wherever that moves in the document. */
+export function activateOnLabelClick(host: HTMLElement, activate: () => void) {
+  host.addEventListener('click', (event) => {
+    if (isActivationClick(event, host)) activate();
+  });
 }

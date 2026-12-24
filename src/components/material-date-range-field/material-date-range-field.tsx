@@ -199,30 +199,29 @@ export class MaterialDateRangeField {
           helpText={!this.error ? this.helpText : undefined}
           errorText={this.errorText}
           error={this.error}
-          wideTrailing={showClear}
           onClick={this.handleFieldClick as unknown as (e: MouseEvent) => void}
         >
-          <span slot="trailing" class="range-trailing">
-            {showClear && (
-              <material-icon-button
-                size="xs"
-                variant="standard"
-                icon="close"
-                aria-label={clearLabel}
-                onClick={this.clear}
-                onMouseDown={this.suppressTriggerFocus}
-              />
-            )}
+          {showClear && (
             <material-icon-button
+              slot="trailing"
               size="s"
               variant="standard"
-              icon="date_range"
-              disabled={this.disabled}
-              aria-label={openLabel}
-              onClick={this.openDialog}
+              icon="close"
+              aria-label={clearLabel}
+              onClick={this.clear}
               onMouseDown={this.suppressTriggerFocus}
             />
-          </span>
+          )}
+          <material-icon-button
+            slot="trailing"
+            size="s"
+            variant="standard"
+            icon="date_range"
+            disabled={this.disabled}
+            aria-label={openLabel}
+            onClick={this.openDialog}
+            onMouseDown={this.suppressTriggerFocus}
+          />
         </material-textfield>
 
         {this.startName && (

@@ -11,6 +11,7 @@
  */
 
 import { Component, Element, Host, Listen, Prop, h } from '@stencil/core';
+import { reducedMotion } from '../../utils/motion';
 
 export type MaterialCarouselLayout = 'uncontained' | 'uncontained-multi-aspect';
 export type MaterialCarouselSnap = 'none' | 'proximity' | 'mandatory';
@@ -32,21 +33,14 @@ export class MaterialCarousel {
   private scrollEl!: HTMLElement;
   private rafId?: number;
   private resizeObs?: ResizeObserver;
-  private reducedMotionMq?: MediaQueryList;
-  private reducedMotion = false;
+
+  connectedCallback() {
+    this.resizeObs = new ResizeObserver(this.scheduleUpdate);
+    this.resizeObs.observe(this.host);
+  }
 
   componentDidLoad() {
     this.host.style.setProperty('--carousel-large-width', `${this.largeWidth}px`);
-
-    if (typeof window !== 'undefined' && 'matchMedia' in window) {
-      this.reducedMotionMq = window.matchMedia('(prefers-reduced-motion: reduce)');
-      this.reducedMotion = this.reducedMotionMq.matches;
-      this.reducedMotionMq.addEventListener('change', this.onReducedMotionChange);
-    }
-
-    this.scrollEl.addEventListener('scroll', this.scheduleUpdate, { passive: true });
-    this.resizeObs = new ResizeObserver(this.scheduleUpdate);
-    this.resizeObs.observe(this.scrollEl);
 
     requestAnimationFrame(() => {
       this.assignAriaLabels();
@@ -56,15 +50,9 @@ export class MaterialCarousel {
 
   disconnectedCallback() {
     if (this.rafId !== undefined) cancelAnimationFrame(this.rafId);
-    this.scrollEl?.removeEventListener('scroll', this.scheduleUpdate);
+    this.rafId = undefined;
     this.resizeObs?.disconnect();
-    this.reducedMotionMq?.removeEventListener('change', this.onReducedMotionChange);
   }
-
-  private onReducedMotionChange = (e: MediaQueryListEvent) => {
-    this.reducedMotion = e.matches;
-    this.update();
-  };
 
   private getItems(): HTMLElement[] {
     const slot = this.host.shadowRoot?.querySelector('slot') as HTMLSlotElement | null;
@@ -97,7 +85,7 @@ export class MaterialCarousel {
   };
 
   private update() {
-    if (!this.parallax || this.reducedMotion) {
+    if (!this.parallax || reducedMotion()) {
       this.getItems().forEach((item) => item.style.removeProperty('--parallax'));
       return;
     }
@@ -148,7 +136,7 @@ export class MaterialCarousel {
   render() {
     return (
       <Host role="group" aria-roledescription="carousel" aria-label={this.ariaLabel}>
-        <div part="scroller" ref={(el) => (this.scrollEl = el!)}>
+        <div part="scroller" ref={(el) => (this.scrollEl = el!)} onScroll={this.scheduleUpdate}>
           <slot onSlotchange={this.onSlotChange} />
         </div>
       </Host>

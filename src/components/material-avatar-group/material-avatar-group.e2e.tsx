@@ -118,12 +118,11 @@ describe('material-avatar-group', () => {
       extra.setAttribute('name', 'Ada Lovelace');
       group.appendChild(extra);
     });
-    const slot = await page.find('material-avatar-group >>> slot');
-    slot.triggerEvent('slotchange');
-    await page.waitForChanges();
+    // waitForChanges() may be one frame short, and fails then.
+    await page.waitForFunction(() =>
+      document.querySelector('material-avatar-group')!.shadowRoot!.querySelector('material-avatar.overflow'));
 
     const avatars = await page.findAll('material-avatar-group material-avatar');
     expect(avatars[1].getAttribute('hidden')).not.toBeNull();
-    expect(await page.find('material-avatar-group >>> material-avatar.overflow')).not.toBeNull();
   });
 });

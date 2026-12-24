@@ -36,6 +36,7 @@ import {
   todayISO,
   toISO,
 } from '../../utils/date-utils';
+import { Ripple } from '../../utils/ripple';
 
 type CalendarMode = 'days' | 'months' | 'years';
 
@@ -512,8 +513,10 @@ export class MaterialCalendar {
             type="button"
             class={`cal__title-btn is-${monthState}`}
             aria-pressed={monthState === 'active' ? 'true' : 'false'}
+            data-ripple
             onClick={this.toggleMonths}
           >
+            <Ripple />
             <span class="cal__title-text">
               <span class="cal__title-text-sizer" aria-hidden="true">{longestMonth}</span>
               <span class="cal__title-text-label">{monthLabel}</span>
@@ -529,8 +532,10 @@ export class MaterialCalendar {
             type="button"
             class={`cal__title-btn is-${yearState}`}
             aria-pressed={yearState === 'active' ? 'true' : 'false'}
+            data-ripple
             onClick={this.toggleYears}
           >
+            <Ripple />
             <span>{year}</span>
             <span
               class={`cal__title-caret ${yearState === 'inactive' ? 'is-hidden' : ''}`}
@@ -664,7 +669,9 @@ export class MaterialCalendar {
                     tabIndex={tabIndex}
                     onClick={() => this.selectDate(c.iso)}
                     onMouseEnter={this.range ? () => (this.hoverDate = c.iso) : undefined}
+                    data-ripple
                   >
+                    <Ripple />
                     {c.day}
                   </button>
                 </div>
@@ -695,8 +702,10 @@ export class MaterialCalendar {
               class={`cal__list-item ${selected ? 'is-selected' : ''}`}
               tabIndex={selected ? 0 : -1}
               disabled={!!disabled}
+              data-ripple
               onClick={() => this.pickMonth(i)}
             >
+              <Ripple />
               <span class="cal__list-check" aria-hidden="true">
                 {selected ? 'check' : ''}
               </span>
@@ -736,8 +745,10 @@ export class MaterialCalendar {
               class={`cal__year ${selected ? 'is-selected' : ''}`}
               tabIndex={selected ? 0 : -1}
               disabled={!!disabled}
+              data-ripple
               onClick={() => this.pickYear(y)}
             >
+              <Ripple />
               {y}
             </button>
           );

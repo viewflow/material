@@ -13,10 +13,6 @@
 import { newSpecPage } from '@stencil/core/testing';
 import { MaterialLoadingIndicator } from './material-loading-indicator';
 
-// componentDidLoad starts a requestAnimationFrame loop and a matchMedia
-// listener; each test calls disconnectedCallback() directly (cancels the
-// rAF loop, removes the listener) so nothing leaks into the next test.
-
 describe('material-loading-indicator', () => {
   it('renders a progressbar, busy by default, sized to the size prop', async () => {
     const page = await newSpecPage({
@@ -29,8 +25,6 @@ describe('material-loading-indicator', () => {
     expect(page.root!.getAttribute('variant')).toBe('default');
     expect((page.root as HTMLElement).style.width).toBe('48px');
     expect((page.root as HTMLElement).style.height).toBe('48px');
-
-    page.rootInstance.disconnectedCallback();
   });
 
   it('uses the label prop for aria-label instead of the default', async () => {
@@ -39,8 +33,6 @@ describe('material-loading-indicator', () => {
       html: `<material-loading-indicator label="Refreshing"></material-loading-indicator>`,
     });
     expect(page.root!.getAttribute('aria-label')).toBe('Refreshing');
-
-    page.rootInstance.disconnectedCallback();
   });
 
   it('paused reflects as an attribute and flips aria-busy to false', async () => {
@@ -50,8 +42,6 @@ describe('material-loading-indicator', () => {
     });
     expect(page.root!.getAttribute('paused')).toBe('');
     expect(page.root!.getAttribute('aria-busy')).toBe('false');
-
-    page.rootInstance.disconnectedCallback();
   });
 
   it('resizes the host box when the size prop changes', async () => {
@@ -61,8 +51,6 @@ describe('material-loading-indicator', () => {
     });
     expect((page.root as HTMLElement).style.width).toBe('96px');
     expect((page.root as HTMLElement).style.height).toBe('96px');
-
-    page.rootInstance.disconnectedCallback();
   });
 
   it('reflects the contained variant as an attribute', async () => {
@@ -71,21 +59,19 @@ describe('material-loading-indicator', () => {
       html: `<material-loading-indicator variant="contained"></material-loading-indicator>`,
     });
     expect(page.root!.getAttribute('variant')).toBe('contained');
-
-    page.rootInstance.disconnectedCallback();
   });
 
-  it('renders the morphing shape as an SVG path with a filled d attribute', async () => {
+  it('hands the stylesheet seven outlines of as many points to morph between', async () => {
     const page = await newSpecPage({
       components: [MaterialLoadingIndicator],
       html: `<material-loading-indicator></material-loading-indicator>`,
     });
-    const path = page.root!.shadowRoot!.querySelector('path.shape')!;
-    const d = path.getAttribute('d');
-    expect(d).toBeTruthy();
-    expect(d!.startsWith('M')).toBe(true);
-    expect(d!.endsWith('Z')).toBe(true);
-
-    page.rootInstance.disconnectedCallback();
+    const { style } = page.root!.shadowRoot!.querySelector('.shape') as HTMLElement;
+    const outlines = [0, 1, 2, 3, 4, 5, 6].map((i) => style.getPropertyValue(`--shape-${i}`));
+    expect(new Set(outlines).size).toBe(7);
+    for (const outline of outlines) {
+      expect(outline).toMatch(/^polygon\(/);
+      expect(outline.split(',').length).toBe(120);
+    }
   });
 });

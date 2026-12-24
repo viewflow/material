@@ -23,6 +23,7 @@
  * API does by default once `popover="auto"` is set and the element is open),
  * with `inset: unset` so we can drive `top`/`left` directly.
  */
+import { reducedMotion, SPATIAL } from './motion';
 
 /**
  * Anything that can report a viewport rect. Positioning only ever reads
@@ -44,6 +45,8 @@ export interface AnchorPositionOptions {
   maxHeight?: number;
   /** Viewport edge padding kept clear, in px. */
   viewportPadding?: number;
+  /** For a floater that opens in a way of its own. */
+  unfold?: boolean;
 }
 
 const DEFAULTS: Required<AnchorPositionOptions> = {
@@ -51,13 +54,15 @@ const DEFAULTS: Required<AnchorPositionOptions> = {
   offset: 4,
   maxHeight: Number.POSITIVE_INFINITY,
   viewportPadding: 8,
+  unfold: true,
 };
 
+/** Returns whether the floater went below its anchor. */
 export function positionAnchored(
   floater: HTMLElement,
   anchor: AnchorLike,
   opts: AnchorPositionOptions = {},
-): void {
+): boolean {
   const placement = opts.placement ?? DEFAULTS.placement;
   const offset = opts.offset ?? DEFAULTS.offset;
   const maxHeight = opts.maxHeight ?? DEFAULTS.maxHeight;
@@ -112,15 +117,13 @@ export function positionAnchored(
 
   floater.style.top = `${Math.round(top)}px`;
   floater.style.left = `${Math.round(left)}px`;
-  // Reflect actual placement so consumers (e.g. CSS transform-origin) can key off it.
-  floater.dataset.placedSide = placeBottom ? 'bottom' : 'top';
-  floater.dataset.placedAlign = wantsCenter ? 'center' : wantsEnd ? 'end' : 'start';
+  return placeBottom;
 }
 
 /**
- * Keep the floater positioned while it stays open. Returns a cleanup fn that
- * removes the listeners. Re-positions on resize and on any scroll in the page
- * (capture phase, so scrolling ancestors are covered).
+ * Unfold the floater and keep it positioned while it stays open. Returns a
+ * cleanup fn that removes the listeners. Re-positions on resize and on any
+ * scroll in the page (capture phase, so scrolling ancestors are covered).
  */
 export function trackAnchored(
   floater: HTMLElement,
@@ -144,7 +147,16 @@ export function trackAnchored(
     }
     schedule();
   };
-  positionAnchored(floater, anchor, opts);
+  const below = positionAnchored(floater, anchor, opts);
+  if (opts?.unfold !== false && !reducedMotion()) {
+    // From the edge at the anchor, as Google's menus and tooltips open, with its
+    // fast spatial spring. The end leaves room for the shadow.
+    const folded = `inset(${below ? '0 0 100%' : '100% 0 0'} round 1rem)`;
+    floater.animate?.(
+      { clipPath: [folded, 'inset(-1rem round 1rem)'] },
+      SPATIAL,
+    );
+  }
   window.addEventListener('resize', schedule);
   window.addEventListener('scroll', onScroll, true);
   return () => {

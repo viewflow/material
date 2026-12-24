@@ -24,6 +24,8 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { Field, FieldTone, Supporting, keepFocus, markTabbed } from '../../utils/field';
+import { FieldChip } from '../../utils/field-chips';
 import { gettext } from '../../utils/i18n';
 import { dispatchNativeEvents, activateOnLabelClick } from '../../utils/form-events';
 import { createTypeahead, TypeaheadHandle } from '../../utils/typeahead';
@@ -97,7 +99,6 @@ export class MaterialSelect {
 
   @State() displayLabel = '';
   @State() open = false;
-  @State() shellFocused = false;
   // Inline-validation state — see material-textfield for the rationale.
   // `refreshErrorAlert` only drives the multi-shell's own `role="alert"`
   // markup; the single-shell delegates errorText/error into a nested
@@ -184,14 +185,12 @@ export class MaterialSelect {
     this.mirrorValuesAttr();
   }
 
-  private teardownLabelActivation?: () => void;
-
   componentDidLoad() {
     this.refreshDisplay();
     this.applySelection();
     // External <label for="…"> / internals.labels click activation: focus
     // the trigger (input or chip shell) without opening the menu.
-    this.teardownLabelActivation = activateOnLabelClick(this.el, () => {
+    activateOnLabelClick(this.el, () => {
       this.focusTrigger();
     });
     // material-textfield's inner <input> may not exist in its shadow root
@@ -209,8 +208,6 @@ export class MaterialSelect {
     // Typeahead reset timers would otherwise fire on a detached component.
     this.closedTypeahead.destroy();
     this.openTypeahead.destroy();
-    this.teardownLabelActivation?.();
-    this.teardownLabelActivation = undefined;
   }
 
   @Watch('value')
@@ -484,12 +481,9 @@ export class MaterialSelect {
   }
 
   private fieldRowEl(): HTMLElement | undefined {
-    if (this.multiple) return this.shellEl;
-    // Anchor against the input row, not the whole textfield (which includes
-    // supporting text below). Both filled & outlined variants render the
-    // input inside a `.relative` wrapper.
-    const input = this.triggerInputEl();
-    return (input?.closest('.relative') as HTMLElement | null) ?? this.textfieldEl;
+    if (this.multiple) return this.shellEl?.closest<HTMLElement>('.field') ?? undefined;
+    // The box alone, without the supporting text below it.
+    return this.triggerInputEl()?.closest<HTMLElement>('.field') ?? this.textfieldEl;
   }
 
   // Single mode: role=combobox + aria-haspopup/expanded/controls belong on
@@ -519,6 +513,9 @@ export class MaterialSelect {
     if (!this.menuEl) return;
     const anchor = this.fieldRowEl();
     if (!anchor) return;
+    // Before it opens: the menu takes its place by the width it has then.
+    this.menuEl.style.minWidth = `${Math.round(anchor.getBoundingClientRect().width)}px`;
+    this.menuEl.style.maxWidth = 'none';
     this.menuEl.show(anchor);
   };
 
@@ -581,13 +578,6 @@ export class MaterialSelect {
     // the menu opening supersedes it.
     (this.textfieldEl as HTMLElement | undefined)?.removeAttribute('aria-live');
     requestAnimationFrame(() => {
-      if (!this.menuEl) return;
-      const anchor = this.fieldRowEl();
-      const w = (anchor ?? this.el).getBoundingClientRect().width;
-      const style = this.menuEl.style;
-      style.minWidth = `${Math.round(w)}px`;
-      style.maxWidth = 'none';
-
       const opts = this.getOptions();
       // Single mode: focus selected to skip past it (or first/last, if the
       // menu was opened via Home/End). Multi mode: leave focus on shell so
@@ -765,191 +755,93 @@ export class MaterialSelect {
   };
 
   private renderMultiShell() {
-    const openLabel = this.openLabel || gettext('Open list');
-    const clearLabel = this.clearLabel || gettext('Clear selection');
-    const showClear = this.clearable && this.values.length > 0 && !this.disabled && !this.readOnly;
-    const filled = this.variant === 'filled';
-    const hasLeading = !!this.leadingIcon;
-    const isFilled = this.values.length > 0 || this.shellFocused;
     // See material-textfield's render() for the error/errorText fold-in and
     // empty-errorText-falls-back-to-helpText rationale.
-    const inError = this.error || this.nativeError;
+    const error = this.error || this.nativeError;
     const errorText = this.errorText || this.nativeErrorText;
-    const tone = inError ? 'error' : (this.shellFocused ? 'focused' : 'idle');
-    const subText = (inError && errorText) ? errorText : this.helpText;
+    const subText = (error && errorText) ? errorText : this.helpText;
+    const tone: FieldTone = this.disabled ? 'disabled' : error ? 'error' : 'idle';
+    const locked = this.disabled || this.readOnly;
 
-    const stopBlur = (e: Event) => e.preventDefault();
-    const removeAria = (lbl: string) => `${gettext('Remove')} ${lbl}`;
-
-    const chip = (v: string) => {
-      const o = this.findOption(v);
-      const lbl = o ? this.optionLabel(o) : v;
-      return (
-        <span class="chip">
-          <span class="chip-label">{lbl}</span>
-          <button
-            type="button"
-            class="chip-remove"
-            aria-label={removeAria(lbl)}
-            disabled={this.disabled || this.readOnly}
-            onClick={this.removeValue(v)}
-            onMouseDown={stopBlur as any}
-          >
-            <span class="chip-remove-icon" aria-hidden="true">close</span>
-          </button>
-        </span>
-      );
-    };
-
-    const trailing = (
-      <span class={`trailing ${tone}`}>
-        {showClear && (
-          <material-icon-button
-            size="xs"
-            variant="standard"
-            icon="close"
-            aria-label={clearLabel}
-            class="clear-btn"
-            onClick={this.clear}
-            onMouseDown={stopBlur as any}
-          />
+    return [
+      <Field
+        variant={this.variant}
+        tone={tone}
+        label={this.label}
+        required={this.required}
+        floated={!!(this.values.length || this.placeholder)}
+        leading={this.leadingIcon && (
+          <span class="icon" aria-hidden="true">{this.leadingIcon}</span>
         )}
+        trailing={this.renderButtons(!!this.values.length)}
+        onClick={this.handleShellClick}
+      >
+        <div
+          ref={this.setShellRef}
+          id="input"
+          class="chips"
+          role="combobox"
+          aria-labelledby={this.label ? 'label' : null}
+          aria-label={!this.label ? (this.el.getAttribute('aria-label') ?? null) : null}
+          tabindex={this.disabled ? -1 : 0}
+          aria-haspopup="listbox"
+          aria-expanded={this.open ? 'true' : 'false'}
+          // aria-multiselectable belongs on the listbox popup, not the combobox.
+          aria-controls="listbox"
+          aria-disabled={this.disabled ? 'true' : null}
+          aria-invalid={error ? 'true' : null}
+          aria-describedby={subText ? 'description' : null}
+          onFocus={markTabbed}
+        >
+          {this.values.map(v => {
+            const o = this.findOption(v);
+            return (
+              <FieldChip
+                label={o ? this.optionLabel(o) : v}
+                disabled={locked}
+                onRemove={this.removeValue(v)}
+              />
+            );
+          })}
+          {!this.values.length && this.placeholder && (
+            <span class="placeholder">{this.placeholder}</span>
+          )}
+        </div>
+      </Field>,
+      <Supporting tone={tone} text={subText} alert={error && !this.refreshErrorAlert} />,
+    ];
+  }
+
+  private renderButtons(hasValue: boolean, slot?: string) {
+    return [
+      this.clearable && hasValue && !this.disabled && !this.readOnly && (
         <material-icon-button
+          slot={slot}
           size="s"
           variant="standard"
-          icon="arrow_drop_down"
-          aria-label={openLabel}
-          disabled={this.disabled}
-          onClick={this.toggleMenu}
-          onMouseDown={stopBlur as any}
+          icon="close"
+          aria-label={this.clearLabel || gettext('Clear selection')}
+          onClick={this.clear}
+          onMouseDown={keepFocus}
         />
-      </span>
-    );
-
-    const leading = hasLeading && (
-      <span class="leading-icon" aria-hidden="true">{this.leadingIcon}</span>
-    );
-
-    const sharedShellAttrs = {
-      ref: this.setShellRef,
-      role: 'combobox',
-      'aria-labelledby': this.label ? 'label' : null,
-      'aria-label': !this.label ? (this.el.getAttribute('aria-label') ?? null) : null,
-      tabindex: this.disabled ? -1 : 0,
-      'aria-haspopup': 'listbox',
-      'aria-expanded': this.open ? 'true' : 'false',
-      // aria-multiselectable belongs on the listbox popup, not the combobox.
-      'aria-controls': 'listbox',
-      'aria-disabled': this.disabled ? 'true' : null,
-      'aria-invalid': inError ? 'true' : null,
-      'aria-describedby': subText ? 'description' : null,
-      onClick: this.handleShellClick,
-      onFocus: () => (this.shellFocused = true),
-      onBlur: () => (this.shellFocused = false),
-    } as const;
-
-    const supportingRow = (subText) && (
-      <div class="supporting-row">
-        <span
-          id="description"
-          class={this.disabled ? 'disabled' : inError ? 'error' : 'idle'}
-          role={inError && !this.refreshErrorAlert ? 'alert' : undefined}
-        >
-          {subText}
-        </span>
-      </div>
-    );
-
-    const shellCls = [
-      'shell',
-      filled ? 'filled' : 'outlined',
-      hasLeading ? 'leading' : 'no-leading',
-      showClear ? 'wide' : 'narrow',
-    ].join(' ');
-
-    const surfaceCls = [
-      'surface',
-      filled ? 'filled' : '',
-      this.shellFocused ? 'focused' : '',
-      this.disabled ? 'disabled' : '',
-    ].filter(Boolean).join(' ');
-
-    if (filled) {
-      const labelCls = [
-        'field-label',
-        'filled',
-        hasLeading ? 'leading' : '',
-        isFilled ? 'shrunk' : 'rest',
-        tone,
-      ].filter(Boolean).join(' ');
-
-      return (
-        <div class="wrapper">
-          <div class={surfaceCls}>
-            {leading}
-            {trailing}
-            <div {...sharedShellAttrs} class={shellCls}>
-              {this.values.map(chip)}
-              {!this.values.length && this.placeholder && this.shellFocused && (
-                <span class="placeholder">{this.placeholder}</span>
-              )}
-            </div>
-            {this.label && (
-              <label class={labelCls} id="label">
-                {this.label}{this.required ? ' *' : ''}
-              </label>
-            )}
-            <span class={`indicator ${tone}`} aria-hidden="true"></span>
-          </div>
-          {supportingRow}
-        </div>
-      );
-    }
-
-    // Outlined.
-    const labelCls = [
-      'field-label',
-      'outlined',
-      hasLeading ? 'leading' : '',
-      isFilled ? 'shrunk' : 'rest',
-      tone,
-    ].filter(Boolean).join(' ');
-
-    return (
-      <div class="wrapper">
-        <div class={surfaceCls}>
-          {leading}
-          {trailing}
-          <div {...sharedShellAttrs} class={shellCls}>
-            {this.values.map(chip)}
-            {!this.values.length && this.placeholder && this.shellFocused && (
-              <span class="placeholder">{this.placeholder}</span>
-            )}
-          </div>
-          {this.label && (
-            <label class={labelCls} id="label">
-              {this.label}{this.required ? ' *' : ''}
-            </label>
-          )}
-          <fieldset aria-hidden="true" class={`fieldset ${tone}`}>
-            {this.label && (
-              <legend class="legend">
-                <span class={isFilled ? 'legend-text expanded' : 'legend-text'}>
-                  {this.label}{this.required ? ' *' : ''}
-                </span>
-              </legend>
-            )}
-          </fieldset>
-        </div>
-        {supportingRow}
-      </div>
-    );
+      ),
+      <material-icon-button
+        ref={this.setChevronRef}
+        slot={slot}
+        size="s"
+        variant="standard"
+        icon="arrow_drop_down"
+        aria-label={this.openLabel || gettext('Open list')}
+        aria-hidden={this.multiple ? null : 'true'}
+        disabled={this.disabled}
+        class={this.open ? 'chevron open' : 'chevron'}
+        onClick={this.toggleMenu}
+        onMouseDown={keepFocus}
+      />,
+    ];
   }
 
   private renderSingleShell() {
-    const openLabel = this.openLabel || gettext('Open list');
-    const clearLabel = this.clearLabel || gettext('Clear selection');
-    const showClear = this.clearable && !!this.value && !this.disabled && !this.readOnly;
     return (
       <material-textfield
         ref={this.setTextfieldRef}
@@ -967,31 +859,9 @@ export class MaterialSelect {
         errorText={this.errorText || this.nativeErrorText}
         error={this.error || this.nativeError}
         leadingIcon={this.leadingIcon}
-        wideTrailing={showClear}
         onClick={this.handleTextfieldClick as unknown as (e: MouseEvent) => void}
       >
-        <span slot="trailing" class="single-trailing">
-          {showClear && (
-            <material-icon-button
-              size="xs"
-              variant="standard"
-              icon="close"
-              aria-label={clearLabel}
-              class="clear-btn"
-              onClick={this.clear}
-            />
-          )}
-          <material-icon-button
-            ref={this.setChevronRef}
-            size="s"
-            variant="standard"
-            icon="arrow_drop_down"
-            aria-label={openLabel}
-            aria-hidden="true"
-            disabled={this.disabled}
-            onClick={this.toggleMenu}
-          />
-        </span>
+        {this.renderButtons(!!this.value, 'trailing')}
       </material-textfield>
     );
   }

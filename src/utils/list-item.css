@@ -1,0 +1,91 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+/* A row of Google's list (md.comp.list): in the list and in what a search
+   finds. */
+@import "./ripple.css";
+
+.row {
+  --corner: 0.25rem;
+  --top: max(var(--corner), var(--list-corner-top, 0px));
+  --bottom: max(var(--corner), var(--list-corner-bottom, 0px));
+  --color: var(--list-item-color, transparent);
+  --layer: 0%;
+  --text: var(--md-sys-color-on-surface);
+  --detail: var(--md-sys-color-on-surface-variant);
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  min-height: var(--list-item-height, 3.5rem);
+  padding: var(--list-item-space, 0.625rem) 1rem;
+  border-radius: var(--top) var(--top) var(--bottom) var(--bottom);
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) var(--layer), var(--color));
+  color: var(--detail);
+  cursor: pointer;
+  user-select: none;
+  transition: border-radius var(--md-motion-spatial);
+}
+
+.row:hover {
+  --corner: 0.75rem;
+  --layer: 8%;
+}
+
+.row:active { --corner: 1rem; }
+
+/* The opacity sits on the parts, not the row, so the container keeps its own
+   value and a slotted control that is itself disabled isn't dimmed twice. */
+.disabled {
+  --text: var(--md-sys-color-on-surface);
+  --detail: var(--md-sys-color-on-surface);
+  pointer-events: none;
+}
+.disabled :is(.icon, .text, .trailing-text),
+.disabled > ::slotted(:not([disabled])) { opacity: .38; }
+
+.icon {
+  flex-shrink: 0;
+  font: 1.25rem/1.75rem 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
+}
+
+.text {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text);
+  font-size: 1rem;
+  line-height: 1.5rem;
+}
+
+.supporting-text {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+
+@media (forced-colors: active) {
+  .row:hover {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+}

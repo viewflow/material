@@ -76,6 +76,25 @@ describe('material-bottom-sheet', () => {
     expect(await el.getProperty('open')).toBe(false);
   });
 
+  it('still opens and closes after it has been moved in the document', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<material-bottom-sheet></material-bottom-sheet><main></main>`);
+    await page.evaluate(() =>
+      document.querySelector('main')!.append(document.querySelector('material-bottom-sheet')!));
+    const el = await page.find('material-bottom-sheet');
+    const closeSpy = await page.spyOnEvent('materialSheetClose');
+
+    await el.callMethod('show');
+    await page.waitForChanges();
+    const dialog = await page.find('material-bottom-sheet >>> dialog');
+    expect(dialog.getAttribute('open')).not.toBeNull();
+
+    await page.keyboard.press('Escape');
+    await page.waitForChanges();
+    expect(closeSpy).toHaveReceivedEventTimes(1);
+    expect(await el.getProperty('open')).toBe(false);
+  });
+
   it('dismissible=false blocks Escape from closing the modal sheet', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-bottom-sheet dismissible="false"></material-bottom-sheet>`);

@@ -27,12 +27,12 @@ const settle = (page: any, ms = 60) => page.evaluate((t: number) => new Promise(
 const clickAutocompleteInput = (page: any) =>
   page.evaluate(() => {
     const host = document.querySelector('material-autocomplete');
-    const input = host?.shadowRoot?.querySelector('input.query') as HTMLInputElement | null;
-    const surface = host?.shadowRoot?.querySelector('.surface') as HTMLElement | null;
+    const input = host?.shadowRoot?.querySelector('#input') as HTMLInputElement | null;
+    const field = host?.shadowRoot?.querySelector('.field') as HTMLElement | null;
     if (!input) throw new Error('Missing autocomplete input');
-    if (!surface) throw new Error('Missing autocomplete surface');
+    if (!field) throw new Error('Missing autocomplete field');
     input.focus();
-    surface.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
+    field.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
   });
 
 const clickAutocompleteRow = (page: any, index: number) =>
@@ -46,7 +46,7 @@ const clickAutocompleteRow = (page: any, index: number) =>
 const pressAutocompleteKey = (page: any, key: string) =>
   page.evaluate((keyName: string) => {
     const host = document.querySelector('material-autocomplete');
-    const input = host?.shadowRoot?.querySelector('input.query') as HTMLInputElement | null;
+    const input = host?.shadowRoot?.querySelector('#input') as HTMLInputElement | null;
     if (!input) throw new Error('Missing autocomplete input');
     input.focus();
     input.dispatchEvent(new KeyboardEvent('keydown', {
@@ -60,7 +60,7 @@ const pressAutocompleteKey = (page: any, key: string) =>
 const pressAutocompleteKeys = (page: any, keys: string[]) =>
   page.evaluate((keyNames: string[]) => {
     const host = document.querySelector('material-autocomplete') as any;
-    const input = host?.shadowRoot?.querySelector('input.query') as HTMLInputElement | null;
+    const input = host?.shadowRoot?.querySelector('#input') as HTMLInputElement | null;
     if (!host || !input) throw new Error('Missing autocomplete input');
     for (const keyName of keyNames) {
       input.dispatchEvent(new KeyboardEvent('keydown', {
@@ -76,7 +76,7 @@ const pressAutocompleteKeys = (page: any, keys: string[]) =>
 const setAutocompleteQuery = (page: any, value: string) =>
   page.evaluate((text: string) => {
     const host = document.querySelector('material-autocomplete');
-    const input = host?.shadowRoot?.querySelector('input.query') as HTMLInputElement | null;
+    const input = host?.shadowRoot?.querySelector('#input') as HTMLInputElement | null;
     if (!input) throw new Error('Missing autocomplete input');
     input.focus();
     input.value = text;
@@ -86,12 +86,12 @@ const setAutocompleteQuery = (page: any, value: string) =>
 const openAndPressAutocompleteKey = (page: any, key: string) =>
   page.evaluate((keyName: string) => {
     const host = document.querySelector('material-autocomplete') as any;
-    const input = host?.shadowRoot?.querySelector('input.query') as HTMLInputElement | null;
-    const surface = host?.shadowRoot?.querySelector('.surface') as HTMLElement | null;
+    const input = host?.shadowRoot?.querySelector('#input') as HTMLInputElement | null;
+    const field = host?.shadowRoot?.querySelector('.field') as HTMLElement | null;
     if (!host || !input) throw new Error('Missing autocomplete input');
-    if (!surface) throw new Error('Missing autocomplete surface');
+    if (!field) throw new Error('Missing autocomplete field');
     input.focus();
-    surface.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
+    field.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
     input.dispatchEvent(new KeyboardEvent('keydown', {
       key: keyName,
       bubbles: true,
@@ -104,12 +104,12 @@ const openAndPressAutocompleteKey = (page: any, key: string) =>
 const openAndClickAutocompleteRow = (page: any, index: number) =>
   page.evaluate((rowIndex: number) => {
     const host = document.querySelector('material-autocomplete') as any;
-    const input = host?.shadowRoot?.querySelector('input.query') as HTMLInputElement | null;
-    const surface = host?.shadowRoot?.querySelector('.surface') as HTMLElement | null;
+    const input = host?.shadowRoot?.querySelector('#input') as HTMLInputElement | null;
+    const field = host?.shadowRoot?.querySelector('.field') as HTMLElement | null;
     if (!host || !input) throw new Error('Missing autocomplete input');
-    if (!surface) throw new Error('Missing autocomplete surface');
+    if (!field) throw new Error('Missing autocomplete field');
     input.focus();
-    surface.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
+    field.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
     const row = host.shadowRoot?.querySelectorAll('.row')[rowIndex] as HTMLElement | undefined;
     if (!row) throw new Error(`Missing autocomplete row ${rowIndex}`);
     row.click();
@@ -119,12 +119,12 @@ const openAndClickAutocompleteRow = (page: any, index: number) =>
 const setAutocompleteQueryAndPressKey = (page: any, value: string, key: string) =>
   page.evaluate(({ text, keyName }: { text: string; keyName: string }) => {
     const host = document.querySelector('material-autocomplete') as any;
-    const input = host?.shadowRoot?.querySelector('input.query') as HTMLInputElement | null;
-    const surface = host?.shadowRoot?.querySelector('.surface') as HTMLElement | null;
+    const input = host?.shadowRoot?.querySelector('#input') as HTMLInputElement | null;
+    const field = host?.shadowRoot?.querySelector('.field') as HTMLElement | null;
     if (!host || !input) throw new Error('Missing autocomplete input');
-    if (!surface) throw new Error('Missing autocomplete surface');
+    if (!field) throw new Error('Missing autocomplete field');
     input.focus();
-    surface.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
+    field.dispatchEvent(new MouseEvent('click', { bubbles: true, composed: true, cancelable: true }));
     input.value = text;
     input.dispatchEvent(new Event('input', { bubbles: true, composed: true }));
     const beforeKeyValue = input.value;
@@ -147,7 +147,7 @@ describe('material-autocomplete', () => {
       </material-autocomplete>
     `);
     const el = await page.find('material-autocomplete');
-    let input = await page.find('material-autocomplete >>> input.query');
+    let input = await page.find('material-autocomplete >>> #input');
 
     expect(input.getAttribute('role')).toBe('combobox');
     expect(input.getAttribute('aria-haspopup')).toBe('listbox');
@@ -169,12 +169,12 @@ describe('material-autocomplete', () => {
       </material-autocomplete>
     `);
     const openChangeSpy = await page.spyOnEvent('openChange');
-    let input = await page.find('material-autocomplete >>> input.query');
+    let input = await page.find('material-autocomplete >>> #input');
 
     await clickAutocompleteInput(page);
     await page.waitForChanges();
 
-    const filteredInput = await page.find('material-autocomplete >>> input.query');
+    const filteredInput = await page.find('material-autocomplete >>> #input');
     expect(filteredInput.getAttribute('aria-expanded')).toBe('true');
     expect(openChangeSpy).toHaveReceivedEventDetail({ open: true });
 
@@ -211,7 +211,7 @@ describe('material-autocomplete', () => {
     await settle(page);
     await page.waitForChanges();
 
-    const filteredInput = await page.find('material-autocomplete >>> input.query');
+    const filteredInput = await page.find('material-autocomplete >>> #input');
     expect(filteredInput.getAttribute('aria-expanded')).toBe('true');
     const rows = await page.findAll('material-autocomplete >>> .row');
     expect(rows.length).toBe(1);
@@ -244,7 +244,7 @@ describe('material-autocomplete', () => {
     ]);
     await page.waitForChanges();
 
-    const input = await page.find('material-autocomplete >>> input.query');
+    const input = await page.find('material-autocomplete >>> #input');
     expect(input.getAttribute('aria-expanded')).toBe('false');
     expect(keyState.value).toBe('3');
     expect(keyState.inputValue).toBe('Wayne Enterprises');
@@ -263,7 +263,7 @@ describe('material-autocomplete', () => {
     `);
     const valueChangeSpy = await page.spyOnEvent('valueChange');
     const el = await page.find('material-autocomplete');
-    const input = await page.find('material-autocomplete >>> input.query');
+    const input = await page.find('material-autocomplete >>> #input');
 
     await clickAutocompleteInput(page);
     await page.waitForChanges();
@@ -293,7 +293,7 @@ describe('material-autocomplete', () => {
     expect(escapeState.beforeKeyValue).toBe('zzz');
     expect(escapeState.afterKeyValue).toBe('Acme Corp');
 
-    const input = await page.find('material-autocomplete >>> input.query');
+    const input = await page.find('material-autocomplete >>> #input');
     expect(input.getAttribute('aria-expanded')).toBe('false');
     expect(await input.getProperty('value')).toBe('Acme Corp');
     const el = await page.find('material-autocomplete');
@@ -331,7 +331,7 @@ describe('material-autocomplete', () => {
     expect(chips.length).toBe(2);
 
     // The multi query input is only ever the filter text — empty after a pick.
-    const currentInput = await page.find('material-autocomplete >>> input.query');
+    const currentInput = await page.find('material-autocomplete >>> #input');
     expect(await currentInput.getProperty('value')).toBe('');
     await pressAutocompleteKey(page, 'Backspace');
     await page.waitForChanges();
@@ -430,7 +430,7 @@ describe('material-autocomplete', () => {
     await page.waitForChanges();
 
     const resetEl = await page.find('material-autocomplete');
-    const resetInput = await page.find('material-autocomplete >>> input.query');
+    const resetInput = await page.find('material-autocomplete >>> #input');
     expect(await resetEl.getProperty('value')).toBe('1');
     expect(await resetInput.getProperty('value')).toBe('Acme Corp');
   });
@@ -476,21 +476,21 @@ describe('material-autocomplete', () => {
         </material-autocomplete>
       </fieldset></form>
     `);
-    let input = await page.find('material-autocomplete >>> input.query');
+    let input = await page.find('material-autocomplete >>> #input');
     expect(input.getAttribute('disabled')).toBeNull();
 
     await page.evaluate(() => ((document.getElementById('fs') as HTMLFieldSetElement).disabled = true));
     await page.waitForChanges();
 
-    input = await page.find('material-autocomplete >>> input.query');
+    input = await page.find('material-autocomplete >>> #input');
     expect(input.getAttribute('disabled')).not.toBeNull();
 
     // handleShellClick's own disabled guard, independent of the browser
     // suppressing click events on a disabled native <input>.
-    const surface = await page.find('material-autocomplete >>> .surface');
-    await surface.click();
+    const field = await page.find('material-autocomplete >>> .field');
+    await field.click();
     await page.waitForChanges();
-    input = await page.find('material-autocomplete >>> input.query');
+    input = await page.find('material-autocomplete >>> #input');
     expect(input.getAttribute('aria-expanded')).toBe('false');
   });
 
@@ -503,7 +503,7 @@ describe('material-autocomplete', () => {
         </material-autocomplete>
       </form>
     `);
-    let input = await page.find('material-autocomplete >>> input.query');
+    let input = await page.find('material-autocomplete >>> #input');
     expect(input.getAttribute('aria-required')).toBe('true');
 
     // material-autocomplete doesn't expose its own checkValidity()/
@@ -516,7 +516,7 @@ describe('material-autocomplete', () => {
 
     expect(await formIsValid()).toBe(false);
 
-    input = await page.find('material-autocomplete >>> input.query');
+    input = await page.find('material-autocomplete >>> #input');
     await clickAutocompleteInput(page);
     await page.waitForChanges();
     await settle(page);
@@ -524,45 +524,5 @@ describe('material-autocomplete', () => {
     await page.waitForChanges();
 
     expect(await formIsValid()).toBe(true);
-  });
-
-  // Field values are Google's md.comp.*-text-field.disabled.* tokens, the chips'
-  // are md.comp.input-chip.disabled.selected.*.
-  it('disabled: the multi field and its chips take the M3 disabled colors, error included', async () => {
-    const page = await newE2EPage();
-    const options = '<material-option value="a" selected>A</material-option>';
-    const attrs = 'multiple disabled label="L" help-text="H" leading-icon="add"';
-    await page.setContent(`
-      <style>:root { --md-sys-color-on-surface: rgb(0, 0, 0); }</style>
-      <material-autocomplete ${attrs}>${options}</material-autocomplete>
-      <material-autocomplete ${attrs} error error-text="E">${options}</material-autocomplete>
-      <material-autocomplete ${attrs} variant="filled">${options}</material-autocomplete>
-    `);
-    await page.waitForChanges();
-
-    const painted = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('material-autocomplete')).map((el) => {
-        const root = el.shadowRoot!;
-        const style = (selector: string) => getComputedStyle(root.querySelector(selector)!);
-        const content = ['.field-label', '.leading-icon', '.chip', '.chip-remove', '#description'];
-        const filled = !!root.querySelector('.indicator');
-        return {
-          opacity: style('.surface').opacity,
-          content: Array.from(new Set(content.map((selector) => style(selector).color))),
-          chip: style('.chip').backgroundColor,
-          container: style('.surface').backgroundColor,
-          line: filled
-            ? `${style('.indicator').height} ${style('.indicator').backgroundColor}`
-            : `${style('.fieldset').borderTopWidth} ${style('.fieldset').borderTopColor}`,
-        };
-      }),
-    );
-    const shared = { opacity: '1', content: ['color(srgb 0 0 0 / 0.38)'], chip: 'color(srgb 0 0 0 / 0.12)' };
-    const outlined = { ...shared, container: 'rgba(0, 0, 0, 0)', line: '1px color(srgb 0 0 0 / 0.12)' };
-    expect(painted).toEqual([
-      outlined,
-      outlined,
-      { ...shared, container: 'color(srgb 0 0 0 / 0.04)', line: '1px color(srgb 0 0 0 / 0.38)' },
-    ]);
   });
 });

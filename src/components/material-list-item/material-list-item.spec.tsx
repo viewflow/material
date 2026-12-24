@@ -23,9 +23,9 @@ describe('material-list-item', () => {
     expect(root.getAttribute('role')).toBe('listitem');
     expect(root.getAttribute('tabindex')).toBe('0');
     expect(root.shadowRoot!.querySelector('.label')!.textContent).toBe('Inbox');
-    expect(root.shadowRoot!.querySelector('.leading .icon')!.textContent).toBe('inbox');
+    expect(root.shadowRoot!.querySelector('[name="leading"] .icon')!.textContent).toBe('inbox');
     expect(root.shadowRoot!.querySelector('.trailing-text')!.textContent).toBe('12');
-    expect(root.shadowRoot!.querySelector('.row')!.classList.contains('one-line')).toBe(true);
+    expect(root.shadowRoot!.querySelector('.row')!.classList.contains('three-line')).toBe(false);
   });
 
   it('supporting text and overline switch the row to the three-line layout', async () => {

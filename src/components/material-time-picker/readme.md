@@ -5,19 +5,26 @@
 <!-- Auto Generated Below -->
 
 
+## Overview
+
+Google's modal time picker: a dial and a keyboard input to switch between.
+With `hide-actions` it comes without the container, for a place that has
+one.
+
 ## Properties
 
-| Property      | Attribute      | Description                                                                                                                                                                | Type                | Default   |
-| ------------- | -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------- |
-| `headline`    | `headline`     | Override the headline in the top-left of the picker container. Defaults to a localised "Select time" / "Enter time" depending on whether the dial or input view is active. | `string`            | `''`      |
-| `hideActions` | `hide-actions` | Hide the footer's Cancel + OK buttons. The host (e.g. material-time-field) may render its own dialog actions instead. The view-toggle stays visible.                       | `boolean`           | `false`   |
-| `locale`      | `locale`       | Override locale for default-mode resolution.                                                                                                                               | `string`            | `''`      |
-| `maximum`     | `maximum`      | Latest selectable time as `HH:MM`. Empty = no upper bound.                                                                                                                 | `string`            | `''`      |
-| `minimum`     | `minimum`      | Earliest selectable time as `HH:MM`. Empty = no lower bound.                                                                                                               | `string`            | `''`      |
-| `mode`        | `mode`         | `'12'` (AM/PM) or `'24'`. Defaults to the locale's preference via `Intl.DateTimeFormat(...).resolvedOptions().hour12`.                                                     | `"12" \| "24"`      | `'24'`    |
-| `precision`   | `precision`    | Granularity of selectable times as `HH:MM`. Default `00:01` allows any minute. `00:15` snaps to quarters; `01:00` only allows on-the-hour.                                 | `string`            | `'00:01'` |
-| `value`       | `value`        | Selected time as ISO 24h `HH:MM`. Empty string = no selection (defaults to current time on first render so the dial has a starting point).                                 | `string`            | `''`      |
-| `view`        | `view`         | Active view inside the picker. Toggled by the keyboard/clock icon.                                                                                                         | `"dial" \| "input"` | `'dial'`  |
+| Property      | Attribute      | Description                                                                                                                                                                                                            | Type                | Default   |
+| ------------- | -------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------- |
+| `cancelLabel` | `cancel-label` |                                                                                                                                                                                                                        | `string`            | `''`      |
+| `hideActions` | `hide-actions` | Leave out Cancel, OK and the container around the picker, for a form or a dialog that has its own. The button that switches the view stays, and so does the dial in a low window, where otherwise only the fields fit. | `boolean`           | `false`   |
+| `locale`      | `locale`       | Override locale for default-mode resolution.                                                                                                                                                                           | `string`            | `''`      |
+| `maximum`     | `maximum`      | Latest selectable time as `HH:MM`. Empty = no upper bound.                                                                                                                                                             | `string`            | `''`      |
+| `minimum`     | `minimum`      | Earliest selectable time as `HH:MM`. Empty = no lower bound.                                                                                                                                                           | `string`            | `''`      |
+| `mode`        | `mode`         | `'12'` (AM/PM) or `'24'`. Anything else picks what the locale prefers.                                                                                                                                                 | `"12" \| "24"`      | `'24'`    |
+| `okLabel`     | `ok-label`     |                                                                                                                                                                                                                        | `string`            | `''`      |
+| `precision`   | `precision`    | Granularity of selectable times as `HH:MM`. Default `00:01` allows any minute. `00:15` snaps to quarters; `01:00` only allows on-the-hour.                                                                             | `string`            | `'00:01'` |
+| `value`       | `value`        | Selected time as ISO 24h `HH:MM`. Starts at the current time when empty, and moves to the nearest one that `precision` and the limits allow.                                                                           | `string`            | `''`      |
+| `view`        | `view`         | Active view inside the picker. Toggled by the keyboard/clock icon.                                                                                                                                                     | `"dial" \| "input"` | `'dial'`  |
 
 
 ## Events
@@ -28,6 +35,26 @@
 | `pickerOk`     |             | `CustomEvent<{ value: string; }>`                |
 | `valueChange`  |             | `CustomEvent<{ value: string; }>`                |
 | `viewChange`   |             | `CustomEvent<{ view: MaterialTimePickerView; }>` |
+
+
+## Methods
+
+### `setFocus() => Promise<void>`
+
+Start over from the hour, and focus it.
+
+#### Returns
+
+Type: `Promise<void>`
+
+
+
+
+## Shadow Parts
+
+| Part        | Description |
+| ----------- | ----------- |
+| `"actions"` |             |
 
 
 ## Dependencies

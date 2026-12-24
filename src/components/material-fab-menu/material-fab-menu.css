@@ -10,42 +10,50 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/ripple.css";
+
 /* Measurements per m3.material.io/components/fab-menu/specs. */
 
+/* Takes the size of the closed FAB, whose top trailing corner the close button
+   shares and the menu grows out of. */
 :host {
   display: inline-flex;
+  align-items: flex-start;
+  justify-content: flex-end;
+  width: var(--fab-size);
+  height: var(--fab-size);
   vertical-align: middle;
-  position: relative;
 }
 
-/* Color sets — close button uses container tone, items use vivid tone. */
+:host([size="small"])  { --fab-size: 56px; --fab-r: 16px; --fab-icon: 24px; }
+:host([size="medium"]) { --fab-size: 80px; --fab-r: 20px; --fab-icon: 28px; }
+:host([size="large"])  { --fab-size: 96px; --fab-r: 28px; --fab-icon: 36px; }
+
+/* The FAB and the items are in container tones, the close button is vivid. */
 :host([color-set="primary"]) {
-  --fab-menu-close-bg: var(--md-sys-color-primary-container);
-  --fab-menu-close-fg: var(--md-sys-color-on-primary-container);
-  --fab-menu-item-bg: var(--md-sys-color-primary);
-  --fab-menu-item-fg: var(--md-sys-color-on-primary);
+  --fab-menu-close-bg: var(--md-sys-color-primary);
+  --fab-menu-close-fg: var(--md-sys-color-on-primary);
+  --fab-menu-item-bg: var(--md-sys-color-primary-container);
+  --fab-menu-item-fg: var(--md-sys-color-on-primary-container);
 }
 :host([color-set="secondary"]) {
-  --fab-menu-close-bg: var(--md-sys-color-secondary-container);
-  --fab-menu-close-fg: var(--md-sys-color-on-secondary-container);
-  --fab-menu-item-bg: var(--md-sys-color-secondary);
-  --fab-menu-item-fg: var(--md-sys-color-on-secondary);
+  --fab-menu-close-bg: var(--md-sys-color-secondary);
+  --fab-menu-close-fg: var(--md-sys-color-on-secondary);
+  --fab-menu-item-bg: var(--md-sys-color-secondary-container);
+  --fab-menu-item-fg: var(--md-sys-color-on-secondary-container);
 }
 :host([color-set="tertiary"]) {
-  --fab-menu-close-bg: var(--md-sys-color-tertiary-container);
-  --fab-menu-close-fg: var(--md-sys-color-on-tertiary-container);
-  --fab-menu-item-bg: var(--md-sys-color-tertiary);
-  --fab-menu-item-fg: var(--md-sys-color-on-tertiary);
+  --fab-menu-close-bg: var(--md-sys-color-tertiary);
+  --fab-menu-close-fg: var(--md-sys-color-on-tertiary);
+  --fab-menu-item-bg: var(--md-sys-color-tertiary-container);
+  --fab-menu-item-fg: var(--md-sys-color-on-tertiary-container);
 }
 
-/* FAB / close-button trigger.
-   Closed → uses size-driven dimensions and corner radius.
-   Open   → morphs to 56dp regardless of size, with full-pill corners (close button). */
 .fab {
   position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
+  display: grid;
+  flex: none;
+  place-items: center;
   box-sizing: border-box;
   width: var(--fab-size);
   height: var(--fab-size);
@@ -53,69 +61,64 @@
   border: 0;
   padding: 0;
   margin: 0;
-  background: var(--fab-menu-close-bg);
-  color: var(--fab-menu-close-fg);
+  background: var(--fab-menu-item-bg);
+  color: var(--fab-menu-item-fg);
   cursor: pointer;
   font-family: inherit;
-  overflow: hidden;
-  box-shadow:
-    0 1px 3px rgb(0 0 0 / .3),
-    0 4px 8px 3px rgb(0 0 0 / .15);
+  box-shadow: var(--md-sys-elevation-3);
   transition:
-    width 220ms cubic-bezier(.2, 0, 0, 1),
-    height 220ms cubic-bezier(.2, 0, 0, 1),
-    border-radius 220ms cubic-bezier(.2, 0, 0, 1),
-    box-shadow 120ms linear,
-    background-color 120ms linear,
-    opacity 200ms cubic-bezier(.2, 0, 0, 1),
-    transform 200ms cubic-bezier(.2, 0, 0, 1),
-    visibility var(--md-sys-motion-duration-short4, 200ms);
+    width var(--md-motion-spatial),
+    height var(--md-motion-spatial),
+    border-radius var(--md-motion-spatial),
+    scale var(--md-motion-spatial),
+    background-color var(--md-motion-effects),
+    color var(--md-motion-effects),
+    box-shadow var(--md-motion-effects),
+    opacity var(--md-motion-effects),
+    visibility 150ms;
 }
 
-/* Hide-near-end: fade + slide down as the page bottom approaches.
-   Only the FAB itself hides — if the panel is open the user has already
-   chosen to interact, so leave it on screen. `visibility` (discrete, allow-
-   discrete) flips at the end of the fade so the FAB also drops out of the tab
-   order / hit-testing rather than staying an invisible focus stop. */
+:host([open]) .fab {
+  width: 56px;
+  height: 56px;
+  border-radius: 28px;
+  background: var(--fab-menu-close-bg);
+  color: var(--fab-menu-close-fg);
+}
+
+/* Hide-near-end, as the page bottom approaches. Only the FAB itself hides: if
+   the panel is open the user has already chosen to interact. `visibility`
+   flips at the end of the fade, so that the FAB also leaves the tab order. */
 :host([near-end]:not([open])) .fab {
   opacity: 0;
-  transform: translateY(1rem) scale(.85);
+  scale: 0.2;
   pointer-events: none;
-  box-shadow: none;
   visibility: hidden;
 }
-.fab { transition-behavior: allow-discrete; }
-.fab:focus { outline: none; }
+
+.fab:hover { box-shadow: var(--md-sys-elevation-4); }
+
 .fab:focus-visible {
-  outline: 2px solid var(--md-sys-color-secondary);
-  outline-offset: 0.125rem;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
-.fab:hover {
-  box-shadow:
-    0 2px 3px rgb(0 0 0 / .3),
-    0 6px 10px 4px rgb(0 0 0 / .15);
-}
-
-:host([size="small"])  { --fab-size: 56px; --fab-r: 16px; --fab-icon: 24px; }
-:host([size="medium"]) { --fab-size: 80px; --fab-r: 20px; --fab-icon: 28px; }
-:host([size="large"])  { --fab-size: 96px; --fab-r: 28px; --fab-icon: 36px; }
-
-/* Open state — close button is 56dp pill with vivid bg + container tones swapped not needed,
-   spec keeps close button on container tone. Just morph size + radius. */
-:host([open]) .fab {
-  --fab-size: 56px;
-  --fab-r: 9999px;
-  --fab-icon: 24px;
-}
-
+/* The two icons change places in one spot. */
 .icon {
-  position: relative;
+  grid-area: 1 / 1;
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
   font-weight: normal;
   line-height: 1;
   font-size: var(--fab-icon);
+  transition: opacity var(--md-motion-effects);
 }
+
+.icon.close { font-size: 20px; }
+
+.icon.close,
+:host([open]) .icon { opacity: 0; }
+:host([open]) .icon.close { opacity: 1; }
 
 .state-layer {
   position: absolute;
@@ -128,89 +131,54 @@
 }
 .fab:hover         .state-layer { opacity: .08; }
 .fab:focus-visible .state-layer { opacity: .10; }
-.fab:active        .state-layer { opacity: .10; }
 
-/* Items panel — popover, anchored above the FAB by trackAnchored.
-   Items are slotted children (material-fab-menu-item). */
+/* ---------- Items ----------
+   A popover above the FAB. Each item rolls out of its trailing edge, the one
+   nearest to the FAB first; they leave together. */
 .panel {
+  --_rolled: inset(0 0 0 100% round 1.75rem);
   position: fixed;
-  inset: unset;
+  inset: auto;
   margin: 0;
-  padding: 0;
+  /* With the 4dp offset of the popover, 8dp to the close button. */
+  padding: 0 0 0.25rem;
   border: 0;
   background: transparent;
   overflow: visible;
-  display: flex;
   flex-direction: column;
   align-items: flex-end;
   gap: 0.25rem;
-  /* 8dp gap from last item to close button is added via padding-bottom. */
-  padding-bottom: 0.25rem;
-}
-/* Entrance / exit choreography. The panel is a popover, so the browser toggles
-   its `display`. Transitioning `display`/`overlay` with `allow-discrete` plus an
-   `@starting-style` rule lets it animate in instead of popping.
-   Enter: emphasized-decelerate rise+fade. Exit: emphasized-accelerate. */
-.panel {
-  opacity: 1;
-  transform: none;
-  transform-origin: bottom right;
   transition:
-    opacity var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
-    transform var(--md-sys-motion-duration-medium2, 300ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
-    overlay var(--md-sys-motion-duration-medium2, 300ms) allow-discrete,
-    display var(--md-sys-motion-duration-medium2, 300ms) allow-discrete;
+    display 150ms allow-discrete,
+    overlay 150ms allow-discrete;
 }
-.panel:not(:popover-open) {
-  /* Author `display: flex` above overrides the UA popover hide rule, so the
-     closed state must restore it explicitly. `display` is in the transition
-     list (allow-discrete) so the panel stays laid out through the exit fade. */
-  display: none;
+
+.panel:dir(rtl) { --_rolled: inset(0 100% 0 0 round 1.75rem); }
+.panel:popover-open { display: flex; }
+
+/* Out to where the ring and the shadow still fit in. */
+::slotted(*) {
+  clip-path: inset(-1.25rem round 3rem);
+  transition:
+    clip-path var(--md-motion-spatial),
+    opacity var(--md-motion-effects);
+}
+
+.panel:popover-open ::slotted(:nth-last-child(2)) { transition-delay: 35ms; }
+.panel:popover-open ::slotted(:nth-last-child(3)) { transition-delay: 70ms; }
+.panel:popover-open ::slotted(:nth-last-child(4)) { transition-delay: 105ms; }
+.panel:popover-open ::slotted(:nth-last-child(5)) { transition-delay: 140ms; }
+.panel:popover-open ::slotted(:nth-last-child(6)) { transition-delay: 175ms; }
+
+.panel:not(:popover-open) ::slotted(*) {
+  clip-path: var(--_rolled);
   opacity: 0;
-  transform: translateY(0.5rem) scale(.96);
-  transition:
-    opacity var(--md-sys-motion-duration-short2, 100ms) var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
-    transform var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
-    overlay var(--md-sys-motion-duration-short4, 200ms) allow-discrete,
-    display var(--md-sys-motion-duration-short4, 200ms) allow-discrete;
-}
-@starting-style {
-  .panel:popover-open {
-    opacity: 0;
-    transform: translateY(0.5rem) scale(.96);
-  }
 }
 
-/* Per-item stagger: items rise+fade with a small delay from the bottom (nearest
-   the FAB) upward. Degrades gracefully — if @starting-style on ::slotted is a
-   no-op, items simply appear with the panel (no pop). */
-::slotted(material-fab-menu-item) {
-  transition:
-    opacity var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
-    transform var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1));
-}
-.panel ::slotted(material-fab-menu-item:nth-last-child(2)) { transition-delay: 25ms; }
-.panel ::slotted(material-fab-menu-item:nth-last-child(3)) { transition-delay: 50ms; }
-.panel ::slotted(material-fab-menu-item:nth-last-child(4)) { transition-delay: 75ms; }
-.panel ::slotted(material-fab-menu-item:nth-last-child(5)) { transition-delay: 100ms; }
-.panel:not(:popover-open) ::slotted(material-fab-menu-item) { transition-delay: 0ms; }
 @starting-style {
-  .panel:popover-open ::slotted(material-fab-menu-item) {
+  .panel:popover-open ::slotted(*) {
+    clip-path: var(--_rolled);
     opacity: 0;
-    transform: translateY(0.5rem);
-  }
-}
-
-/* Respect reduced-motion: keep the fade, drop the translate/scale + stagger. */
-@media (prefers-reduced-motion: reduce) {
-  .panel,
-  .panel:not(:popover-open) {
-    transform: none;
-  }
-  ::slotted(material-fab-menu-item) { transition-delay: 0ms !important; }
-  @starting-style {
-    .panel:popover-open,
-    .panel:popover-open ::slotted(material-fab-menu-item) { transform: none; }
   }
 }
 

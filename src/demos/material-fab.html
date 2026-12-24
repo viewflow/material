@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/material/theme.css" />
   <link rel="stylesheet" href="/static/material/material.css" />
   <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" />
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
 </head>
@@ -84,11 +84,10 @@
           <material-fab disabled icon="add" label="Disabled" aria-label="Disabled"></material-fab>
         </div>
 
-        <code class="text-sm text-on-surface-variant">extended · size ignored</code>
+        <code class="text-sm text-on-surface-variant">extended · sizes</code>
         <div class="flex flex-wrap gap-6 items-center">
           <p class="text-sm text-on-surface-variant max-w-md basis-full">
-            <code>size</code> has no effect while <code>label</code> is set — all
-            three render at the same (small-scale) extended height/shape.
+            The same three heights as without a <code>label</code>: 56, 80 and 96dp.
           </p>
           <material-fab size="small"  icon="add" label="Small"  aria-label="Small"></material-fab>
           <material-fab size="medium" icon="add" label="Medium" aria-label="Medium"></material-fab>
@@ -109,9 +108,9 @@
         <code class="text-sm text-on-surface-variant">extended · collapse animation</code>
         <div class="flex flex-col gap-2">
           <p class="text-sm text-on-surface-variant max-w-md">
-            Toggling <code>label</code> at runtime animates the width and the
-            label fade (~200ms, emphasized easing; respects
-            <code>prefers-reduced-motion</code>).
+            Toggling <code>label</code> at runtime springs the FAB to its new width
+            (350ms) while the label fades; respects
+            <code>prefers-reduced-motion</code>.
           </p>
           <div class="flex items-center gap-4">
             <material-fab id="extend-toggle-fab" size="small" icon="add" aria-label="Compose"></material-fab>

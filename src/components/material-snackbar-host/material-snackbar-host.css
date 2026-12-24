@@ -15,21 +15,18 @@
    Uses safe-area-inset-bottom so iOS home indicator doesn't overlap. */
 
 /* Preflight normally provides this; restore it now that the component no
-   longer adopts the shared Tailwind stylesheet — :host combines left/right
-   insets with padding-inline and needs border-box to stay within them. */
+   longer adopts the shared Tailwind stylesheet. */
 *, *::before, *::after {
   box-sizing: border-box;
 }
 
 :host {
   position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(2rem + env(safe-area-inset-bottom, 0));
+  inset-inline: 1rem;
+  bottom: calc(1rem + env(safe-area-inset-bottom, 0px));
   display: flex;
   justify-content: center;
   pointer-events: none; /* let clicks pass through the gutter */
-  padding-inline: 1rem;
   z-index: 1000;
 }
 

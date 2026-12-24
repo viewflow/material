@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/ripple.css";
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -26,11 +28,14 @@
 /* Focus ring drawn on the row; the host is the focusable element (roving
    tabindex managed by material-tree). */
 :host(:focus-visible) .row {
-  outline: 2px solid var(--md-sys-color-secondary);
-  outline-offset: -2px;
+  --md-focus-ring-offset: -3px;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 0.375rem;
@@ -42,7 +47,7 @@
   font-size: 0.875rem;
   color: var(--md-sys-color-on-surface);
   cursor: pointer;
-  transition: background-color 120ms linear;
+  transition: background-color 15ms linear;
 }
 
 .row.dense {
@@ -53,23 +58,19 @@
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
 }
 
-.row:active {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
-}
-
 .row.disabled {
   opacity: 0.38;
   cursor: default;
 }
 
-.row.disabled:hover,
-.row.disabled:active {
+.row.disabled:hover {
   background: transparent;
 }
 
 /* --- chevron / spinner ------------------------------------------------------ */
 
 .chevron {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -93,7 +94,7 @@
   font-weight: normal;
   font-size: 1.25rem;
   line-height: 1;
-  transition: rotate 150ms cubic-bezier(0.2, 0, 0, 1);
+  transition: rotate var(--md-motion-spatial);
 }
 
 /* Collapsed chevron points toward the reading end; expanded points down in
@@ -105,12 +106,6 @@
 .chevron-icon.open,
 .chevron-icon.open:dir(rtl) {
   rotate: 90deg;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chevron-icon {
-    transition: none;
-  }
 }
 
 .chevron-spacer {

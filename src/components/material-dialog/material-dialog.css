@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/focus-ring.css";
+
 /* MD3 Dialog. The host is invisible; layout lives on the inner <dialog>
    element, which gets the native top-layer + ::backdrop scrim + focus trap
    + Esc handling for free via showModal(). */
@@ -52,7 +54,7 @@
 .dlg::backdrop {
   background: rgb(0 0 0 / 0);
   transition:
-    background var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
+    background var(--md-motion-exit),
     overlay 200ms allow-discrete,
     display 200ms allow-discrete;
 }
@@ -112,8 +114,8 @@
   opacity: 0;
   transform: scale(0.85);
   transition:
-    opacity var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
-    transform var(--md-sys-motion-duration-short4, 200ms) var(--md-sys-motion-easing-emphasized-accelerate, cubic-bezier(0.3, 0, 0.8, 0.15)),
+    opacity var(--md-motion-exit),
+    transform var(--md-motion-exit),
     overlay 200ms allow-discrete,
     display 200ms allow-discrete;
 }
@@ -122,10 +124,10 @@
   opacity: 1;
   transform: scale(1);
   transition:
-    opacity var(--md-sys-motion-duration-medium2, 300ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
-    transform var(--md-sys-motion-duration-medium2, 300ms) var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
-    overlay 300ms allow-discrete,
-    display 300ms allow-discrete;
+    opacity 400ms var(--md-sys-motion-easing-emphasized-decelerate),
+    transform 400ms var(--md-sys-motion-easing-emphasized-decelerate),
+    overlay 400ms allow-discrete,
+    display 400ms allow-discrete;
 }
 
 @starting-style {
@@ -224,24 +226,23 @@
   font-weight: 400;
   letter-spacing: 0.015625rem;
   color: var(--md-sys-color-on-surface-variant);
-  width: 100%;
   /* Scroll long content within the body only, so the headline and actions
      stay pinned while the dialog itself is capped at max-height above. */
   overflow-y: auto;
-  /* A scroll container clips at its padding box, and an outlined field's
-     floated label is painted half a line above its own box — a text field as
-     the first thing in the body loses the top of its label. Reserve that
-     overhang here; the rule below takes the same amount back out of the flex
-     gap, so nothing moves. */
-  padding-top: 0.5rem;
+  /* A scroll container clips at its edge, so it reaches past the content on
+     all sides: the focus ring of a button there needs the room. */
+  width: calc(100% + 1rem);
+  margin: -0.5rem;
+  padding: 0.5rem;
 }
 
-/* Only when something sits above the body is there a gap to borrow from. With
-   no icon and no headline the body is the first box, and the reserved space
-   simply adds to the dialog's own padding rather than eating into it. */
-.dlg--basic:has(.dlg__icon:not([hidden])) .dlg__body,
-.dlg--basic:has(.dlg__headline:not([hidden])) .dlg__body {
-  margin-top: -0.5rem;
+/* Chrome lets the keyboard scroll it, and starts there. */
+.dlg__body:focus-visible {
+  --md-focus-ring-offset: -3px;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
+  border-radius: 0.75rem;
 }
 
 .dlg--basic .dlg__actions {
@@ -253,6 +254,8 @@
   margin-top: 0.5rem;     /* 24dp body→actions = 16dp gap + 8dp here */
   width: 100%;
 }
+
+.dlg__actions[hidden] { display: none; }
 
 /* Spec: confirmation button closest to trailing edge — already by source order
    when the consumer puts confirm last. We don't reorder. */
@@ -324,8 +327,9 @@
   color: var(--md-sys-color-on-surface);
 }
 
-/* No scrim under a full-screen dialog — it covers everything anyway. */
+/* No scrim under a full-screen dialog: it covers everything, and coming and
+   going it lets the page be seen. */
 .dlg--full-screen::backdrop,
 .dlg--full-screen[open]::backdrop {
-  background: var(--md-sys-color-surface-container-high);
+  background: none;
 }

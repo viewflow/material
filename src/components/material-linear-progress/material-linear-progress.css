@@ -9,42 +9,57 @@
  * help as a derived work: placing it in a model's context is copying it.
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
-
-/* Preflight normally provides this; restore it now that the component no
-   longer adopts the shared Tailwind stylesheet. */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
+@import "../../utils/progress.css";
 
 :host {
   display: block;
   width: 100%;
-  /* height set inline from the component height calc — see render() */
+  container-type: inline-size;
 }
 
-/* Paths are always drawn in LTR coordinates; mirror the whole host in RTL
-   instead of flipping the math. Safe because there's no text content —
-   aria-label is not rendered, only exposed to AT. */
-:host(:dir(rtl)) {
-  transform: scale(-1);
+svg {
+  display: block;
+  width: 100%;
+  height: var(--height);
+  /* Between the middles of the round ends: the way to go, and a gap. */
+  --way: calc(100cqi - var(--thickness));
+  --gap: calc(var(--thickness) + 4px);
+}
+svg:dir(rtl) { scale: -1 1; }
+
+path { translate: calc(var(--thickness) / 2 - var(--md-wave) * var(--wave-length)) calc(var(--height) / 2); }
+
+.active {
+  --a: calc(var(--md-tail) * var(--way));
+  --b: calc(var(--md-head) * var(--way));
 }
 
+/* From the head of a line to the tail of the next one; the last piece goes on to
+   the end. A gap grows as the line leaves the edge. */
 .track {
-  color: var(--md-sys-color-secondary-container);
+  --a: calc(var(--md-head) * var(--way) + min(var(--md-head) * var(--way), var(--gap)));
+  --b: var(--way);
 }
+.before, .between { --b: calc(var(--md-tail) * var(--way) - min((1 - var(--md-tail)) * var(--way), var(--gap))); }
+.before { --a: 0px; }
 
-.active,
+.second, .between { --md-head: var(--md-head-2); }
+.second, .before { --md-tail: var(--md-tail-2); }
+
 .stop {
-  color: var(--md-sys-color-primary);
+  --a: var(--way);
+  --b: var(--way);
+  stroke-width: min(4px, var(--thickness));
 }
 
-@media (prefers-reduced-motion: reduce) {
-  /* The rAF loop short-circuits when prefers-reduced-motion is on. */
+.indeterminate {
+  /* Where the line stands without motion. */
+  --md-head: 0.65;
+  --md-tail: 0.35;
+  animation: 1750ms var(--md-sys-motion-easing-emphasized-accelerate) infinite;
+  animation-name: head, tail, head-2, tail-2;
 }
-
-/* `hidden` is a global attribute, but a :host display declaration outranks the
-   UA's [hidden] rule, so it has to be restated here or hiding the element from
-   markup silently does nothing. */
-:host([hidden]) {
-  display: none !important;
-}
+@keyframes head { from { --md-head: 0; } 57.14%, to { --md-head: 1; } }
+@keyframes tail { from, 14.29% { --md-tail: 0; } 71.43%, to { --md-tail: 1; } }
+@keyframes head-2 { from, 37.14% { --md-head-2: 0; } 85.71%, to { --md-head-2: 1; } }
+@keyframes tail-2 { from, 51.43% { --md-tail-2: 0; } to { --md-tail-2: 1; } }

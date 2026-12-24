@@ -15,40 +15,54 @@
 :host {
   display: block;
   box-sizing: border-box;
+  width: 100%;
+  container-type: inline-size;
   font-family: inherit;
+  --icon-button-selected-fill: var(--md-sys-color-secondary-container);
+  --icon-button-selected-color: var(--md-sys-color-on-secondary-container);
 }
 
-:host([variant="floating"]) { display: inline-block; }
+:host([variant="floating"]) {
+  display: inline-block;
+  width: auto;
+  container-type: normal;
+}
 
+:host([color="vibrant"]) {
+  --icon-button-color: var(--md-sys-color-on-primary-container);
+  --icon-button-selected-fill: var(--md-sys-color-surface-container);
+  --icon-button-selected-color: var(--md-sys-color-on-surface);
+}
+
+/* Docked: in a compact container the items spread over the width, 4dp apart at
+   the least; from 600px on they stand in the middle, 32dp apart. */
 [part="container"] {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
+  justify-content: space-between;
+  gap: 0.25rem;
   box-sizing: border-box;
   min-height: 4rem;
+  padding-inline: 1rem;
   background: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface-variant);
 }
-
-:host([variant="docked"]) [part="container"] {
-  width: 100%;
-  padding: 0 1rem;
-  border-radius: 0;
+@container (inline-size >= 600px) {
+  :host([variant="docked"]) [part="container"] {
+    justify-content: center;
+    gap: 2rem;
+  }
 }
 
 :host([variant="floating"]) [part="container"] {
-  padding: 0.5rem 1rem;
-  border-radius: 9999px;
-  box-shadow: 0 2px 6px rgb(0 0 0 / .15);
   width: max-content;
+  padding: 0.5rem;
+  border-radius: 2rem;
+  box-shadow: var(--md-sys-elevation-3);
 }
 
 :host([variant="floating"][orientation="vertical"]) [part="container"] {
   flex-direction: column;
-  padding: 1rem 0.5rem;
-  min-height: 0;
-  width: max-content;
-  height: max-content;
 }
 
 :host([color="vibrant"]) [part="container"] {

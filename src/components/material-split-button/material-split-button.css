@@ -13,97 +13,72 @@
 /* Measurements per m3.material.io/components/split-button/specs. */
 @import "../../utils/ripple.css";
 
+/* Per size: the padding around the label, the arrow, the width it stands in and
+   how far it leans to the middle while the menu is closed, the corners between
+   the two buttons at rest and under the pointer. */
 :host {
+  --sb-height: 2.5rem;
+  --sb-pad: 1rem 0.75rem;
+  --sb-gap: 0.5rem;
+  --sb-font: 0.875rem;
+  --sb-icon: 1.25rem;
+  --sb-arrow: 1.375rem;
+  --sb-arrow-box: 3rem;
+  --sb-lean: -0.0625rem;
+  --sb-inner: 0.25rem;
+  --sb-inner-active: 0.75rem;
   display: inline-flex;
   vertical-align: middle;
-  /* Per-size geometry — overridden in size blocks below. */
-  --sb-height: 40px;
-  --sb-font-size: 14px;
-  --sb-icon: 20px;
-  --sb-leading-pad-l: 16px;
-  --sb-leading-pad-r: 12px;
-  --sb-leading-gap: 8px;
-  --sb-trailing-w: 52px;
-  --sb-trailing-icon: 24px;
-  --sb-inner: 4px;
-  --sb-inner-active: 8px;
-  --sb-outer: 9999px;
-  --sb-gap: 2px;
 }
-
 :host([size="xs"]) {
-  --sb-height: 32px;
-  --sb-font-size: 14px;
-  --sb-line-height: 20px;
-  --sb-icon: 20px;
-  --sb-leading-pad-l: 12px;
-  --sb-leading-pad-r: 10px;
-  --sb-leading-gap: 8px;
-  --sb-trailing-w: 48px;
-  --sb-trailing-icon: 22px;
-  --sb-inner: 4px;
-  --sb-inner-active: 8px;
+  --sb-height: 2rem;
+  --sb-pad: 0.75rem 0.625rem;
+  --sb-gap: 0.25rem;
+  --sb-inner-active: 0.5rem;
 }
-
-:host([size="s"]) {
-  --sb-height: 40px;
-  --sb-font-size: 14px;
-  --sb-icon: 20px;
-  --sb-leading-pad-l: 16px;
-  --sb-leading-pad-r: 12px;
-  --sb-leading-gap: 8px;
-  --sb-trailing-w: 52px;
-  --sb-trailing-icon: 24px;
-  --sb-inner: 4px;
-  --sb-inner-active: 8px;
-}
-
 :host([size="m"]) {
-  --sb-height: 56px;
-  --sb-font-size: 16px;
-  --sb-icon: 24px;
-  --sb-leading-pad-l: 24px;
-  --sb-leading-pad-r: 16px;
-  --sb-leading-gap: 8px;
-  --sb-trailing-w: 56px;
-  --sb-trailing-icon: 26px;
-  --sb-inner: 4px;
-  --sb-inner-active: 8px;
+  --sb-height: 3.5rem;
+  --sb-pad: 1.5rem;
+  --sb-font: 1rem;
+  --sb-icon: 1.5rem;
+  --sb-arrow: 1.625rem;
+  --sb-arrow-box: 3.5rem;
+  --sb-lean: -0.125rem;
 }
-
 :host([size="l"]) {
-  --sb-height: 96px;
-  --sb-font-size: 24px;
-  --sb-icon: 32px;
-  --sb-leading-pad-l: 48px;
-  --sb-leading-pad-r: 32px;
-  --sb-leading-gap: 12px;
-  --sb-trailing-w: 96px;
-  --sb-trailing-icon: 38px;
-  --sb-inner: 8px;
-  --sb-inner-active: 12px;
+  --sb-height: 6rem;
+  --sb-pad: 3rem;
+  --sb-gap: 0.75rem;
+  --sb-font: 1.5rem;
+  --sb-icon: 2rem;
+  --sb-arrow: 2.375rem;
+  --sb-arrow-box: 6rem;
+  --sb-lean: -0.1875rem;
+  --sb-inner: 0.5rem;
+  --sb-inner-active: 1.25rem;
 }
-
 :host([size="xl"]) {
-  --sb-height: 136px;
-  --sb-font-size: 28px;
-  --sb-icon: 40px;
-  --sb-leading-pad-l: 64px;
-  --sb-leading-pad-r: 48px;
-  --sb-leading-gap: 16px;
-  --sb-trailing-w: 136px;
-  --sb-trailing-icon: 50px;
-  --sb-inner: 12px;
-  --sb-inner-active: 16px;
+  --sb-height: 8.5rem;
+  --sb-pad: 4rem;
+  --sb-gap: 1rem;
+  --sb-font: 1.75rem;
+  --sb-icon: 2.5rem;
+  --sb-arrow: 3.125rem;
+  --sb-arrow-box: 8.5rem;
+  --sb-lean: -0.375rem;
+  --sb-inner: 0.75rem;
+  --sb-inner-active: 1.25rem;
 }
 
 .root {
   display: inline-flex;
-  gap: var(--sb-gap);
+  gap: 0.125rem;
 }
 
 .leading,
 .trailing {
+  --outer: calc(var(--sb-height) / 2);
+  --inner: var(--sb-inner);
   position: relative;
   /* No `overflow: hidden` here — the XS/S touch-target pseudo (below) must
      extend past the visible pill. The `.md-ripple` span clips its own wave. */
@@ -114,6 +89,10 @@
   height: var(--sb-height);
   margin: 0;
   border: 0;
+  border-start-start-radius: var(--start);
+  border-end-start-radius: var(--start);
+  border-start-end-radius: var(--end);
+  border-end-end-radius: var(--end);
   padding: 0;
   font-family: inherit;
   font-weight: 500;
@@ -122,52 +101,32 @@
   background: var(--sb-bg, transparent);
   color: var(--sb-fg, inherit);
   transition:
-    background-color 120ms linear,
-    color 120ms linear,
-    border-radius 180ms cubic-bezier(.2, 0, 0, 1),
-    box-shadow 120ms linear;
+    background-color var(--md-motion-effects),
+    color var(--md-motion-effects),
+    border-radius var(--md-motion-spatial),
+    box-shadow var(--md-motion-effects);
 }
 
 .leading {
-  padding-inline: var(--sb-leading-pad-l) var(--sb-leading-pad-r);
-  gap: var(--sb-leading-gap);
-  font-size: var(--sb-font-size);
-  line-height: var(--sb-line-height, 1.25rem);
+  --start: var(--outer);
+  --end: var(--inner);
+  gap: var(--sb-gap);
+  padding-inline: var(--sb-pad);
+  font-size: var(--sb-font);
   letter-spacing: 0.00625rem;
-  border-start-start-radius: var(--sb-outer);
-  border-end-start-radius: var(--sb-outer);
-  border-start-end-radius: var(--sb-inner);
-  border-end-end-radius: var(--sb-inner);
+  line-height: 1.25rem;
 }
 
 .trailing {
-  width: var(--sb-trailing-w);
-  border-start-end-radius: var(--sb-outer);
-  border-end-end-radius: var(--sb-outer);
-  border-start-start-radius: var(--sb-inner);
-  border-end-start-radius: var(--sb-inner);
+  --start: var(--inner);
+  --end: var(--outer);
+  width: var(--sb-arrow-box);
 }
 
-/* Inner-corner morph on hover / focus / press. */
-.leading:not(:disabled):not([aria-disabled="true"]):is(:hover, :focus-visible, :active) {
-  border-start-end-radius: var(--sb-inner-active);
-  border-end-end-radius: var(--sb-inner-active);
-}
-.trailing:not(:disabled):is(:hover, :focus-visible, :active) {
-  border-start-start-radius: var(--sb-inner-active);
-  border-end-start-radius: var(--sb-inner-active);
-}
-
-/* Selected state (menu open). The inner corners morph to the same radius the
-   press state uses — not to 9999px, which they did before: the outer corners
-   are already a full pill, so rounding the inner pair to match turned the
-   trailing segment into a circle the moment the menu opened, and it stayed
-   that way while the pointer was over the menu. The chevron flip below is what
-   carries "open"; the shape only needs to echo the press. */
-.trailing[aria-expanded="true"] {
-  border-start-start-radius: var(--sb-inner-active);
-  border-end-start-radius: var(--sb-inner-active);
-}
+/* The corners between the two open up under the pointer, and the arrow's button
+   becomes a circle while its menu is open. */
+:is(.leading, .trailing):where(:hover, :active):where(:not([aria-disabled="true"])) { --inner: var(--sb-inner-active); }
+.trailing[aria-expanded="true"] { --inner: var(--outer); }
 
 .icon {
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
@@ -184,26 +143,20 @@
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
   font-weight: normal;
   line-height: 1;
-  font-size: var(--sb-trailing-icon);
-  transition: transform 250ms cubic-bezier(.2, 0, 0, 1);
+  font-size: var(--sb-arrow);
+  transform: translateX(var(--sb-lean));
+  /* The one spring here that Google wants without a bounce. */
+  transition: transform var(--md-motion-spatial);
+  transition-timing-function: cubic-bezier(0.27, 1.06, 0.18, 1);
 }
-
-.trailing[aria-expanded="true"] .chevron {
-  transform: rotate(180deg);
-}
-
-/* Optical centering — when the menu is closed, the chevron sits slightly
-   off-center toward the inner edge per spec. */
-:host([size="xs"]) .trailing:not([aria-expanded="true"]) .chevron,
-:host([size="s"])  .trailing:not([aria-expanded="true"]) .chevron { transform: translateX(-0.0625rem); }
-:host([size="m"])  .trailing:not([aria-expanded="true"]) .chevron { transform: translateX(-0.125rem); }
-:host([size="l"])  .trailing:not([aria-expanded="true"]) .chevron { transform: translateX(-0.1875rem); }
-:host([size="xl"]) .trailing:not([aria-expanded="true"]) .chevron { transform: translateX(-0.375rem); }
+.chevron:dir(rtl) { transform: translateX(calc(-1 * var(--sb-lean))); }
+.trailing[aria-expanded="true"] .chevron { transform: rotate(180deg); }
 
 .leading:focus-visible,
 .trailing:focus-visible {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
   z-index: 1;
 }
 
@@ -278,13 +231,6 @@
 :host([variant="outlined"]) .trailing {
   border: 1px solid var(--md-sys-color-outline-variant);
 }
-
-/* The optical nudge points at the inner edge — flip it in RTL. */
-:host([size="xs"]) .trailing:not([aria-expanded="true"]) .chevron:dir(rtl),
-:host([size="s"])  .trailing:not([aria-expanded="true"]) .chevron:dir(rtl) { transform: translateX(0.0625rem); }
-:host([size="m"])  .trailing:not([aria-expanded="true"]) .chevron:dir(rtl) { transform: translateX(0.125rem); }
-:host([size="l"])  .trailing:not([aria-expanded="true"]) .chevron:dir(rtl) { transform: translateX(0.1875rem); }
-:host([size="xl"]) .trailing:not([aria-expanded="true"]) .chevron:dir(rtl) { transform: translateX(0.375rem); }
 
 /* Windows High Contrast: filled/tonal/elevated lose their fill — add a
    border to keep the shape visible (it doesn't change on disable, purely a

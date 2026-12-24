@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/material/theme.css" />
   <link rel="stylesheet" href="/static/material/material.css" />
   <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" />
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
 </head>
@@ -19,7 +19,7 @@
       <div>
         <h1 class="text-xl font-bold">material-list</h1>
         <p class="text-on-surface-variant text-sm">
-          MD3 list — 1/2/3-line items with leading/trailing slots; selection: none / single / multi.
+          MD3 list — 1/2/3-line items with leading/trailing slots, plain or segmented; selection: none / single / multi.
         </p>
       </div>
     </div>
@@ -52,28 +52,28 @@
   <main class="max-w-4xl mx-auto px-8 py-10 space-y-12">
 
     <section class="space-y-3">
-      <h2 class="text-lg font-semibold">One-line — text only (56dp)</h2>
-      <material-list class="rounded-xl border border-outline-variant overflow-hidden">
+      <h2 class="text-lg font-semibold">One line — text only</h2>
+      <material-list>
         <material-list-item label="Inbox"></material-list-item>
-        <material-list-item label="Starred" divider="top"></material-list-item>
-        <material-list-item label="Snoozed" divider="top"></material-list-item>
-        <material-list-item label="Drafts" divider="top"></material-list-item>
+        <material-list-item label="Starred"></material-list-item>
+        <material-list-item label="Snoozed"></material-list-item>
+        <material-list-item label="Drafts"></material-list-item>
       </material-list>
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-lg font-semibold">One-line — leading icon + trailing text/icon</h2>
-      <material-list class="rounded-xl border border-outline-variant overflow-hidden">
+      <h2 class="text-lg font-semibold">Segmented — leading icon + trailing text/icon</h2>
+      <material-list segmented class="rounded-3xl bg-surface-container p-2">
         <material-list-item label="Wi-Fi" leading-icon="wifi" trailing-text="Robusta-5G" trailing-icon="chevron_right"></material-list-item>
-        <material-list-item label="Bluetooth" leading-icon="bluetooth" trailing-text="On" trailing-icon="chevron_right" divider="top"></material-list-item>
-        <material-list-item label="Airplane mode" leading-icon="flight" trailing-icon="chevron_right" divider="top"></material-list-item>
-        <material-list-item label="VPN" leading-icon="vpn_lock" disabled trailing-icon="chevron_right" divider="top"></material-list-item>
+        <material-list-item label="Bluetooth" leading-icon="bluetooth" trailing-text="On" trailing-icon="chevron_right"></material-list-item>
+        <material-list-item label="Airplane mode" leading-icon="flight" trailing-icon="chevron_right"></material-list-item>
+        <material-list-item label="VPN" leading-icon="vpn_lock" disabled trailing-icon="chevron_right"></material-list-item>
       </material-list>
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-lg font-semibold">Two-line — supporting text (72dp)</h2>
-      <material-list class="rounded-xl border border-outline-variant overflow-hidden">
+      <h2 class="text-lg font-semibold">Two lines — supporting text</h2>
+      <material-list segmented class="rounded-3xl bg-surface-container p-2">
         <material-list-item
           label="Notifications"
           leading-icon="notifications"
@@ -83,19 +83,17 @@
           label="Storage"
           leading-icon="storage"
           supporting-text="42.1 GB of 64 GB used"
-          trailing-text="66%"
-          divider="top"></material-list-item>
+          trailing-text="66%"></material-list-item>
         <material-list-item
           label="Battery"
           leading-icon="battery_full"
-          supporting-text="Charging — 1h 12m to full"
-          divider="top"></material-list-item>
+          supporting-text="Charging — 1h 12m to full"></material-list-item>
       </material-list>
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-lg font-semibold">Three-line — overline + supporting text (88dp)</h2>
-      <material-list class="rounded-xl border border-outline-variant overflow-hidden">
+      <h2 class="text-lg font-semibold">Three lines — overline + supporting text</h2>
+      <material-list segmented class="rounded-3xl bg-surface-container p-2">
         <material-list-item
           overline="Alert"
           label="Server CPU above 90%"
@@ -106,23 +104,22 @@
           overline="Backup"
           label="Daily snapshot complete"
           supporting-text="3.4 GB written to s3://robusta-backups/2026-05-01/. Retention: 30 days."
-          leading-icon="cloud_done"
-          divider="top"></material-list-item>
+          leading-icon="cloud_done"></material-list-item>
       </material-list>
     </section>
 
     <section class="space-y-3">
       <h2 class="text-lg font-semibold">Leading avatars</h2>
-      <material-list class="rounded-xl border border-outline-variant overflow-hidden">
+      <material-list segmented class="rounded-3xl bg-surface-container p-2">
         <material-list-item label="Alex Chen" supporting-text="alex@example.com">
           <span slot="leading" class="w-10 h-10 rounded-full bg-primary text-on-primary inline-flex items-center justify-center text-sm font-medium">AC</span>
           <material-icon-button slot="trailing" icon="more_vert" variant="standard" aria-label="More"></material-icon-button>
         </material-list-item>
-        <material-list-item label="Brianna Olsen" supporting-text="brianna@example.com" divider="top">
+        <material-list-item label="Brianna Olsen" supporting-text="brianna@example.com">
           <span slot="leading" class="w-10 h-10 rounded-full bg-tertiary text-on-tertiary inline-flex items-center justify-center text-sm font-medium">BO</span>
           <material-icon-button slot="trailing" icon="more_vert" variant="standard" aria-label="More"></material-icon-button>
         </material-list-item>
-        <material-list-item label="Cameron Singh" supporting-text="cameron@example.com" divider="top">
+        <material-list-item label="Cameron Singh" supporting-text="cameron@example.com">
           <span slot="leading" class="w-10 h-10 rounded-full bg-secondary text-on-secondary inline-flex items-center justify-center text-sm font-medium">CS</span>
           <material-icon-button slot="trailing" icon="more_vert" variant="standard" aria-label="More"></material-icon-button>
         </material-list-item>
@@ -131,25 +128,25 @@
 
     <section class="space-y-3">
       <h2 class="text-lg font-semibold">Multi-select — leading checkboxes</h2>
-      <material-list id="filters" aria-label="Filters" selection="multi" class="rounded-xl border border-outline-variant overflow-hidden">
+      <material-list id="filters" aria-label="Filters" selection="multi" segmented class="rounded-3xl bg-surface-container p-2">
         <material-list-item value="unread" label="Unread">
           <material-checkbox slot="leading"></material-checkbox>
         </material-list-item>
-        <material-list-item value="starred" label="Starred" selected divider="top">
+        <material-list-item value="starred" label="Starred" selected>
           <material-checkbox slot="leading" checked></material-checkbox>
         </material-list-item>
-        <material-list-item value="muted" label="Muted" divider="top">
+        <material-list-item value="muted" label="Muted">
           <material-checkbox slot="leading"></material-checkbox>
         </material-list-item>
-        <material-list-item value="archived" label="Archived" divider="top">
+        <material-list-item value="archived" label="Archived">
           <material-checkbox slot="leading"></material-checkbox>
         </material-list-item>
       </material-list>
     </section>
 
     <section class="space-y-3">
-      <h2 class="text-lg font-semibold">Single-select — expressive variant</h2>
-      <material-list id="theme-list" aria-label="Theme" selection="single" variant="expressive" class="rounded-xl bg-surface-container-low p-2">
+      <h2 class="text-lg font-semibold">Single-select</h2>
+      <material-list id="theme-list" aria-label="Theme" selection="single" segmented class="rounded-3xl bg-surface-container p-2">
         <material-list-item value="system" label="System default" leading-icon="settings_suggest"></material-list-item>
         <material-list-item value="light" label="Light" leading-icon="light_mode" selected></material-list-item>
         <material-list-item value="dark" label="Dark" leading-icon="dark_mode"></material-list-item>
@@ -160,9 +157,10 @@
     <section class="space-y-3">
       <h2 class="text-lg font-semibold">Section grouping — full-width &amp; inset dividers</h2>
       <p class="text-on-surface-variant text-sm">
-        Full-width dividers separate unrelated sections; inset dividers (anchored to the leading icon at 16dp) group related items.
+        For a list without a container. Full-width dividers separate unrelated sections; inset dividers group related items.
+        <code>divider="top"</code> on an item draws an inset one above it.
       </p>
-      <material-list class="rounded-xl border border-outline-variant overflow-hidden">
+      <material-list>
         <material-list-item label="Account" leading-icon="person" trailing-icon="chevron_right"></material-list-item>
         <material-list-item label="Sync" leading-icon="sync" trailing-icon="chevron_right"></material-list-item>
         <material-divider inset="inset"></material-divider>
@@ -176,26 +174,26 @@
 
     <section class="space-y-3">
       <h2 class="text-lg font-semibold">Trailing badges — unread / count indicators</h2>
-      <material-list class="rounded-xl border border-outline-variant overflow-hidden">
+      <material-list segmented class="rounded-3xl bg-surface-container p-2">
         <material-list-item label="All inboxes" leading-icon="inbox" aria-label="All inboxes, 24 unread">
           <material-badge slot="trailing" value="24"></material-badge>
         </material-list-item>
-        <material-list-item label="Personal" leading-icon="person" divider="top" aria-label="Personal, new">
+        <material-list-item label="Personal" leading-icon="person" aria-label="Personal, new">
           <material-badge slot="trailing"></material-badge>
         </material-list-item>
-        <material-list-item label="Promotions" leading-icon="local_offer" divider="top" aria-label="Promotions, 999+ unread">
+        <material-list-item label="Promotions" leading-icon="local_offer" aria-label="Promotions, 999+ unread">
           <material-badge slot="trailing" value="999+"></material-badge>
         </material-list-item>
-        <material-list-item label="Updates" leading-icon="campaign" divider="top"></material-list-item>
+        <material-list-item label="Updates" leading-icon="campaign"></material-list-item>
       </material-list>
     </section>
 
     <section class="space-y-3">
       <h2 class="text-lg font-semibold">Navigation — href + trailing chevron</h2>
-      <material-list class="rounded-xl border border-outline-variant overflow-hidden">
+      <material-list segmented class="rounded-3xl bg-surface-container p-2">
         <material-list-item href="#account" label="Account" leading-icon="person" trailing-icon="chevron_right"></material-list-item>
-        <material-list-item href="#privacy" label="Privacy & security" leading-icon="lock" trailing-icon="chevron_right" divider="top"></material-list-item>
-        <material-list-item href="#about"   label="About"               leading-icon="info" trailing-icon="chevron_right" divider="top"></material-list-item>
+        <material-list-item href="#privacy" label="Privacy & security" leading-icon="lock" trailing-icon="chevron_right"></material-list-item>
+        <material-list-item href="#about"   label="About"               leading-icon="info" trailing-icon="chevron_right"></material-list-item>
       </material-list>
     </section>
 
@@ -209,7 +207,7 @@
 <pre class="px-4 pb-4 text-sm overflow-x-auto"><code>&lt;!-- Plain list --&gt;
 &lt;material-list&gt;
   &lt;material-list-item label="Inbox" leading-icon="inbox"&gt;&lt;/material-list-item&gt;
-  &lt;material-list-item label="Starred" leading-icon="star" divider="top"&gt;&lt;/material-list-item&gt;
+  &lt;material-list-item label="Starred" leading-icon="star"&gt;&lt;/material-list-item&gt;
 &lt;/material-list&gt;
 
 &lt;!-- Two-line + trailing action --&gt;
@@ -229,8 +227,8 @@
   &lt;/material-list-item&gt;
 &lt;/material-list&gt;
 
-&lt;!-- Single-select, expressive variant (rounded selection highlight) --&gt;
-&lt;material-list selection="single" variant="expressive"&gt;
+&lt;!-- Segmented: a container per item, on a surface-container background --&gt;
+&lt;material-list selection="single" segmented&gt;
   &lt;material-list-item value="light" label="Light" leading-icon="light_mode" selected&gt;&lt;/material-list-item&gt;
   &lt;material-list-item value="dark"  label="Dark"  leading-icon="dark_mode"&gt;&lt;/material-list-item&gt;
 &lt;/material-list&gt;

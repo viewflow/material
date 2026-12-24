@@ -27,7 +27,6 @@
 | `trailingIcon` | `trailing-icon` |             | `string \| undefined`    | `undefined`  |
 | `value`        | `value`         |             | `string`                 | `''`         |
 | `variant`      | `variant`       |             | `"filled" \| "outlined"` | `'outlined'` |
-| `wideTrailing` | `wide-trailing` |             | `boolean`                | `false`      |
 
 
 ## Events

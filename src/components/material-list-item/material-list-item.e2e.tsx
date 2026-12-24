@@ -74,7 +74,7 @@ describe('material-list-item', () => {
         <material-list-item ${text} disabled selected></material-list-item>
         <material-list-item ${text} disabled active></material-list-item>
       </material-list>
-      <material-list variant="expressive"><material-list-item ${text} disabled selected></material-list-item></material-list>
+      <material-list segmented><material-list-item ${text} disabled selected></material-list-item></material-list>
       <material-list>
         <material-list-item id="slots" label="L" disabled>
           <img slot="leading" alt=""><material-checkbox slot="trailing" disabled></material-checkbox>
@@ -85,7 +85,7 @@ describe('material-list-item', () => {
     const rows = await page.evaluate(() =>
       Array.from(document.querySelectorAll('material-list-item:not(#slots)')).map((el) => {
         const row = el.shadowRoot!.querySelector('.row')!;
-        const parts = ['.leading .icon', '.overline', '.label', '.supporting-text', '.trailing-text', '.trailing-icon'];
+        const parts = ['[name="leading"] .icon', '.overline', '.label', '.supporting-text', '.trailing-text', '[name="trailing"] .icon'];
         // What the eye gets: the part's color through every opacity up to the row.
         const seen = parts.map((selector) => {
           let node: Element | null = row.querySelector(selector);
@@ -100,7 +100,7 @@ describe('material-list-item', () => {
     const content = ['rgb(0, 0, 0) @ 0.38'];
     const container = 'color(srgb 0 0 0 / 0.1)';
     expect(rows).toEqual([
-      { seen: content, container: 'rgba(0, 0, 0, 0)' },
+      { seen: content, container: 'color(srgb 0 0 0 / 0)' },
       { seen: content, container },
       { seen: content, container },
       { seen: content, container },

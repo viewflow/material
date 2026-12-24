@@ -101,6 +101,25 @@ describe('material-side-sheet', () => {
     expect(await el.getProperty('open')).toBe(false);
   });
 
+  it('still opens and closes after it has been moved in the document', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<material-side-sheet></material-side-sheet><main></main>`);
+    await page.evaluate(() =>
+      document.querySelector('main')!.append(document.querySelector('material-side-sheet')!));
+    const el = await page.find('material-side-sheet');
+    const closeSpy = await page.spyOnEvent('materialSheetClose');
+
+    await el.callMethod('show');
+    await page.waitForChanges();
+    const dialog = await page.find('material-side-sheet >>> dialog');
+    expect(dialog.getAttribute('open')).not.toBeNull();
+
+    await page.keyboard.press('Escape');
+    await page.waitForChanges();
+    expect(closeSpy).toHaveReceivedEventTimes(1);
+    expect(await el.getProperty('open')).toBe(false);
+  });
+
   it('dismissible=false blocks both Escape and scrim-click dismissal', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-side-sheet dismissible="false"></material-side-sheet>`);

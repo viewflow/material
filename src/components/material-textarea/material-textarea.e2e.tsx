@@ -204,38 +204,4 @@ describe('material-textarea', () => {
     await page.waitForChanges();
     expect(await el.callMethod('checkValidity')).toBe(true);
   });
-
-  // Expected values are Google's md.comp.{outlined,filled}-text-field.disabled.* tokens.
-  it('disabled: label, input and supporting text are on-surface at 38%', async () => {
-    const page = await newE2EPage();
-    const attrs = 'label="L" value="V" help-text="H" disabled';
-    await page.setContent(`
-      <style>:root { --md-sys-color-on-surface: rgb(0, 0, 0); }</style>
-      <material-textarea ${attrs}></material-textarea>
-      <material-textarea ${attrs} variant="filled"></material-textarea>
-    `);
-
-    const painted = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('material-textarea')).map((el) => {
-        const style = (selector: string) => getComputedStyle(el.shadowRoot!.querySelector(selector)!);
-        return Array.from(new Set(['.label', '.input', '#description'].map((selector) => style(selector).color)));
-      }),
-    );
-    expect(painted).toEqual([['color(srgb 0 0 0 / 0.38)'], ['color(srgb 0 0 0 / 0.38)']]);
-  });
-
-  it('disabled filled: the translucent container is painted once', async () => {
-    const page = await newE2EPage();
-    await page.setContent(`
-      <style>:root { --md-sys-color-on-surface: rgb(0, 0, 0); }</style>
-      <material-textarea label="L" value="v" variant="filled" disabled></material-textarea>
-    `);
-    await page.waitForChanges();
-    const painted = await page.evaluate(() =>
-      Array.from(document.querySelector('material-textarea')!.shadowRoot!.querySelectorAll('.wrapper *'))
-        .filter((el) => getComputedStyle(el).backgroundColor !== 'rgba(0, 0, 0, 0)')
-        .map((el) => el.className),
-    );
-    expect(painted).toEqual(['shell is-filled filled disabled', 'indicator disabled']);
-  });
 });

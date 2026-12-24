@@ -21,18 +21,18 @@ describe('material-list', () => {
     });
     expect(page.root!.getAttribute('role')).toBe('list');
     expect(page.root!.getAttribute('selection')).toBe('none');
-    expect(page.root!.getAttribute('variant')).toBe('baseline');
+    expect(page.root!.hasAttribute('segmented')).toBe(false);
   });
 
   it('selection="multi" renders listbox semantics with aria-multiselectable', async () => {
     const page = await newSpecPage({
       components: [MaterialList],
-      html: `<material-list selection="multi" dense variant="expressive"></material-list>`,
+      html: `<material-list selection="multi" dense segmented></material-list>`,
     });
     expect(page.root!.getAttribute('role')).toBe('listbox');
     expect(page.root!.getAttribute('aria-multiselectable')).toBe('true');
     expect(page.root!.getAttribute('dense')).toBe('');
-    expect(page.root!.getAttribute('variant')).toBe('expressive');
+    expect(page.root!.getAttribute('segmented')).toBe('');
   });
 
   it('roving tabindex prefers the selected enabled item', async () => {

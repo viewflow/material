@@ -21,8 +21,10 @@
   display: block;
   background: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
+
+/* The divider. Not on the host, where a page's reset would remove it. */
+.tablist { border-bottom: 1px solid var(--md-sys-color-outline-variant); }
 
 .inner {
   position: relative;
@@ -59,18 +61,17 @@
   background: var(--md-sys-color-primary);
   opacity: 0;
   transform: translateX(0);
-  transform-origin: left center;
-  will-change: transform, width;
-  transition:
-    transform var(--md-sys-motion-duration-medium2, 300ms)
-      var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1)),
-    width var(--md-sys-motion-duration-medium2, 300ms)
-      var(--md-sys-motion-easing-emphasized, cubic-bezier(0.2, 0, 0, 1));
+  transition: 250ms var(--md-sys-motion-easing-emphasized);
+  transition-property: transform, width;
 }
 
 :host([variant="secondary"]) .tab-indicator {
   height: 2px;
   border-radius: 0;
+}
+
+@media (forced-colors: active) {
+  .tab-indicator { background: CanvasText; }
 }
 
 @media (prefers-reduced-motion: reduce) {

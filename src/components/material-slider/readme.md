@@ -53,7 +53,6 @@
 | `"seg-active"`      |             |
 | `"seg-leading"`     |             |
 | `"seg-trailing"`    |             |
-| `"stop"`            |             |
 | `"tick-label"`      |             |
 | `"track"`           |             |
 | `"value-indicator"` |             |

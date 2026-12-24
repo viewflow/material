@@ -94,10 +94,9 @@ material-data-table th[data-sort] button:hover {
 
 material-data-table th a:focus-visible,
 material-data-table th[data-sort] button:focus-visible {
-  /* 2px width predates the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
   border-radius: 0.25rem;
 }
 
@@ -112,7 +111,7 @@ material-data-table th[data-sort] button::after {
   line-height: 1;
   direction: ltr;
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--md-motion-effects);
 }
 
 material-data-table th:not([aria-sort]) a:hover::after,
@@ -222,7 +221,7 @@ material-data-table td.empty {
 /* --- states / addons ------------------------------------------------------ */
 
 material-data-table tbody {
-  transition: opacity 0.15s;
+  transition: opacity var(--md-motion-effects);
 }
 
 material-data-table[loading] tbody {
@@ -275,7 +274,7 @@ material-data-table .col-resize::before {
   border-radius: 1px;
   background: var(--md-sys-color-primary);
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--md-motion-effects);
 }
 
 material-data-table .col-resize:hover::before,
@@ -348,7 +347,7 @@ material-data-table .pinned-last::after {
   background: linear-gradient(to var(--_pin-shadow-dir, right),
     color-mix(in srgb, var(--md-sys-color-shadow) 12%, transparent), transparent);
   opacity: 0;
-  transition: opacity 0.15s;
+  transition: opacity var(--md-motion-effects);
 }
 
 material-data-table:dir(rtl) .pinned-last::after {
@@ -388,7 +387,7 @@ material-data-table .group-toggle {
   font-size: 1.25rem;
   line-height: 1;
   color: inherit;
-  transition: transform 0.15s;
+  transition: transform var(--md-motion-spatial);
 }
 
 material-data-table tr.row-group.collapsed .group-toggle {
@@ -400,10 +399,9 @@ material-data-table:dir(rtl) tr.row-group.collapsed .group-toggle {
 }
 
 material-data-table .group-toggle:focus-visible {
-  /* 2px width predates the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 /* --- inline cell editing (v2) ----------------------------------------------- */
@@ -470,10 +468,9 @@ material-data-table .row-more:hover {
 }
 
 material-data-table .row-more:focus-visible {
-  /* 2px width predates the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 material-data-table .row-more[aria-expanded='true'] {

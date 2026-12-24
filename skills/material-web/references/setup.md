@@ -19,7 +19,7 @@ One self-contained ESM file; every `<material-*>` registers on load:
 <head>
   <link rel="stylesheet" href="https://unpkg.com/advanced-material-web/css/theme.css">
   <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0">
   <script type="module" src="https://unpkg.com/advanced-material-web"></script>
 </head>
 <body>
@@ -28,7 +28,7 @@ One self-contained ESM file; every `<material-*>` registers on load:
 </html>
 ```
 
-`https://unpkg.com/advanced-material-web` resolves to the single eager bundle (`cdn/material.min.js`, ~590 KB, all 72 components). For pages using a handful of components, prefer the lazy loader — small entry, chunks on demand: `https://unpkg.com/advanced-material-web/dist/material/material.esm.js`.
+`https://unpkg.com/advanced-material-web` resolves to the single eager bundle (`cdn/material.min.js`, ~580 KB, all 72 components). For pages using a handful of components, prefer the lazy loader — small entry, chunks on demand: `https://unpkg.com/advanced-material-web/dist/material/material.esm.js`.
 
 ## Page wiring (self-hosted, no build step)
 
@@ -37,7 +37,7 @@ One self-contained ESM file; every `<material-*>` registers on load:
 <head>
   <link rel="stylesheet" href="/static/material/theme.css">
   <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0">
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0">
   <!-- one eager bundle … -->
   <script type="module" src="/static/material/material.min.js"></script>
   <!-- … or the lazy loader (chunks fetched on demand) -->

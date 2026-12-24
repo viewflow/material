@@ -10,14 +10,11 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/popup.css";
+
 /* MD3 Vertical menu — surface-container-low container, 16dp radius, elevation 2.
    The host is a popover; once opened it lives in the top layer. We override
    the UA `inset` so anchor-position.ts can drive top/left directly. */
-
-/* MD3 menu motion: enter ~150ms emphasized-decelerate, exit ~100ms standard.
-   Origin tied to anchor corner so the menu visually "grows" from the trigger.
-   `transition-behavior: allow-discrete` + `@starting-style` lets us animate
-   in/out across the popover open/closed `display` swap. */
 
 /* Preflight normally provides this; restore it now that the component no
    longer adopts the shared Tailwind stylesheet — min/max-width below combine
@@ -33,69 +30,22 @@
      can't apply yet, so the menu would render visible at static
      position for one frame on page load). */
   display: none;
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  padding: 0.125rem 0;
-  border: none;
+  padding: 0.125rem 0 !important; /* or a page's reset would remove it */
   border-radius: 1rem;
   background: var(--md-sys-color-surface-container-low);
   color: var(--md-sys-color-on-surface-variant);
   min-width: 7rem;
   max-width: 17.5rem;
-  box-shadow:
-    0 1px 2px 0 rgb(0 0 0 / 0.30),
-    0 2px 6px 2px rgb(0 0 0 / 0.15);
+  box-shadow: var(--md-sys-elevation-2);
   overflow-y: auto;
   overflow-x: hidden;
   overscroll-behavior: contain;
-
-  opacity: 0;
-  transform: scale(0.85);
-  transform-origin: top left;
-  transition:
-    opacity 100ms var(--md-sys-motion-easing-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)),
-    transform 100ms var(--md-sys-motion-easing-standard-accelerate, cubic-bezier(0.3, 0, 1, 1)),
-    overlay 100ms allow-discrete,
-    display 100ms allow-discrete;
 }
 
-:host([data-placed-side="bottom"][data-placed-align="end"])   { transform-origin: top right; }
-:host([data-placed-side="top"][data-placed-align="start"])    { transform-origin: bottom left; }
-:host([data-placed-side="top"][data-placed-align="end"])      { transform-origin: bottom right; }
-
-:host(:popover-open) {
-  display: block;
-  opacity: 1;
-  transform: scale(1);
-  transition:
-    opacity 150ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
-    transform 150ms var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1)),
-    overlay 150ms allow-discrete,
-    display 150ms allow-discrete;
-}
-
-@starting-style {
-  :host(:popover-open) {
-    opacity: 0;
-    transform: scale(0.85);
-  }
-}
-
-:host(:not(:popover-open)) {
-  display: none;
-}
+:host(:popover-open) { display: block; }
 
 :host::backdrop {
   background: transparent;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  :host,
-  :host(:popover-open) {
-    transition: none;
-    transform: none;
-  }
 }
 
 /* Windows High Contrast: the popover has no border and its elevation shadow
@@ -104,6 +54,6 @@
    it a CanvasText edge so it separates from whatever is behind it. */
 @media (forced-colors: active) {
   :host {
-    border: 1px solid CanvasText;
+    border: 1px solid CanvasText !important;
   }
 }

@@ -10,200 +10,33 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-@import "../../utils/ripple.css";
-
-/* Preflight normally provides this; restore it now that the component no
-   longer adopts the shared Tailwind stylesheet — several rules below combine
-   width/padding on the same box and need border-box to size correctly. */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-:host,
-:host(:focus),
-:host(:focus-visible) {
-  outline: none;
-}
+@import "../../utils/menu-item.css";
 
 :host {
   display: block;
-  /* MD3 expressive vertical menu: 2dp gap between items. */
-  margin-top: 2px;
+  outline: 0;
 }
 
-:host(:first-child) {
-  margin-top: 0;
-}
+:host(:first-child) { --row-top: 0.75rem; }
+:host(:last-child) { --row-bottom: 0.75rem; }
 
-/* Each item is its own rounded segment. We round both the row AND the
-   absolutely-positioned state-layer span (the row's first child) so we can
-   skip overflow:hidden — that would clip the focus outline in Firefox/Safari. */
-:host > div {
-  border-radius: 0.75rem;
-}
-:host > div > span:first-child {
-  border-radius: inherit;
-}
-
-/* Top/bottom items hug the container's 16dp outer radius (minus 2dp padding). */
-:host(:first-child) > div {
-  border-top-left-radius: 0.875rem;
-  border-top-right-radius: 0.875rem;
-}
-:host(:last-child) > div {
-  border-bottom-left-radius: 0.875rem;
-  border-bottom-right-radius: 0.875rem;
-}
-
-:host(:focus-visible) > div {
-  /* Inset ring (row has no room for an outward offset); 2px width predates
-     the 3px MD3 default — kept for visual continuity with the row's density. */
-  --md-focus-ring-width: 2px;
-  --md-focus-ring-offset: -0.125rem;
+:host(:focus-visible) .row { --layer: 10%; }
+:host(:focus-visible) .row::before {
+  --md-focus-ring-offset: -3px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
-/* Divider variants — set divider="top" or divider="bottom" on the host.
-   Spec calls for 8dp vertical margin around the divider. */
-:host([divider="top"]) {
+/* A control shows no larger than an icon does; the row is the target. */
+::slotted(:is(material-checkbox, material-radio)) { margin: -0.875rem !important; }
+
+:host([divider="top"])::before,
+:host([divider="bottom"])::after {
+  content: "";
+  display: block;
+  margin: 0.5rem 1rem;
   border-top: 1px solid var(--md-sys-color-outline-variant);
-  margin-top: 0.5rem;
-  padding-top: 0.5rem;
-}
-
-:host([divider="bottom"]) {
-  border-bottom: 1px solid var(--md-sys-color-outline-variant);
-  margin-bottom: 0.5rem;
-  padding-bottom: 0.5rem;
-}
-
-.row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 3rem;
-  padding-inline-start: 0.25rem;
-  padding-inline-end: 0.75rem;
-  cursor: pointer;
-  user-select: none;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.row.two-line {
-  height: auto;
-  min-height: 4rem;
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-}
-
-.row.selected {
-  background: var(--md-sys-color-tertiary-container);
-  color: var(--md-sys-color-on-tertiary-container);
-}
-
-/* MD3 disabled, per Google's menu tokens: content at on-surface 38%; a
-   selected item keeps its tertiary pair, also at 38%. */
-.row.disabled {
-  opacity: .38;
-  pointer-events: none;
-}
-.row.disabled:not(.selected) { color: var(--md-sys-color-on-surface); }
-.row.disabled :is(.supporting-text, .trailing-text) { color: inherit; }
-
-.state-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: var(--md-sys-color-on-surface);
-  opacity: 0;
-  transition: opacity 15ms linear;
-}
-
-/* Press feedback comes from the shared ripple (held 12% layer); hover-only
-   state layer here. */
-.row:hover .state-layer { opacity: .08; }
-
-.leading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 2.25rem;
-  flex-shrink: 0;
-}
-
-.icon {
-  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
-  font-weight: normal;
-  line-height: 1;
-  font-size: 24px;
-}
-
-.text {
-  display: flex;
-  flex-direction: column;
-  flex: 1 1 0%;
-  min-width: 0;
-  gap: 0.125rem;
-  padding: 0 0.5rem;
-}
-
-.label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-}
-
-.supporting-text {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 0.75rem;
-  line-height: 1rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.trailing {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 0.5rem;
-  flex-shrink: 0;
-  padding-inline-start: 0.5rem;
-}
-
-.trailing-text {
-  font-size: 0.75rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-/* Windows High Contrast: `.row.selected`'s tint is color-only (the tertiary
-   container/state-layer backgrounds both collapse to Canvas under forced
-   colors) — add a CanvasText double-border affordance so a selected row
-   still reads as selected. Hover/focus get an explicit Highlight ring too,
-   since the browser would otherwise force the row's default outline to the
-   same CanvasText as any idle border, erasing the distinction. */
-@media (forced-colors: active) {
-  .row.selected::after {
-    content: "";
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
-    pointer-events: none;
-    border: 3px double CanvasText;
-  }
-
-  .row:hover {
-    outline: 1px solid Highlight;
-    outline-offset: -1px;
-  }
-
-  :host(:focus-visible) > div {
-    outline-color: Highlight;
-  }
 }
 
 /* `hidden` is a global attribute, but a :host display declaration outranks the

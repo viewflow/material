@@ -42,7 +42,6 @@ import {
 // the consumer and only emits, "auto" restores the list writing it.
 
 export type ListSelection = 'none' | 'single' | 'multi';
-export type ListVariant = 'baseline' | 'expressive';
 export type ListSelectionTrigger = 'row' | 'control';
 export type ListActivation = 'manual' | 'auto';
 
@@ -55,7 +54,10 @@ export class MaterialList {
   @Element() el!: HTMLElement;
 
   @Prop({ reflect: true }) selection: ListSelection = 'none';
-  @Prop({ reflect: true }) variant: ListVariant = 'baseline';
+  /** Gives every item a container of its own, on `surface`, with a gap between
+   *  them. For a list on another background, such as `surface-container`. */
+  @Prop({ reflect: true }) segmented = false;
+  /** Lower items. Google's list has none of these. */
   @Prop({ reflect: true }) dense = false;
   @Prop({ reflect: true, attribute: 'selection-trigger' }) selectionTrigger: ListSelectionTrigger = 'row';
   /**

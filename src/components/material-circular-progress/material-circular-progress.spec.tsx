@@ -24,8 +24,6 @@ describe('material-circular-progress', () => {
     expect(page.root!.getAttribute('aria-valuemin')).toBeNull();
     expect(page.root!.getAttribute('aria-valuemax')).toBeNull();
     expect(page.root!.getAttribute('aria-valuenow')).toBeNull();
-
-    page.rootInstance.disconnectedCallback();
   });
 
   it('exposes aria-valuemin/max/now once a determinate value is set', async () => {
@@ -36,8 +34,6 @@ describe('material-circular-progress', () => {
     expect(page.root!.getAttribute('aria-valuemin')).toBe('0');
     expect(page.root!.getAttribute('aria-valuemax')).toBe('100');
     expect(page.root!.getAttribute('aria-valuenow')).toBe('50');
-
-    page.rootInstance.disconnectedCallback();
   });
 
   it('clamps out-of-range values to 0..100 for aria-valuenow', async () => {
@@ -46,14 +42,12 @@ describe('material-circular-progress', () => {
       html: `<material-circular-progress value="150"></material-circular-progress>`,
     });
     expect(over.root!.getAttribute('aria-valuenow')).toBe('100');
-    over.rootInstance.disconnectedCallback();
 
     const under = await newSpecPage({
       components: [MaterialCircularProgress],
       html: `<material-circular-progress value="-20"></material-circular-progress>`,
     });
     expect(under.root!.getAttribute('aria-valuenow')).toBe('0');
-    under.rootInstance.disconnectedCallback();
   });
 
   it('uses the label prop for aria-label instead of the default', async () => {
@@ -62,8 +56,6 @@ describe('material-circular-progress', () => {
       html: `<material-circular-progress label="Loading results"></material-circular-progress>`,
     });
     expect(page.root!.getAttribute('aria-label')).toBe('Loading results');
-
-    page.rootInstance.disconnectedCallback();
   });
 
   it('paused reflects as a host attribute', async () => {
@@ -72,8 +64,6 @@ describe('material-circular-progress', () => {
       html: `<material-circular-progress paused></material-circular-progress>`,
     });
     expect(page.root!.getAttribute('paused')).toBe('');
-
-    page.rootInstance.disconnectedCallback();
   });
 
   it('wavy reflects as a host attribute', async () => {
@@ -82,8 +72,6 @@ describe('material-circular-progress', () => {
       html: `<material-circular-progress wavy></material-circular-progress>`,
     });
     expect(page.root!.getAttribute('wavy')).toBe('');
-
-    page.rootInstance.disconnectedCallback();
   });
 
   it('defaults to a 40dp box when flat and unsized', async () => {
@@ -95,9 +83,7 @@ describe('material-circular-progress', () => {
     expect(host.style.width).toBe('40px');
     expect(host.style.height).toBe('40px');
     const svg = page.root!.shadowRoot!.querySelector('svg')!;
-    expect(svg.getAttribute('viewBox')).toBe('0 0 40 40');
-
-    page.rootInstance.disconnectedCallback();
+    expect(svg.getAttribute('viewBox')).toBe('-20 -20 40 40');
   });
 
   it('defaults to a 48dp box when wavy and unsized', async () => {
@@ -108,8 +94,19 @@ describe('material-circular-progress', () => {
     const host = page.root as HTMLElement;
     expect(host.style.width).toBe('48px');
     expect(host.style.height).toBe('48px');
+  });
 
-    page.rootInstance.disconnectedCallback();
+  it('a thicker line makes the unsized box larger', async () => {
+    const page = await newSpecPage({
+      components: [MaterialCircularProgress],
+      html: `<material-circular-progress thickness="8"></material-circular-progress>`,
+    });
+    const host = page.root as HTMLElement;
+    expect(host.style.width).toBe('44px');
+
+    (host as any).wavy = true;
+    await page.waitForChanges();
+    expect(host.style.width).toBe('52px');
   });
 
   it('an explicit size prop overrides the flat/wavy default box', async () => {
@@ -121,9 +118,7 @@ describe('material-circular-progress', () => {
     expect(host.style.width).toBe('96px');
     expect(host.style.height).toBe('96px');
     const svg = page.root!.shadowRoot!.querySelector('svg')!;
-    expect(svg.getAttribute('viewBox')).toBe('0 0 96 96');
-
-    page.rootInstance.disconnectedCallback();
+    expect(svg.getAttribute('viewBox')).toBe('-48 -48 96 96');
   });
 
   it('draws a determinate active arc with the given stroke thickness', async () => {
@@ -132,11 +127,9 @@ describe('material-circular-progress', () => {
       html: `<material-circular-progress value="50" thickness="8"></material-circular-progress>`,
     });
     const active = page.root!.shadowRoot!.querySelector('path.active')!;
-    expect(active.getAttribute('stroke-width')).toBe('8');
+    expect((page.root as HTMLElement).style.getPropertyValue('--thickness')).toBe('8px');
     expect(active.getAttribute('d')!.startsWith('M')).toBe(true);
     expect(page.root!.shadowRoot!.querySelector('path.track')).not.toBeNull();
-
-    page.rootInstance.disconnectedCallback();
   });
 
   it('draws an indeterminate active arc without aria-value*', async () => {
@@ -147,7 +140,5 @@ describe('material-circular-progress', () => {
     const active = page.root!.shadowRoot!.querySelector('path.active')!;
     expect(active.getAttribute('d')).toBeTruthy();
     expect(active.getAttribute('d')!.startsWith('M')).toBe(true);
-
-    page.rootInstance.disconnectedCallback();
   });
 });

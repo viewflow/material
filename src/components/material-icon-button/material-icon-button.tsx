@@ -20,7 +20,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { installRipple, RippleHandle } from '../../utils/ripple';
+import { Ripple } from '../../utils/ripple';
 import { dispatchNativeEvents } from '../../utils/form-events';
 import { handleFormSubmitterClick, resolveSubmitterForm } from '../../utils/form-submitter';
 
@@ -107,17 +107,6 @@ export class MaterialIconButton {
     this.selected = state === this.value;
   }
 
-  private ripple?: RippleHandle;
-
-  componentDidLoad() {
-    this.ripple = installRipple(this.el.shadowRoot!);
-  }
-
-  disconnectedCallback() {
-    this.ripple?.destroy();
-    this.ripple = undefined;
-  }
-
   private handleClick = (e: MouseEvent) => {
     if (this.softDisabled) {
       // Native <button disabled> never fires click; a soft-disabled button
@@ -188,9 +177,9 @@ export class MaterialIconButton {
     const icon = on && this.selectedIcon ? this.selectedIcon : this.icon;
 
     const inner = (
-      <span part="visual">
+      <span part="visual" class="shape">
         <span part="state-layer" aria-hidden="true"></span>
-        <span class="md-ripple" aria-hidden="true"></span>
+        <Ripple />
         <span class="icon-wrap">
           <span class="icon" aria-hidden="true">{icon}</span>
           <span class="badge"><slot name="badge" /></span>

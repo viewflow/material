@@ -36,7 +36,7 @@ describe('material-navigation-group', () => {
     expect(button.getAttribute('aria-label')).toBe('Section nav');
   });
 
-  it('open reflects as an attribute and flips aria-expanded / the items grid-template-rows', async () => {
+  it('open reflects as an attribute, flips aria-expanded and lets the focus into the items', async () => {
     const page = await newSpecPage({
       components: [MaterialNavigationGroup],
       html: `<material-navigation-group label="Section" open></material-navigation-group>`,
@@ -45,8 +45,14 @@ describe('material-navigation-group', () => {
     const button = page.root!.shadowRoot!.querySelector('button')!;
     expect(button.getAttribute('aria-expanded')).toBe('true');
     const items = page.root!.shadowRoot!.querySelector('#group-items') as HTMLElement;
-    expect(items.style.gridTemplateRows).toBe('1fr');
+    expect(items.hasAttribute('inert')).toBe(false);
     expect(items.hasAttribute('aria-hidden')).toBe(false);
+
+    page.rootInstance.open = false;
+    await page.waitForChanges();
+    expect(button.getAttribute('aria-expanded')).toBe('false');
+    expect(items.hasAttribute('inert')).toBe(true);
+    expect(items.getAttribute('aria-hidden')).toBe('true');
   });
 
   it('clicking the header toggles open and emits materialGroupToggle with the new state', async () => {
@@ -71,12 +77,12 @@ describe('material-navigation-group', () => {
     expect(toggleSpy.mock.calls[1][0].detail).toEqual({ open: false });
   });
 
-  it('variant="rail-collapsed" renders the collapsed anatomy without a chevron, aria-expanded stays false', async () => {
+  it('variant="rail-collapsed" puts the label under the mark, without a chevron; aria-expanded stays false', async () => {
     const page = await newSpecPage({
       components: [MaterialNavigationGroup],
       html: `<material-navigation-group label="Section" variant="rail-collapsed"></material-navigation-group>`,
     });
-    expect(page.root!.shadowRoot!.querySelector('.item-collapsed')).not.toBeNull();
+    expect(page.root!.shadowRoot!.querySelector('.item + .label')).not.toBeNull();
     expect(page.root!.shadowRoot!.querySelector('.chevron')).toBeNull();
     const button = page.root!.shadowRoot!.querySelector('button')!;
     expect(button.getAttribute('aria-expanded')).toBe('false');

@@ -11,6 +11,7 @@
  */
 
 import { Component, Host, Prop, State, h } from '@stencil/core';
+import { Ripple } from '../../utils/ripple';
 
 export type MaterialCardVariant = 'elevated' | 'filled' | 'outlined';
 
@@ -63,6 +64,7 @@ export class MaterialCard {
         <slot name="actions" onSlotchange={this.onActionsSlotChange} />
       </div>,
       <span part="state-layer" aria-hidden="true" />,
+      (isLink || isButton) && <Ripple />,
     ];
 
     if (isLink) {
@@ -70,6 +72,7 @@ export class MaterialCard {
         <Host>
           <a
             part="surface"
+            data-ripple
             href={this.disabled ? undefined : this.href}
             target={this.target}
             rel={rel}
@@ -90,6 +93,7 @@ export class MaterialCard {
         <Host>
           <button
             part="surface"
+            data-ripple
             type="button"
             disabled={this.disabled}
             aria-label={this.ariaLabel}

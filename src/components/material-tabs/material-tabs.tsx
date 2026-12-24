@@ -21,6 +21,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { reducedMotion } from '../../utils/motion';
 
 // MD3 tabs container — holds <material-tab> children, drives selection,
 // keyboard navigation, and roving tabindex. Two variants share anatomy and
@@ -61,21 +62,23 @@ export class MaterialTabs {
   private innerEl?: HTMLElement;
   private tablistEl?: HTMLElement;
   private ro?: ResizeObserver;
+  private measured?: Element;
+  private place = '';
 
   connectedCallback() {
     this.syncChildren();
-    // Reposition when tab widths change (font load, container resize, etc.).
-    this.ro = new ResizeObserver(() => this.positionIndicator());
+    // The bar or the selected tab's content got another size: a wider window,
+    // a font that has loaded, a badge. That is no move, so nothing slides.
+    this.ro = new ResizeObserver(() => this.positionIndicator(true));
     this.ro.observe(this.el);
   }
 
   disconnectedCallback() {
     this.ro?.disconnect();
-    this.ro = undefined;
+    this.ro = this.measured = undefined;
   }
 
   componentDidLoad() {
-    // Place the indicator without animating on first paint.
     this.positionIndicator(true);
   }
 
@@ -112,48 +115,40 @@ export class MaterialTabs {
     this.positionIndicator();
   }
 
-  // Slide the single hoisted indicator to the selected tab. `instant` skips the
-  // transition (initial paint / reduced motion falls out via CSS).
+  /** Moves the one indicator to the selected tab; it slides there by CSS. */
   private positionIndicator(instant = false) {
     const bar = this.indicatorEl;
     const inner = this.innerEl;
     if (!bar || !inner) return;
-    const tabs = this.tabs();
-    const selected = tabs.find((t) => t.selected && !t.disabled);
-    if (!selected) {
-      bar.style.opacity = '0';
-      return;
-    }
-    const innerRect = inner.getBoundingClientRect();
-    const isPrimary = this.variant === 'primary';
+    const selected = this.tabs().find((t) => t.selected && !t.disabled);
+    bar.style.opacity = selected ? '1' : '0';
+    if (!selected) return;
+
     // Primary indicator hugs the tab's content column; secondary spans the
     // whole cell. Measure whichever applies, relative to the (scrolling) inner
     // container so it stays aligned when the tab strip is scrolled.
-    const measured = isPrimary
-      ? selected.shadowRoot?.querySelector<HTMLElement>('[part="content"]')
-      : null;
-    const rect = (measured ?? selected).getBoundingClientRect();
-    let left = rect.left - innerRect.left;
-    let width = rect.width;
-    if (isPrimary && width < 24) {
-      left -= (24 - width) / 2;
-      width = 24;
+    const isPrimary = this.variant === 'primary';
+    const measured =
+      (isPrimary && selected.shadowRoot?.querySelector('[part="content"]')) || selected;
+    if (this.ro && measured !== this.measured) {
+      if (this.measured) this.ro.unobserve(this.measured);
+      this.ro.observe(measured);
+      this.measured = measured;
     }
-    const apply = () => {
-      bar.style.opacity = '1';
-      bar.style.width = `${width}px`;
-      bar.style.transform = `translateX(${left}px)`;
-    };
-    if (instant) {
-      const prev = bar.style.transition;
-      bar.style.transition = 'none';
-      apply();
-      // Force reflow so the next change animates from here.
-      void bar.offsetWidth;
-      bar.style.transition = prev;
-    } else {
-      apply();
-    }
+    const rect = measured.getBoundingClientRect();
+    // Per spec: 2px in from either end of the content, which counts as 24px at
+    // the least.
+    const width = isPrimary ? Math.max(24, rect.width) - 4 : rect.width;
+    const left = rect.left - inner.getBoundingClientRect().left + (rect.width - width) / 2;
+
+    // Told of the size of a tab it has just begun to observe, it must not cut
+    // the slide short.
+    const place = `${left} ${width}`;
+    if (place === this.place) return;
+    this.place = place;
+    bar.style.transition = instant ? 'none' : '';
+    bar.style.width = `${width}px`;
+    bar.style.transform = `translateX(${left}px)`;
   }
 
   @Listen('materialTabActivate')
@@ -251,10 +246,7 @@ export class MaterialTabs {
     const max = offset + extent - hostExtent + margin;
     const to = Math.min(min, Math.max(max, scroll));
     if (to !== scroll) {
-      // Honor reduced-motion: fall back to an instant jump (matches the prior
-      // scrollIntoView behavior and the indicator's own reduced-motion guard).
-      const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
-      scroller.scrollTo({ left: to, top: 0, behavior: reduce ? 'auto' : 'smooth' });
+      scroller.scrollTo({ left: to, top: 0, behavior: reducedMotion() ? 'auto' : 'smooth' });
     }
   }
 
@@ -268,8 +260,8 @@ export class MaterialTabs {
     // Outer = role=tablist and (when scrollable) the horizontal scroller.
     // Inner = the flex content wrapper that grows with the tabs; the single
     // sliding indicator is absolutely positioned within it so it scrolls in
-    // lockstep with the tab strip. The 1dp divider sits on the Host bottom
-    // border so it always spans the full width.
+    // lockstep with the tab strip. The 1dp divider is the border of the outer
+    // one, so it always spans the full width.
     return (
       <Host>
         <div

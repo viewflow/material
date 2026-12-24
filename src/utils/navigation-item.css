@@ -1,0 +1,209 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+/* The look of a place in the bar and in the rail, the header of a group
+   included, per m3.material.io/components/navigation-rail/specs and
+   navigation-bar/specs. Upright, the mark holds the icon and the label stands
+   under it; lying, the mark hugs icon, label and what follows them. */
+@import "./ripple.css";
+
+*, *::before, *::after { box-sizing: border-box; }
+
+:host { display: block; }
+:host([hidden]) { display: none !important; }
+
+/* The target spans the rail with its padding, which the rail hands down. */
+.root {
+  --_inset: var(--md-navigation-inset, 0px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: calc(100% + 2 * var(--_inset));
+  min-height: 4rem;
+  margin: 0 calc(-1 * var(--_inset));
+  padding: 0.375rem var(--_inset);
+  border: 0;
+  border-radius: 0.5rem;
+  background: transparent;
+  color: var(--md-sys-color-on-surface-variant);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.root:focus { outline: none; }
+
+/* On top of the mark, which would cover the outline of the root itself. */
+.root:focus-visible::after {
+  --md-focus-ring-offset: -3px;
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
+  pointer-events: none;
+}
+
+.root:disabled {
+  opacity: 0.38;
+  cursor: not-allowed;
+}
+
+.item {
+  position: relative;
+  display: flex;
+  flex: none;
+  align-items: center;
+  width: 3.5rem;
+  max-width: 100%;
+  height: 2rem;
+  padding: 0 1rem;
+  interpolate-size: allow-keywords;
+}
+
+/* The active mark opens sideways from the middle, under the state layer. */
+.mark,
+.mark::before,
+.mark::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 1.75rem;
+  opacity: 0;
+}
+
+.mark { opacity: 1; }
+
+.mark::before {
+  content: '';
+  border: 1px solid transparent; /* shows up in forced colors */
+  background: var(--md-sys-color-secondary-container);
+  scale: 0 1;
+  transition:
+    scale var(--md-motion-spatial),
+    opacity var(--md-motion-effects);
+}
+
+.mark::after {
+  content: '';
+  background: var(--md-sys-color-on-secondary-container);
+  transition: opacity 15ms linear;
+}
+
+.root:hover .mark::after { opacity: 0.08; }
+.root:focus-visible .mark::after { opacity: 0.1; }
+
+:host([active]) .mark::before {
+  scale: 1;
+  opacity: 1;
+}
+
+.icon {
+  position: relative;
+  flex: none;
+  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
+  font-variation-settings: "FILL" 0;
+  font-weight: normal;
+  line-height: 1;
+  font-size: 1.5rem;
+  transition:
+    color var(--md-motion-effects),
+    font-variation-settings var(--md-motion-effects);
+}
+
+:host([active]) .icon { color: var(--md-sys-color-on-secondary-container); }
+
+.label {
+  position: relative;
+  align-self: stretch;
+  padding: 0.25rem 0.25rem 0;
+  font-size: 0.75rem;
+  line-height: 1rem;
+  letter-spacing: 0.03125rem;
+  text-align: center;
+  transition: color var(--md-motion-effects);
+}
+
+:host([active]) .label { color: var(--md-sys-color-secondary); }
+
+.item .label {
+  align-self: auto;
+  min-width: 0;
+  padding: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+:host([active]) .item .label { color: var(--md-sys-color-on-secondary-container); }
+
+/* ---------- Rail ----------
+   The icons stay where they are in both widths. */
+:host([variant^="rail"]) .root { align-items: flex-start; }
+
+:host([variant="rail-collapsed"]) .label {
+  align-self: auto;
+  width: calc(3.5rem + 2 * var(--_inset));
+  margin-inline-start: calc(-1 * var(--_inset));
+}
+
+:host([variant="rail-expanded"]) .root {
+  min-height: 3.5rem;
+  padding-block: 0;
+}
+
+:host([variant="rail-expanded"]) .item {
+  gap: 0.5rem;
+  width: fit-content;
+  height: 3.5rem;
+}
+
+:host([variant="rail-expanded"]) .label {
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  letter-spacing: 0.00625rem;
+}
+
+/* Between the two, everything moves with the rail, and a new label fades in.
+   Upright, it takes its room only gradually, and the mark shrinks from the
+   width it had, which only the component knows. */
+.root.moved {
+  transition:
+    min-height var(--md-motion-panel),
+    padding var(--md-motion-panel);
+}
+
+.moved .item {
+  transition:
+    width var(--md-motion-panel),
+    height var(--md-motion-panel);
+}
+
+.moved .label { animation: md-navigation-label var(--md-motion-effects) 100ms backwards; }
+
+:host([variant="rail-collapsed"]) .moved .item { animation: md-navigation-mark var(--md-motion-panel); }
+
+:host([variant="rail-collapsed"]) .moved .label {
+  animation:
+    md-navigation-label var(--md-motion-effects) 100ms backwards,
+    md-navigation-room var(--md-motion-panel);
+}
+
+@keyframes md-navigation-label {
+  from { opacity: 0; }
+  from, to { overflow: visible; }
+}
+@keyframes md-navigation-mark { from { width: var(--_from); } }
+@keyframes md-navigation-room { from { margin-bottom: -1.25rem; } }

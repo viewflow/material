@@ -59,6 +59,14 @@
   color: var(--md-sys-color-on-tertiary);
 }
 
+@media (forced-colors: active) {
+  :host([color]) :is(.dot, .pill) {
+    background: CanvasText;
+    color: Canvas;
+    forced-color-adjust: none;
+  }
+}
+
 /* `hidden` is a global attribute, but a :host display declaration outranks the
    UA's [hidden] rule, so it has to be restated here or hiding the element from
    markup silently does nothing. */

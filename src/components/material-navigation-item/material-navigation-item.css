@@ -10,244 +10,38 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-@import "../../utils/ripple.css";
+@import "../../utils/navigation-item.css";
 
-/* Preflight normally provides this; restore it now that the component no
-   longer adopts the shared Tailwind stylesheet. */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
+/* ---------- Bar, items lying ---------- */
 
-/* Layout-morph entrance. Variant switches (rail collapsed↔expanded, bar
-   vertical↔horizontal) replace the keyed subtree, so the incoming layout
-   animates in per MD3: fade + slight scale, emphasized-decelerate. Applied
-   only after the first variant change — initial render stays static. */
+:host([variant="bar-horizontal"]) .root { padding-block: 0.75rem; }
 
-@keyframes nav-item-morph-in {
-  from {
-    opacity: 0;
-    scale: 0.96;
-  }
-}
-
-.morph-in {
-  animation: nav-item-morph-in
-    var(--md-sys-motion-duration-medium2, 300ms)
-    var(--md-sys-motion-easing-emphasized-decelerate, cubic-bezier(0.05, 0.7, 0.1, 1))
-    both;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .morph-in {
-    animation: none;
-  }
-}
-
-.root {
-  display: block;
-  box-sizing: border-box;
-  width: 100%;
-  background: transparent;
-  border: 0;
-  margin: 0;
-  padding: 0;
-  text-align: start;
-  text-decoration: none;
-  color: inherit;
-  font: inherit;
-  cursor: pointer;
-}
-
-.root:focus {
-  outline: none;
-}
-
-.root:focus-visible {
-  /* Inset ring, pulled in from the item's own edge; 2px width predates the
-     3px MD3 default — kept for visual continuity with the item's density. */
-  --md-focus-ring-width: 2px;
-  --md-focus-ring-offset: -2px;
-  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
-  outline-offset: var(--md-focus-ring-offset);
-}
-
-.root:disabled {
-  cursor: not-allowed;
-  opacity: .4;
-}
-
-.state-layer {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  background: currentColor;
-  opacity: 0;
-  transition: opacity 15ms linear;
-}
-
-.state-layer.pill {
-  border-radius: 9999px;
-}
-
-.root:hover .state-layer { opacity: .08; }
-.root:focus-visible .state-layer { opacity: .10; }
-
-.icon {
-  position: relative;
-  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
-  font-weight: normal;
-  line-height: 1;
-  font-size: 1.5rem;
-}
-
-.badge-anchor {
-  position: relative;
-  display: inline-flex;
-}
-
-.badge-slot {
-  position: absolute;
-  top: 0;
-  inset-inline-end: 0.5rem;
-  transform: translate(50%, -50%);
-  pointer-events: none;
-  z-index: 10;
-}
-
-.badge-slot:dir(rtl) {
-  transform: translate(-50%, -50%);
-}
-
-.badge-slot.flush {
-  inset-inline-end: 0;
-}
-
-/* ---------- rail-collapsed ---------- */
-
-.item-collapsed {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding: 0.5rem 0;
+:host([variant="bar-horizontal"]) .item {
   gap: 0.25rem;
-}
-
-.indicator {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  overflow: hidden;
-  width: 3.5rem;
-  height: 2rem;
-  border-radius: 9999px;
-  transition: background-color 120ms linear, color 120ms linear;
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-:host([active]) .indicator {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-
-.label-collapsed {
-  font-size: 0.75rem;
-  line-height: 1.25;
-  text-align: center;
-  padding: 0 0.25rem;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-:host([active]) .label-collapsed {
-  color: var(--md-sys-color-secondary);
-  font-weight: 500;
-}
-
-/* ---------- rail-expanded ---------- */
-
-.item-expanded {
-  position: relative;
-  display: flex;
-  align-items: center;
-  width: 100%;
-  height: 3.5rem;
-  overflow: hidden;
-  padding-inline-start: 1rem;
-  border-radius: 9999px;
-  transition: background-color 120ms linear, color 120ms linear;
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-:host([active]) .item-expanded {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-
-.label-expanded {
-  position: relative;
-  font-size: 0.875rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.label-expanded.with-icon {
-  margin-inline-start: 0.75rem;
-}
-
-:host([active]) .label-expanded {
-  font-weight: 500;
-}
-
-.badge-trailing {
-  position: relative;
-  margin-inline-start: auto;
-  padding-inline-end: 1rem;
-  display: flex;
-  align-items: center;
-}
-
-/* ---------- bar-horizontal ---------- */
-
-.item-bar-horizontal {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  padding: 0.75rem 0;
-}
-
-.pill {
-  position: relative;
-  display: inline-flex;
-  align-items: center;
+  width: fit-content;
   height: 2.5rem;
-  padding: 0 1rem;
-  border-radius: 9999px;
-  transition: background-color 120ms linear, color 120ms linear;
-  background: transparent;
-  color: var(--md-sys-color-on-surface-variant);
 }
 
-:host([active]) .pill {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
+/* ---------- Badge ----------
+   On the upper trailing corner of the icon, in the expanded rail after the
+   label. */
+::slotted(*) {
+  position: absolute;
+  top: calc(50% - 0.875rem);
+  inset-inline-start: 1.75rem;
 }
 
-.label-pill {
+::slotted(material-badge:not([value])) {
+  top: calc(50% - 0.75rem);
+  inset-inline-start: 2.125rem;
+}
+
+/* Next to a label, a wide one grows over the icon. */
+:host([variant="bar-horizontal"]) ::slotted(material-badge[value]) {
+  inset-inline: auto calc(100% - 2.75rem);
+}
+
+:host([variant="rail-expanded"]) ::slotted(*) {
   position: relative;
-  font-size: 0.875rem;
-  white-space: nowrap;
-}
-
-.label-pill.with-icon {
-  margin-inline-start: 0.25rem;
-}
-
-:host([active]) .label-pill {
-  font-weight: 500;
+  inset: auto;
 }

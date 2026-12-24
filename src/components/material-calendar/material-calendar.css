@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/ripple.css";
+
 /* MD3 calendar — 360×456dp container, 7-column day grid, 4×3 month/year grid. */
 
 :host {
@@ -83,15 +85,16 @@
   cursor: pointer;
 }
 
+[data-ripple] { position: relative; }
+
 .cal__title-btn:hover {
   background: color-mix(in srgb, var(--md-sys-color-on-surface-variant) 8%, transparent);
 }
 
 .cal__title-btn:focus-visible {
-  /* 2px width predates the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 /* The non-active button while a picker is open: dim label, caret hidden
@@ -235,8 +238,7 @@
   line-height: 1.25rem;
   color: var(--md-sys-color-on-surface);
   cursor: pointer;
-  position: relative;
-  transition: background-color 80ms linear;
+  transition: background-color 15ms linear;
 }
 
 .cal__day:hover:not(:disabled) {
@@ -248,10 +250,9 @@
    the moment focus leaves the day grid (header / nav / outside). */
 .cal__day:focus-visible,
 .cal__grid:focus-within .cal__day.is-focused {
-  /* 2px width predates the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
 }
 
@@ -321,7 +322,7 @@
   color: var(--md-sys-color-on-surface);
   text-align: start;
   cursor: pointer;
-  transition: background-color 80ms linear;
+  transition: background-color 15ms linear;
 }
 
 .cal__list-item:hover:not(:disabled) {
@@ -330,12 +331,10 @@
 
 .cal__list-item:focus-visible,
 .cal__list:focus-within .cal__list-item.is-kb-focused {
-  /* Inset ring (row has no room for an outward offset); 2px width predates
-     the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
-  --md-focus-ring-offset: -0.125rem;
+  --md-focus-ring-offset: -3px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
 }
 
@@ -387,7 +386,7 @@
   color: var(--md-sys-color-on-surface);
   border-radius: 62.4375rem;
   cursor: pointer;
-  transition: background-color 80ms linear;
+  transition: background-color 15ms linear;
 }
 
 .cal__year:hover:not(:disabled) {
@@ -396,12 +395,10 @@
 
 .cal__year:focus-visible,
 .cal__years:focus-within .cal__year.is-kb-focused {
-  /* Inset ring (pill has no room for an outward offset); 2px width predates
-     the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
-  --md-focus-ring-offset: -0.125rem;
+  --md-focus-ring-offset: -3px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 .cal__year:disabled {
@@ -412,4 +409,17 @@
 .cal__year.is-selected {
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
+}
+
+/* Windows High Contrast drops the fills, which tell the selection. */
+@media (forced-colors: active) {
+  .cal__day.is-today { border: 1px solid; }
+
+  :is(.cal__day, .cal__year).is-selected {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .cal__cell:is(.range-mid, .range-cap-start, .range-cap-end)::before { border-block: 1px solid Highlight; }
 }

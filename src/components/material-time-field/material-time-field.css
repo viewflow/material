@@ -14,3 +14,13 @@
 
 material-time-field { display: block; }
 material-time-field[hidden] { display: none; }
+
+/* The picker is the container. */
+material-time-field material-dialog::part(dialog) {
+  min-width: 0;
+  max-width: none;
+  max-height: 100dvh;
+  padding: 0;
+  overflow: visible;
+  background: none;
+}

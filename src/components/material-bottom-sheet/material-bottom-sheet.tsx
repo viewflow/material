@@ -92,14 +92,6 @@ export class MaterialBottomSheet {
     ensureDialogTriggersInstalled();
   }
 
-  disconnectedCallback() {
-    if (this.dialog) {
-      this.dialog.removeEventListener('close', this.handleClose);
-      this.dialog.removeEventListener('cancel', this.handleCancel);
-      this.dialog.removeEventListener('click', this.handleDialogClick);
-    }
-  }
-
   @Watch('open')
   syncOpen(open: boolean) {
     const dlg = this.dialog;
@@ -159,12 +151,8 @@ export class MaterialBottomSheet {
   };
 
   private setDialogRef = (el?: HTMLDialogElement) => {
-    if (!el || el === this.dialog) return;
     this.dialog = el;
-    el.addEventListener('close', this.handleClose);
-    el.addEventListener('cancel', this.handleCancel);
-    el.addEventListener('click', this.handleDialogClick);
-    if (this.open && !el.open) {
+    if (el && this.open && !el.open) {
       requestAnimationFrame(() => {
         if (this.open && this.dialog && !this.dialog.open) {
           if (this.variant === 'modal') this.dialog.showModal();
@@ -277,12 +265,16 @@ export class MaterialBottomSheet {
           ref={this.setDialogRef}
           part="sheet"
           class={{
+            'md-sheet': true,
             sheet: true,
             'sheet--standard': this.variant === 'standard',
             'sheet--expanded': this.expanded,
             'sheet--dragging': this.dragging,
           }}
           aria-modal={this.variant === 'modal' ? 'true' : undefined}
+          onClose={this.handleClose}
+          onCancel={this.handleCancel}
+          onClick={this.handleDialogClick}
         >
           {this.dragHandle && (
             <button

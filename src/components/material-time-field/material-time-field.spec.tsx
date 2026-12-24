@@ -90,31 +90,25 @@ describe('material-time-field', () => {
     expect(spy).not.toHaveBeenCalled();
   });
 
-  it('picker valueChange only stages pending value until OK commits it', async () => {
+  it('the picker changes the value on OK only', async () => {
     const page = await newSpecPage({
       components: [MaterialTimeField],
       html: `<material-time-field value="09:00"></material-time-field>`,
     });
     const spy = jest.fn();
     page.root!.addEventListener('valueChange', spy);
+    const emit = async (event: string) => {
+      page.root!.querySelector('material-time-picker')!
+        .dispatchEvent(new CustomEvent(event, { detail: { value: '10:15' }, bubbles: true, composed: true }));
+      await page.waitForChanges();
+    };
 
-    const picker = page.root!.querySelector('material-time-picker')!;
-    picker.dispatchEvent(new CustomEvent('valueChange', {
-      detail: { value: '10:15' },
-      bubbles: true,
-      composed: true,
-    }));
-    await page.waitForChanges();
-
+    await emit('valueChange');
     expect(page.rootInstance.value).toBe('09:00');
-    expect(page.rootInstance.pending).toBe('10:15');
     expect(spy).not.toHaveBeenCalled();
 
-    const ok = page.root!.querySelector('material-button[variant="filled"]') as HTMLElement;
-    ok.click();
-    await page.waitForChanges();
-
+    await emit('pickerOk');
     expect(page.rootInstance.value).toBe('10:15');
-    expect(spy.mock.calls[0][0].detail).toEqual({ value: '10:15' });
+    expect(spy.mock.calls.map(([e]) => e.detail)).toEqual([{ value: '10:15' }]);
   });
 });

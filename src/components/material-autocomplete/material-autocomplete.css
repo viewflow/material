@@ -10,6 +10,11 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/field.css";
+@import "../../utils/field-chips.css";
+@import "../../utils/menu-item.css";
+@import "../../utils/popup.css";
+
 :host {
   display: block;
   width: 100%;
@@ -19,407 +24,13 @@
   display: none;
 }
 
-/* Field chrome mirrors material-select's multi shell (which itself mirrors
-   material-textfield's floating-label technique) — but with an editable
-   <input> inline and logical properties throughout so RTL mirrors free. */
-
-.wrapper {
-  display: block;
-  width: 100%;
-}
-
-.surface {
-  position: relative;
-  width: 100%;
-  min-height: 3.5rem;
-  cursor: text;
-  --line-width: 1px;
-  --error-color: var(--md-sys-color-error);
-}
-
-/* State tokens as in material-textfield. */
-.surface.focused { --line-width: 3px; }
-.surface:hover:not(.focused) { --error-color: var(--md-sys-color-on-error-container); }
-
-.surface.filled {
-  border-start-start-radius: 0.25rem;
-  border-start-end-radius: 0.25rem;
-  background: var(--md-sys-color-surface-container-highest);
-  transition: background-color 120ms linear;
-}
-
-/* On-surface 8% state layer. */
-.surface.filled:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, var(--md-sys-color-surface-container-highest));
-}
-
-.shell {
-  position: relative;
-  min-height: 3.5rem;
-  width: 100%;
-  box-sizing: border-box;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.375rem;
-}
-
-.shell.filled {
-  padding-top: 1.5rem;
-  padding-bottom: 0.5rem;
-}
-
-.shell.outlined {
-  padding-top: 0.5rem;
-  padding-bottom: 0.5rem;
-}
-
-.shell.leading {
-  padding-inline-start: 3rem;
-}
-
-.shell.no-leading {
-  padding-inline-start: 0.75rem;
-}
-
-.shell.wide {
-  padding-inline-end: 6rem;
-}
-
-.shell.narrow {
-  padding-inline-end: 3rem;
-}
-
-/* The combobox input rides inline after the chips and absorbs leftover row
-   width; all field chrome (label, outline, indicator) is drawn around it. */
-.query {
-  flex: 1 1 4rem;
-  min-width: 4rem;
-  border: 0;
-  outline: none;
-  background: transparent;
-  padding: 0;
-  margin: 0;
-  height: 1.5rem;
-  font: inherit;
-  font-size: 1rem;
-  color: var(--md-sys-color-on-surface);
-  caret-color: var(--md-sys-color-primary);
-}
-
-.query[aria-invalid="true"] {
-  caret-color: var(--md-sys-color-error);
-}
-
-.query::placeholder {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-/* --- chips (multi mode) — same look as material-select's --------------- */
-
-.chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  height: 1.75rem;
-  padding-inline-start: 0.625rem;
-  padding-inline-end: 0.25rem;
-  border-radius: 0.5rem;
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-  font-size: 0.875rem;
-  max-width: 100%;
-}
-
-.chip-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.chip-remove {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  /* WCAG 2.5.8: >= 24 CSS px even at the A-/A density scales */
-  width: max(1.5rem, 24px);
-  height: max(1.5rem, 24px);
-  border-radius: 9999px;
-  color: var(--md-sys-color-on-secondary-container);
-  border: 0;
-  background: transparent;
-  padding: 0;
-  cursor: pointer;
-}
-
-.chip-remove:hover {
-  background: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 15%, transparent);
-}
-
-.chip-remove:active {
-  background: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 25%, transparent);
-}
-
-.chip-remove:focus-visible {
-  outline: 2px solid var(--md-sys-color-secondary);
-}
-
-.chip-remove:disabled {
-  pointer-events: none;
-}
-
-.chip-remove-icon {
-  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
-  font-weight: normal;
-  line-height: 1;
-  font-size: 16px;
-  direction: ltr;
-}
-
-/* --- leading / trailing --------------------------------------------------- */
-
-.trailing {
-  position: absolute;
-  inset-inline-end: 0.25rem;
-  top: 0.25rem;
-  display: inline-flex;
-  align-items: center;
-  z-index: 10;
-}
-
-.trailing.error {
-  --field-icon-color: var(--error-color);
-}
-
-.clear-btn {
-  margin-inline-end: -1.25rem;
-}
-
-.chevron {
-  transition: rotate 150ms;
-}
-
-.chevron.open {
-  rotate: 180deg;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .chevron {
-    transition: none;
-  }
-}
-
 .spinner {
-  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
-  font-weight: normal;
-  font-size: 1.25rem;
-  line-height: 1;
   color: var(--md-sys-color-primary);
   animation: autocomplete-spin 0.8s linear infinite;
-  margin-inline-end: 0.25rem;
-  direction: ltr;
 }
 
 @keyframes autocomplete-spin {
   to { transform: rotate(360deg); }
-}
-
-.leading-icon {
-  position: absolute;
-  inset-inline-start: 0.75rem;
-  top: 0.75rem;
-  z-index: 10;
-  display: inline-flex;
-  align-items: center;
-  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
-  font-weight: normal;
-  font-size: 1.5rem;
-  pointer-events: none;
-  color: var(--md-sys-color-on-surface-variant);
-  direction: ltr;
-}
-
-/* --- supporting text ------------------------------------------------------ */
-
-.supporting-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 1rem;
-  margin-top: 0.25rem;
-  padding: 0 1rem;
-  font-size: 0.75rem;
-  line-height: 1rem;
-}
-
-.supporting-row .error {
-  color: var(--md-sys-color-error);
-}
-
-.supporting-row .idle {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-/* --- floating label ------------------------------------------------------- */
-
-.field-label {
-  position: absolute;
-  inset-inline-start: 1rem;
-  pointer-events: none;
-  transform-origin: 0 50%;
-  transition: all 150ms;
-  font-size: 1rem;
-}
-
-.field-label:dir(rtl) {
-  transform-origin: 100% 50%;
-}
-
-.field-label.leading {
-  inset-inline-start: 3rem;
-}
-
-.field-label.error {
-  color: var(--error-color);
-}
-
-.field-label.focused {
-  color: var(--md-sys-color-primary);
-}
-
-.field-label.idle {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.field-label.filled.rest {
-  top: 50%;
-  transform: translateY(-50%);
-}
-
-.field-label.filled.shrunk {
-  top: 0.5rem;
-  transform: translateY(0);
-  font-size: 0.75rem;
-}
-
-.field-label.outlined.rest {
-  top: 1.75rem;
-  transform: translateY(-50%);
-}
-
-.field-label.outlined.shrunk {
-  top: 0;
-  inset-inline-start: 1rem;
-  transform: translateY(-50%);
-  font-size: 0.75rem;
-}
-
-/* --- filled indicator / outlined fieldset ---------------------------------- */
-
-.indicator {
-  position: absolute;
-  inset-inline: 0;
-  bottom: 0;
-  pointer-events: none;
-  height: var(--line-width);
-  background: var(--md-sys-color-on-surface-variant);
-}
-
-.surface:hover .indicator.idle {
-  background: var(--md-sys-color-on-surface);
-}
-
-.indicator.error {
-  background: var(--error-color);
-}
-
-.indicator.focused {
-  background: var(--md-sys-color-primary);
-}
-
-.fieldset {
-  position: absolute;
-  inset: 0;
-  margin: 0;
-  padding: 0 0.75rem;
-  pointer-events: none;
-  border-radius: 0.25rem;
-  text-align: start;
-  border: var(--line-width) solid var(--md-sys-color-outline);
-}
-
-.surface:hover .fieldset.idle {
-  border-color: var(--md-sys-color-on-surface);
-}
-
-.fieldset.focused {
-  border-color: var(--md-sys-color-primary);
-}
-
-.fieldset.error {
-  border-color: var(--error-color);
-}
-
-/* Taller than the line, so that the gap clears it at fractional screen scales
-   too. The browser centers the line in the legend: the offset puts it back. */
-.fieldset:has(.legend) { top: -2px; }
-
-.legend {
-  visibility: hidden;
-  display: block;
-  height: calc(var(--line-width) + 4px);
-  overflow: visible;
-  padding: 0;
-  font-size: 0.75rem;
-  line-height: 1;
-  /* The notch stays put when the border thickens. */
-  margin-inline-start: calc(-1 * var(--line-width));
-}
-
-.legend-text {
-  display: inline-block;
-  overflow: hidden;
-  white-space: nowrap;
-  transition: max-width 150ms, padding 150ms;
-  max-width: 0.01px;
-}
-
-.legend-text.expanded {
-  max-width: 100%;
-  padding: 0 0.25rem;
-}
-
-/* --- disabled --------------------------------------------------------------- */
-
-/* Google's text-field tokens, as in material-textfield (content at on-surface
-   38%, outline 12%, filled container 4%), and the selected input chip's for the
-   chips (container 12%, label and icon 38%). Neutral grey, not a blanket
-   opacity, which would keep the chips' hue and dim the chevron twice. */
-.surface.disabled { pointer-events: none; --line-width: 1px; }
-.surface.filled.disabled { background: color-mix(in srgb, var(--md-sys-color-on-surface) 4%, transparent); }
-.surface.disabled :is(.field-label, .leading-icon, .query, .chip, .chip-remove, .spinner),
-.surface.disabled .query::placeholder,
-.supporting-row .disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
-.surface.disabled .chip { background: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
-.surface.disabled .indicator { background: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
-.surface.disabled .fieldset { border: 1px solid color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent); }
-
-/* Windows High Contrast, as in material-select: the filled line is a background
-   and would be forced to Canvas, that is, vanish; focused and disabled need
-   colors of their own to stay apart from idle. */
-@media (forced-colors: active) {
-  .indicator,
-  .indicator.error,
-  .surface:hover .indicator.idle { background: CanvasText; }
-  .indicator.focused { background: Highlight; }
-
-  .fieldset.focused { border-color: Highlight; }
-
-  .field-label.focused { color: Highlight; }
-
-  .surface.disabled .indicator { background: GrayText; }
-  .surface.disabled .fieldset { border-color: GrayText; }
-  .surface.disabled :is(.field-label, .leading-icon, .query, .chip, .chip-remove, .spinner),
-  .surface.disabled .query::placeholder { color: GrayText; }
 }
 
 /* --- listbox popup ---------------------------------------------------------- */
@@ -428,118 +39,31 @@
    in the input the whole time — rows cancel mousedown, so clicking them
    never blurs, and clicking anywhere else blurs → focusout closes. */
 .popup {
-  position: fixed;
-  inset: unset;
-  margin: 0;
-  padding: 0.5rem 0;
-  border: 0;
+  padding: 0.125rem 0;
   max-width: min(40rem, calc(100vw - 1rem));
   overflow-y: auto;
-  background: var(--md-sys-color-surface-container);
-  color: var(--md-sys-color-on-surface);
-  border-radius: 0.75rem;
-  box-shadow:
-    0 2px 6px 2px rgb(0 0 0 / 0.15),
-    0 1px 2px 0 rgb(0 0 0 / 0.3);
+  background: var(--md-sys-color-surface-container-low);
+  border-radius: 1rem;
+  box-shadow: var(--md-sys-elevation-2);
 }
 
-.popup:popover-open {
-  animation: autocomplete-pop-in 120ms cubic-bezier(0.2, 0, 0, 1);
-}
-
-@keyframes autocomplete-pop-in {
-  from {
-    opacity: 0;
-    transform: translateY(-0.25rem);
+@media (forced-colors: active) {
+  .popup { border: 1px solid CanvasText; }
+  .row.highlighted::before {
+    outline: 3px solid Highlight;
+    outline-offset: -3px;
   }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .popup:popover-open {
-    animation: none;
-  }
-}
+.row:first-child { --row-top: 0.75rem; }
+.row:last-child { --row-bottom: 0.75rem; }
+.row.highlighted { --layer: 10%; }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: 0.75rem;
-  min-height: 3rem;
-  padding-inline: 1rem;
-  padding-block: 0.375rem;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.row.highlighted {
-  background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
-}
-
-.row.selected {
-  background: var(--md-sys-color-secondary-container);
-  color: var(--md-sys-color-on-secondary-container);
-}
-
-.row.selected.highlighted {
-  background: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 12%, var(--md-sys-color-secondary-container));
-}
-
-.row.disabled {
-  opacity: 0.38;
-  pointer-events: none;
-}
-
-.row-text {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  flex: 1;
-}
-
-.row-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.row-label .match {
-  font-weight: 600;
+.match {
   color: var(--md-sys-color-primary);
+  font-weight: 700;
 }
-
-.row.selected .row-label .match {
-  color: inherit;
-}
-
-.row-supporting {
-  font-size: 0.875rem;
-  color: var(--md-sys-color-on-surface-variant);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.row.selected .row-supporting {
-  color: color-mix(in srgb, var(--md-sys-color-on-secondary-container) 80%, transparent);
-}
-
-.row-check-icon,
-.row-selected-icon {
-  font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
-  font-weight: normal;
-  font-size: 1.25rem;
-  line-height: 1;
-  flex: none;
-  direction: ltr;
-}
-
-.row-check-icon {
-  color: var(--md-sys-color-on-surface-variant);
-}
-
-.row.selected .row-check-icon {
-  color: var(--md-sys-color-primary);
-}
+:is(.selected, .disabled) .match { color: inherit; }
 
 .status {
   min-height: 3rem;

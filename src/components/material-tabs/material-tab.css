@@ -12,8 +12,9 @@
 
 @import "../../utils/ripple.css";
 
+/* The heights include the 1px divider under the tabs. */
 :host {
-  display: block;
+  display: flex;
   flex: 1 1 0%;
   min-width: 0;
 }
@@ -25,54 +26,51 @@
 .root {
   position: relative;
   display: flex;
+  flex: 1;
   align-items: center;
   justify-content: center;
-  width: 100%;
-  height: 3rem;
+  min-width: 0;
+  min-height: calc(3rem - 1px);
   box-sizing: border-box;
   padding: 0 1rem;
   background: transparent;
   border: 0;
   margin: 0;
+  outline: none;
   cursor: pointer;
   text-decoration: none;
   user-select: none;
   color: var(--md-sys-color-on-surface-variant);
-  transition: color 120ms linear;
+  transition: color var(--md-motion-effects);
   font: inherit;
 }
+/* A primary tab puts its icon above the label. */
+:host([variant="primary"]) .root:has(.icon + .label) { min-height: calc(4rem - 1px); }
 
-.root.tall {
-  height: 4rem;
-}
-
-.root:focus {
-  outline: none;
-}
-
-.root:focus-visible {
-  /* Inset ring, pulled in from the tab's own edge; 2px width predates the
-     3px MD3 default — kept for visual continuity with the tab's density. */
-  --md-focus-ring-width: 2px;
-  --md-focus-ring-offset: -3px;
-  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
-  outline-offset: var(--md-focus-ring-offset);
-}
+.root:is(:hover, :focus-visible, :active),
+:host([variant="secondary"][selected]) .root { color: var(--md-sys-color-on-surface); }
+:host([variant="primary"][selected]) .root { color: var(--md-sys-color-primary); }
 
 .root:disabled {
   cursor: not-allowed;
-  opacity: .4;
+  pointer-events: none;
+  opacity: .38;
 }
 
-/* Active label/icon color: primary selected → primary; secondary selected →
-   on-surface; either inactive → on-surface-variant (set above as default). */
-:host([selected]) .root {
-  color: var(--md-sys-color-primary);
+/* The ring stays clear of the indicator under the selected tab. */
+.root:focus-visible::before {
+  --md-focus-ring-offset: -3px;
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 0.9375rem;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
+  pointer-events: none;
 }
-
-:host([variant="secondary"][selected]) .root {
-  color: var(--md-sys-color-on-surface);
-}
+:host([selected]) .root::before { bottom: 5px; }
+:host([variant="secondary"][selected]) .root::before { bottom: 4px; }
 
 .state-layer {
   position: absolute;
@@ -86,56 +84,45 @@
 .root:hover .state-layer { opacity: .08; }
 .root:focus-visible .state-layer { opacity: .10; }
 
-.stack {
+.content {
   position: relative;
   display: inline-flex;
   align-items: center;
-  justify-content: center;
   gap: 0.25rem;
-  height: 100%;
 }
-
-.stack.column {
+:host([variant="primary"]) .content:has(.icon) {
   flex-direction: column;
-}
-
-.icon-badge {
-  position: relative;
-  display: inline-flex;
+  gap: 0.125rem;
 }
 
 .icon {
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
+  font-variation-settings: "FILL" 0;
   font-weight: normal;
   line-height: 1;
-  font-size: 24px;
+  font-size: 1.5rem;
+  width: 1em;
+  overflow: hidden;
+  transition: font-variation-settings var(--md-motion-effects);
 }
-
-.badge-slot {
-  position: absolute;
-  top: 0;
-  inset-inline-end: 0;
-  transform: translate(6px, -50%);
-  pointer-events: none;
-  z-index: 10;
-}
-
-.badge-slot:dir(rtl) {
-  transform: translate(-6px, -50%);
-}
+:host([selected]) .icon { font-variation-settings: "FILL" 1; }
 
 .label {
   font-size: 0.875rem;
   font-weight: 500;
-  letter-spacing: 0.1px;
+  letter-spacing: 0.00625rem;
   line-height: 1.25rem;
   white-space: nowrap;
 }
+:host([variant="secondary"]) .icon + .label { margin-inline-start: 0.25rem; }
 
-.label-row {
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
+/* From the top of the icon, 6px over its trailing edge. */
+:host([variant="primary"]) .icon ~ slot {
+  display: block;
+  position: absolute;
+  top: 0;
+  inset-inline-start: calc(50% + 0.375rem);
+  line-height: 0;
 }
 
 /* `hidden` is a global attribute, but a :host display declaration outranks the

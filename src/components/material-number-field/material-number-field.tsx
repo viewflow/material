@@ -281,29 +281,28 @@ export class MaterialNumberField {
           error={this.error}
           leadingText={this.prefixText}
           trailingText={this.suffix}
-          wideTrailing={true}
           onValueChange={this.handleTextChange as unknown as (e: Event) => void}
         >
-          <span slot="trailing" class="stepper">
-            <material-icon-button
-              size="xs"
-              variant="standard"
-              icon="remove"
-              aria-label={gettext('Decrease')}
-              disabled={this.disabled || this.readOnly || atMin}
-              onClick={() => this.nudge(-1)}
-              onMouseDown={this.suppressFocus}
-            />
-            <material-icon-button
-              size="xs"
-              variant="standard"
-              icon="add"
-              aria-label={gettext('Increase')}
-              disabled={this.disabled || this.readOnly || atMax}
-              onClick={() => this.nudge(1)}
-              onMouseDown={this.suppressFocus}
-            />
-          </span>
+          <material-icon-button
+            slot="trailing"
+            size="s"
+            variant="standard"
+            icon="remove"
+            aria-label={gettext('Decrease')}
+            disabled={this.disabled || this.readOnly || atMin}
+            onClick={() => this.nudge(-1)}
+            onMouseDown={this.suppressFocus}
+          />
+          <material-icon-button
+            slot="trailing"
+            size="s"
+            variant="standard"
+            icon="add"
+            aria-label={gettext('Increase')}
+            disabled={this.disabled || this.readOnly || atMax}
+            onClick={() => this.nudge(1)}
+            onMouseDown={this.suppressFocus}
+          />
         </material-textfield>
 
         <input

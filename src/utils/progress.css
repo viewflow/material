@@ -1,0 +1,55 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+/* Pairs with utils/progress.ts: the lines of an indicator, from --a to --b, and
+   the wave that runs along the active one, 1 wavelength a second. */
+
+path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  /* None at all for a line without length: round caps would leave a dot. */
+  stroke-width: clamp(0px, (var(--b) - var(--a)) * 1e5, var(--thickness));
+  stroke-dasharray: max(0px, var(--b) - var(--a)) var(--rest, 99999px);
+  stroke-dashoffset: calc(-1 * (var(--a) + var(--md-wave) * var(--wave-length)));
+}
+
+.track { stroke: var(--md-sys-color-secondary-container); }
+.active, .stop { stroke: var(--md-sys-color-primary); }
+
+.active { transition: d 500ms var(--md-sys-motion-easing-standard); }
+svg {
+  /* Clipped to whole pixels otherwise, the last fraction of one is missing. */
+  overflow: visible;
+  transition: --md-head 500ms linear;
+}
+
+:host([wavy]) .active { animation: wave 1s linear infinite; }
+@keyframes wave { to { --md-wave: 1; } }
+
+:host([paused]) :is(svg, path) { animation-play-state: paused; }
+
+@media (prefers-reduced-motion: reduce) {
+  svg, path {
+    animation: none !important;
+    transition: none !important;
+  }
+}
+
+@media (forced-colors: active) {
+  .track { stroke: GrayText; }
+  .active, .stop { stroke: CanvasText; }
+}
+
+/* `hidden` is a global attribute, but a :host display declaration outranks the
+   UA's [hidden] rule, so it has to be restated here or hiding the element from
+   markup silently does nothing. */
+:host([hidden]) { display: none !important; }

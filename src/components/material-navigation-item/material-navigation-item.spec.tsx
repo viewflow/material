@@ -24,7 +24,7 @@ describe('material-navigation-item', () => {
     expect(button.getAttribute('aria-label')).toBe('Home');
     expect(button.getAttribute('aria-current')).toBeNull();
     expect(button.querySelector('.icon')!.textContent).toBe('home');
-    expect(button.querySelector('.label-collapsed')!.textContent).toBe('Home');
+    expect(button.querySelector('.label')!.textContent).toBe('Home');
   });
 
   it('ariaLabel prop overrides the label fallback', async () => {
@@ -74,33 +74,21 @@ describe('material-navigation-item', () => {
     expect(icon.style.fontVariationSettings).toBe('');
   });
 
-  it('variant switches between collapsed / expanded / bar-horizontal markup', async () => {
-    const collapsed = await newSpecPage({
+  it.each([
+    ['rail-collapsed', false],
+    ['rail-expanded', true],
+    ['bar', false],
+    ['bar-horizontal', true],
+  ])('variant %s: label beside the icon — %s', async (variant, beside) => {
+    const page = await newSpecPage({
       components: [MaterialNavigationItem],
-      html: `<material-navigation-item label="Home" variant="rail-collapsed"></material-navigation-item>`,
+      html: `<material-navigation-item label="Home" icon="home" variant="${variant}"></material-navigation-item>`,
     });
-    expect(collapsed.root!.shadowRoot!.querySelector('.item-collapsed')).not.toBeNull();
-
-    const expanded = await newSpecPage({
-      components: [MaterialNavigationItem],
-      html: `<material-navigation-item label="Home" variant="rail-expanded"></material-navigation-item>`,
-    });
-    expect(expanded.root!.shadowRoot!.querySelector('.item-expanded')).not.toBeNull();
-    expect(expanded.root!.getAttribute('variant')).toBe('rail-expanded');
-
-    const barHorizontal = await newSpecPage({
-      components: [MaterialNavigationItem],
-      html: `<material-navigation-item label="Home" variant="bar-horizontal"></material-navigation-item>`,
-    });
-    expect(barHorizontal.root!.shadowRoot!.querySelector('.item-bar-horizontal')).not.toBeNull();
-    expect(barHorizontal.root!.shadowRoot!.querySelector('.pill')).not.toBeNull();
-
-    const bar = await newSpecPage({
-      components: [MaterialNavigationItem],
-      html: `<material-navigation-item label="Home" variant="bar"></material-navigation-item>`,
-    });
-    // 'bar' shares the collapsed anatomy per the component's own comment.
-    expect(bar.root!.shadowRoot!.querySelector('.item-collapsed')).not.toBeNull();
+    const { shadowRoot } = page.root!;
+    expect(page.root!.getAttribute('variant')).toBe(variant);
+    expect(shadowRoot!.querySelectorAll('.label').length).toBe(1);
+    // Otherwise it is under the mark, which .item surrounds.
+    expect(!!shadowRoot!.querySelector('.item .label')).toBe(beside);
   });
 
   it('emits materialSelect with the value on click', async () => {
@@ -138,12 +126,16 @@ describe('material-navigation-item', () => {
     await expect(page.rootInstance.setFocus()).resolves.toBeUndefined();
   });
 
-  it('slots badge content in both the collapsed and expanded anatomies', async () => {
+  it('slots badge content after the label where that is beside the icon', async () => {
     const page = await newSpecPage({
       components: [MaterialNavigationItem],
       html: `<material-navigation-item label="Home" variant="rail-expanded"><span slot="badge">3</span></material-navigation-item>`,
     });
-    expect(page.root!.shadowRoot!.querySelector('slot[name="badge"]')).not.toBeNull();
+    expect(page.root!.shadowRoot!.querySelector('.label + slot[name="badge"]')).not.toBeNull();
     expect(page.root!.querySelector('[slot="badge"]')!.textContent).toBe('3');
+
+    page.root!.variant = 'rail-collapsed';
+    await page.waitForChanges();
+    expect(page.root!.shadowRoot!.querySelector('.icon + slot[name="badge"], .mark + slot[name="badge"]')).not.toBeNull();
   });
 });

@@ -14,7 +14,6 @@
 | `error`        | `error`         |                                                                                                                                                                                                                                                                                                                                            | `boolean`                   | `false`      |
 | `errorText`    | `error-text`    |                                                                                                                                                                                                                                                                                                                                            | `string \| undefined`       | `undefined`  |
 | `format`       | `format`        | strftime-style display format used when rendering `value` back into the textfield. Defaults to `%H:%M` (24h) or `%I:%M %p` (12h). Manual entry is more permissive — see `inputFormats`.                                                                                                                                                    | `string`                    | `''`         |
-| `headline`     | `headline`      | Optional headline override for the picker. Defaults to localised "Select time" / "Enter time" depending on the picker's current view.                                                                                                                                                                                                      | `string`                    | `''`         |
 | `helpText`     | `help-text`     |                                                                                                                                                                                                                                                                                                                                            | `string \| undefined`       | `undefined`  |
 | `inputFormats` | --              | Override the list of formats accepted on manual entry. Defaults to Django's `TIME_INPUT_FORMATS` list (or a synthesised set covering both 12h and 24h shapes when Django's jsi18n catalog is not loaded). The lenient parser accepts mixed separators, 1- or 2-digit hours/minutes, compact `HHMM`, and case-insensitive AM/PM regardless. | `string[] \| undefined`     | `undefined`  |
 | `invalidLabel` | `invalid-label` |                                                                                                                                                                                                                                                                                                                                            | `string`                    | `''`         |
@@ -48,7 +47,6 @@
 - [material-icon-button](../material-icon-button)
 - [material-dialog](../material-dialog)
 - [material-time-picker](../material-time-picker)
-- [material-button](../material-button)
 
 ### Graph
 ```mermaid
@@ -57,7 +55,6 @@ graph TD;
   material-time-field --> material-icon-button
   material-time-field --> material-dialog
   material-time-field --> material-time-picker
-  material-time-field --> material-button
   material-textfield --> material-icon-button
   material-dialog --> material-icon-button
   material-time-picker --> material-icon-button

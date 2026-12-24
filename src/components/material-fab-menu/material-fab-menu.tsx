@@ -24,6 +24,7 @@ import {
   h,
 } from '@stencil/core';
 import { trackAnchored } from '../../utils/anchor-position';
+import { Ripple } from '../../utils/ripple';
 
 export type MaterialFabMenuSize = 'small' | 'medium' | 'large';
 export type MaterialFabMenuColorSet = 'primary' | 'secondary' | 'tertiary';
@@ -134,6 +135,7 @@ export class MaterialFabMenu {
         this.cleanupTrack = trackAnchored(this.panelEl, this.fabEl, {
           placement: 'top-end',
           offset: 4,
+          unfold: false,
         });
       }
       requestAnimationFrame(() => this.focusFirstItem());
@@ -227,12 +229,13 @@ export class MaterialFabMenu {
           aria-controls={this.panelId}
           aria-label={this.ariaLabel ?? 'Toggle menu'}
           ref={(el) => (this.fabEl = el)}
+          data-ripple
           onClick={this.handleFabClick}
         >
           <span class="state-layer" aria-hidden="true"></span>
-          <span class="icon" aria-hidden="true">
-            {this.open ? this.closeIcon : this.icon}
-          </span>
+          <Ripple />
+          <span class="icon" aria-hidden="true">{this.icon}</span>
+          <span class="icon close" aria-hidden="true">{this.closeIcon}</span>
         </button>
       </Host>
     );

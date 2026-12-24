@@ -22,8 +22,11 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { Field, FieldTone, Supporting, keepFocus, markTabbed } from '../../utils/field';
+import { FieldChip } from '../../utils/field-chips';
 import { gettext } from '../../utils/i18n';
 import { trackAnchored } from '../../utils/anchor-position';
+import { Ripple } from '../../utils/ripple';
 
 export type MaterialAutocompleteVariant = 'filled' | 'outlined';
 
@@ -130,7 +133,6 @@ export class MaterialAutocomplete {
   @Prop() openLabel = '';
 
   @State() open = false;
-  @State() focused = false;
   @State() inputText = '';
   @State() highlightedIndex = -1;
   @State() loading = false;
@@ -147,7 +149,7 @@ export class MaterialAutocomplete {
   private dirty = false; // input text diverged from the committed label
   private inputEl?: HTMLInputElement;
   private popupEl?: HTMLElement;
-  private surfaceEl?: HTMLElement;
+  private fieldEl?: HTMLElement;
   private stopTracking?: () => void;
   private searchTimer = 0;
   private abortCtl?: AbortController;
@@ -408,7 +410,7 @@ export class MaterialAutocomplete {
   /** Drive the manual popover + anchored tracking from the `open` state. */
   private syncPopup() {
     const popup = this.popupEl;
-    const anchor = this.surfaceEl;
+    const anchor = this.fieldEl;
     if (!popup || !anchor) return;
     const isOpen = popup.matches(':popover-open');
     if (this.open && !isOpen) {
@@ -506,8 +508,8 @@ export class MaterialAutocomplete {
     }
   };
 
-  private handleFocus = () => {
-    this.focused = true;
+  private handleFocus = (e: FocusEvent) => {
+    markTabbed(e);
     // Select-all so typing replaces the committed label instead of appending.
     if (!this.multiple && this.inputEl?.value) this.inputEl.select();
   };
@@ -516,7 +518,6 @@ export class MaterialAutocomplete {
     const next = e.relatedTarget as Node | null;
     if (next && this.el.shadowRoot?.contains(next)) return;
     if (next && this.el.contains(next)) return;
-    this.focused = false;
     this.setOpen(false);
     this.revertInput();
   };
@@ -629,35 +630,37 @@ export class MaterialAutocomplete {
 
     return (
       <div
-        class="popup"
+        class="popup md-popup"
         popover="manual"
         role="listbox"
         id="listbox"
         aria-multiselectable={this.multiple ? 'true' : null}
         aria-label={this.label}
         ref={(el) => (this.popupEl = el)}
-        onMouseDown={(e: MouseEvent) => e.preventDefault()}
+        onMouseDown={keepFocus}
       >
         {displayed.map((o, i) => {
           const selected = this.multiple ? this.values.includes(o.value) : o.value === this.value;
           return (
             <div
-              class={[
-                'row',
-                i === this.highlightedIndex ? 'highlighted' : '',
-                selected ? 'selected' : '',
-                o.disabled ? 'disabled' : '',
-              ].filter(Boolean).join(' ')}
+              class={{
+                row: true,
+                highlighted: i === this.highlightedIndex,
+                selected,
+                disabled: !!o.disabled,
+              }}
               role="option"
               id={`opt-${i}`}
               aria-selected={this.multiple ? null : (selected ? 'true' : 'false')}
               aria-checked={this.multiple ? (selected ? 'true' : 'false') : null}
               aria-disabled={o.disabled ? 'true' : null}
+              data-ripple
               onClick={() => this.pick(o)}
               onMouseEnter={() => (this.highlightedIndex = i)}
             >
+              <Ripple />
               {this.multiple && (
-                <span class="row-check-icon" aria-hidden="true">
+                <span class="row-icon" aria-hidden="true">
                   {selected ? 'check_box' : 'check_box_outline_blank'}
                 </span>
               )}
@@ -666,7 +669,7 @@ export class MaterialAutocomplete {
                 {o.supportingText && <span class="row-supporting">{o.supportingText}</span>}
               </span>
               {!this.multiple && selected && (
-                <span class="row-selected-icon" aria-hidden="true">check</span>
+                <span class="row-icon" aria-hidden="true">check</span>
               )}
             </div>
           );
@@ -688,47 +691,24 @@ export class MaterialAutocomplete {
   }
 
   render() {
-    const filled = this.variant === 'filled';
-    const hasLeading = !!this.leadingIcon;
     const hasSelection = this.multiple ? this.values.length > 0 : !!this.value;
-    const isFilled = hasSelection || !!this.inputText || this.focused;
-    const tone = this.error ? 'error' : (this.focused ? 'focused' : 'idle');
+    const locked = this.disabled || this.readOnly;
+    const tone: FieldTone = this.disabled ? 'disabled' : this.error ? 'error' : 'idle';
     const subText = this.error ? this.errorText : this.helpText;
-    const showClear = this.clearable && hasSelection && !this.disabled && !this.readOnly;
-    const clearLabel = this.clearLabel || gettext('Clear selection');
-    const openLabel = this.openLabel || gettext('Open list');
-    const showPlaceholder = !hasSelection && !this.inputText && (this.focused || !this.label);
-    const stopBlur = (e: Event) => e.preventDefault();
-
-    const chip = (v: string) => {
-      const lbl = this.labelFor(v);
-      return (
-        <span class="chip">
-          <span class="chip-label">{lbl}</span>
-          <button
-            type="button"
-            class="chip-remove"
-            aria-label={`${gettext('Remove')} ${lbl}`}
-            disabled={this.disabled || this.readOnly}
-            onClick={(e: Event) => { e.stopPropagation(); this.removeValue(v); }}
-            onMouseDown={stopBlur as any}
-          >
-            <span class="chip-remove-icon" aria-hidden="true">close</span>
-          </button>
-        </span>
-      );
-    };
+    // Chips take the place of the placeholder.
+    const placeholder = this.multiple && hasSelection ? undefined : this.placeholder;
 
     const input = (
       <input
-        class="query"
+        id="input"
+        class="input"
         ref={(el) => (this.inputEl = el)}
         type="text"
         role="combobox"
         autocomplete="off"
         spellcheck={false}
         value={this.inputText}
-        placeholder={showPlaceholder ? this.placeholder : undefined}
+        placeholder={placeholder || ' '}
         disabled={this.disabled}
         readOnly={this.readOnly}
         aria-label={this.label}
@@ -746,102 +726,57 @@ export class MaterialAutocomplete {
       />
     );
 
-    const trailing = (
-      <span class={`trailing ${tone}`}>
-        {this.loading && <span class="spinner" aria-hidden="true">progress_activity</span>}
-        {showClear && (
-          <material-icon-button
-            size="xs"
-            variant="standard"
-            icon="close"
-            aria-label={clearLabel}
-            class="clear-btn"
-            onClick={this.clear}
-            onMouseDown={stopBlur as any}
-          />
-        )}
-        <material-icon-button
-          size="s"
-          variant="standard"
-          icon="arrow_drop_down"
-          aria-label={openLabel}
-          disabled={this.disabled}
-          class={this.open ? 'chevron open' : 'chevron'}
-          onClick={this.toggleMenu}
-          onMouseDown={stopBlur as any}
-        />
-      </span>
-    );
-
-    const leading = hasLeading && (
-      <span class="leading-icon" aria-hidden="true">{this.leadingIcon}</span>
-    );
-
-    const supportingRow = subText && (
-      <div class="supporting-row">
-        <span
-          id="description"
-          class={this.disabled ? 'disabled' : this.error ? 'error' : 'idle'}
-          role={this.error ? 'alert' : undefined}
-        >
-          {subText}
-        </span>
-      </div>
-    );
-
-    const shellCls = [
-      'shell',
-      filled ? 'filled' : 'outlined',
-      hasLeading ? 'leading' : 'no-leading',
-      showClear || this.loading ? 'wide' : 'narrow',
-    ].join(' ');
-
-    const labelCls = [
-      'field-label',
-      filled ? 'filled' : 'outlined',
-      hasLeading ? 'leading' : '',
-      isFilled ? 'shrunk' : 'rest',
-      tone,
-    ].filter(Boolean).join(' ');
-
-    const surfaceCls = [
-      'surface',
-      filled ? 'filled' : '',
-      this.focused ? 'focused' : '',
-      this.disabled ? 'disabled' : '',
-    ].filter(Boolean).join(' ');
-
     return (
       <Host onFocusout={this.handleFocusOut}>
-        <div class="wrapper">
-          <div class={surfaceCls} ref={(el) => (this.surfaceEl = el)} onClick={this.handleShellClick}>
-            {leading}
-            {trailing}
-            <div class={shellCls}>
-              {this.multiple && this.values.map(chip)}
+        <Field
+          ref={(el) => (this.fieldEl = el)}
+          variant={this.variant}
+          tone={tone}
+          label={this.label}
+          required={this.required}
+          floated={!!(hasSelection || this.inputText || placeholder)}
+          leading={this.leadingIcon && (
+            <span class="icon" aria-hidden="true">{this.leadingIcon}</span>
+          )}
+          trailing={[
+            this.loading && <span class="icon spinner" aria-hidden="true">progress_activity</span>,
+            this.clearable && hasSelection && !locked && (
+              <material-icon-button
+                size="s"
+                variant="standard"
+                icon="close"
+                aria-label={this.clearLabel || gettext('Clear selection')}
+                onClick={this.clear}
+                onMouseDown={keepFocus}
+              />
+            ),
+            <material-icon-button
+              size="s"
+              variant="standard"
+              icon="arrow_drop_down"
+              aria-label={this.openLabel || gettext('Open list')}
+              disabled={this.disabled}
+              class={this.open ? 'chevron open' : 'chevron'}
+              onClick={this.toggleMenu}
+              onMouseDown={keepFocus}
+            />,
+          ]}
+          onClick={this.handleShellClick}
+        >
+          {this.multiple ? (
+            <div class="chips">
+              {this.values.map((v) => (
+                <FieldChip
+                  label={this.labelFor(v)}
+                  disabled={locked}
+                  onRemove={(e) => { e.stopPropagation(); this.removeValue(v); }}
+                />
+              ))}
               {input}
             </div>
-            {this.label && (
-              <label class={labelCls}>
-                {this.label}{this.required ? ' *' : ''}
-              </label>
-            )}
-            {filled ? (
-              <span class={`indicator ${tone}`} aria-hidden="true"></span>
-            ) : (
-              <fieldset aria-hidden="true" class={`fieldset ${tone}`}>
-                {this.label && (
-                  <legend class="legend">
-                    <span class={isFilled ? 'legend-text expanded' : 'legend-text'}>
-                      {this.label}{this.required ? ' *' : ''}
-                    </span>
-                  </legend>
-                )}
-              </fieldset>
-            )}
-          </div>
-          {supportingRow}
-        </div>
+          ) : input}
+        </Field>
+        <Supporting tone={tone} text={subText} alert={this.error} />
 
         {this.renderPopup()}
 

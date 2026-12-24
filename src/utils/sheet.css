@@ -1,0 +1,57 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+/* A dialog that slides in from an edge of the screen, and the scrim under it.
+   In with the default spatial spring, out with emphasized accelerate, per
+   m3.material.io/styles/motion. The component says where it comes from:
+   `--sheet-from` for the way in and out, `--sheet-cover` for the shadow in the
+   sheet's color that hides the gap at the edge while the spring overshoots. */
+.md-sheet {
+  --sheet-color: var(--md-sys-color-surface-container-low);
+  --sheet-elevation: var(--md-sys-elevation-1);
+  position: fixed;
+  border: 0;
+  padding: 0;
+  background: var(--sheet-color);
+  color: var(--md-sys-color-on-surface);
+  font-family: inherit;
+  box-shadow:
+    var(--sheet-cover) var(--sheet-color),
+    var(--sheet-elevation);
+  translate: var(--sheet-from);
+  transition:
+    translate var(--md-motion-exit),
+    display 200ms allow-discrete,
+    overlay 200ms allow-discrete;
+}
+
+.md-sheet[open] {
+  translate: none;
+  transition: translate var(--md-motion-panel);
+}
+
+.md-sheet::backdrop {
+  background: color-mix(in srgb, var(--md-sys-color-scrim) 32%, transparent);
+  opacity: 0;
+  transition:
+    opacity 200ms var(--md-sys-motion-spring-default-effects),
+    display 200ms allow-discrete,
+    overlay 200ms allow-discrete;
+}
+
+.md-sheet[open]::backdrop { opacity: 1; }
+
+/* Not nested: Stencil's minifier gives up on the whole file otherwise. */
+@starting-style {
+  .md-sheet[open] { translate: var(--sheet-from); }
+  .md-sheet[open]::backdrop { opacity: 0; }
+}

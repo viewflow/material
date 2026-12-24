@@ -24,9 +24,9 @@ describe('material-option', () => {
     expect(page.root!.getAttribute('aria-selected')).toBe('false');
     expect(page.root!.getAttribute('aria-disabled')).toBeNull();
     expect(page.root!.getAttribute('aria-checked')).toBeNull();
-    const label = page.root!.shadowRoot!.querySelector('.label')!;
+    const label = page.root!.shadowRoot!.querySelector('.row-label')!;
     expect(label.textContent).toBe('Apple');
-    const icon = page.root!.shadowRoot!.querySelector('.leading .icon')!;
+    const icon = page.root!.shadowRoot!.querySelector('.row-icon')!;
     expect(icon.textContent).toBe('eco');
   });
 
@@ -78,7 +78,7 @@ describe('material-option', () => {
       html: `<material-option value="a" label="Apple" multi></material-option>`,
     });
     expect(page.root!.getAttribute('aria-checked')).toBe('false');
-    const glyph = page.root!.shadowRoot!.querySelector('.check-icon')!;
+    const glyph = page.root!.shadowRoot!.querySelector('.row-icon')!;
     expect(glyph.textContent).toBe('check_box_outline_blank');
 
     const selectSpy = jest.fn();
@@ -99,7 +99,7 @@ describe('material-option', () => {
       components: [MaterialOption],
       html: `<material-option value="a" multi selected></material-option>`,
     });
-    const glyph = page.root!.shadowRoot!.querySelector('.check-icon')!;
+    const glyph = page.root!.shadowRoot!.querySelector('.row-icon')!;
     expect(glyph.textContent).toBe('check_box');
 
     const toggleSpy = jest.fn();
@@ -165,8 +165,7 @@ describe('material-option', () => {
       components: [MaterialOption],
       html: `<material-option value="a" label="Apple" supporting-text="A crisp fruit"></material-option>`,
     });
-    const supporting = page.root!.shadowRoot!.querySelector('.supporting-text');
+    const supporting = page.root!.shadowRoot!.querySelector('.row-supporting');
     expect(supporting).not.toBeNull();
-    expect(page.root!.shadowRoot!.querySelector('.row')!.classList.contains('two-line')).toBe(true);
   });
 });

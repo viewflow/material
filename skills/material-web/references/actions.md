@@ -16,7 +16,7 @@ MD3 common button, five styles.
 - `label`, `icon` (leading), `trailing-icon`, `disabled`.
 - `type` — `button` (default) | `submit` | `reset`; `name` / `value` post with the form when used as submit.
 - `href` + `target` / `rel` / `download` — link mode.
-- `shape` (`round` default | `square`), `shape-morph` (animate shape on press), `size` (`xs`–`xl`, default `s`).
+- `shape` (`round` default | `square`; either one morphs on press), `size` (`xs`–`xl`, default `s`).
 - `toggle` — makes it a toggle button; `selected` reflects state, `selectedChange` (`{selected}`) fires.
 - `popover-target` / `popover-target-action` — native Popover API wiring (point at a popover element's id).
 
@@ -36,12 +36,12 @@ Icon-only; `icon` and `aria-label` are both required.
 
 ## material-button-group
 
-Segmented group with optional single/multi selection. Slot `material-button`s, each with a `value`.
+Segmented group with optional single/multi selection. For a selection, slot `toggle` buttons (`material-button` or `material-icon-button`), each with a `value`.
 
 ```html
 <material-button-group selection-mode="single" variant="connected">
-  <material-button value="day" label="Day"></material-button>
-  <material-button value="week" label="Week" selected></material-button>
+  <material-button toggle value="day" label="Day"></material-button>
+  <material-button toggle value="week" label="Week" selected></material-button>
 </material-button-group>
 ```
 
@@ -69,12 +69,14 @@ Primary action + attached menu trigger.
 
 ```html
 <material-fab icon="add" variant="primary-container" aria-label="New" size="large"></material-fab>
+<material-fab icon="add" label="Compose" aria-label="Compose"></material-fab>
 ```
 
 - `variant` — `primary` | `primary-container` (default) | `secondary` | `secondary-container` | `tertiary` | `tertiary-container`.
-- `size` — `small` | `medium` (default) | `large`. `href` link mode. `type`/`name`/`value` for forms.
+- `size` — `small` (56dp) | `medium` (80dp, default) | `large` (96dp).
+- `label` — makes it an extended FAB of the same height; set or remove it at runtime and the FAB grows or shrinks.
+- `href` link mode. `type`/`name`/`value` for forms.
 - `hide-near-end` + `hide-offset` — auto-hide as the page scrolls near the bottom, keeping the FAB clear of the footer.
-- For an extended FAB with a text label, see the demo; the core is icon-first.
 
 ## material-fab-menu (+ material-fab-menu-item)
 

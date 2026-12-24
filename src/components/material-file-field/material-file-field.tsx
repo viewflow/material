@@ -185,7 +185,6 @@ export class MaterialFileField {
           errorText={this.errorText}
           error={this.error}
           dimmed={this.pendingClear}
-          wideTrailing={hasFile}
         >
           {showDownload && (
             <a
@@ -200,38 +199,38 @@ export class MaterialFileField {
               download
             </a>
           )}
-          <span slot="trailing" class="trailing">
-            {hasFile && (
-              <material-icon-button
-                size="s"
-                variant="standard"
-                toggle
-                selected={this.pendingClear}
-                icon="close"
-                selected-icon="undo"
-                disabled={this.disabled}
-                aria-label={
-                  (this.pendingClear ? this.undoLabel : this.clearLabel) ||
-                  undefined
-                }
-                onSelectedChange={this.handleClearToggle as any}
-                // The toggle icon-button dispatches its own native
-                // input/change on selection — stop them here so a clear/undo
-                // click isn't mistaken for the file-field's own value
-                // changing (mirrors material-textfield's password toggle).
-                onInput={(e: Event) => e.stopPropagation()}
-                onChange={(e: Event) => e.stopPropagation()}
-              />
-            )}
+          {hasFile && (
             <material-icon-button
+              slot="trailing"
               size="s"
               variant="standard"
-              icon={hasFile ? 'edit' : 'attach_file'}
+              toggle
+              selected={this.pendingClear}
+              icon="close"
+              selected-icon="undo"
               disabled={this.disabled}
-              aria-label={this.changeLabel || undefined}
-              onClick={this.handleChangeClick}
+              aria-label={
+                (this.pendingClear ? this.undoLabel : this.clearLabel) ||
+                undefined
+              }
+              onSelectedChange={this.handleClearToggle as any}
+              // The toggle icon-button dispatches its own native
+              // input/change on selection — stop them here so a clear/undo
+              // click isn't mistaken for the file-field's own value
+              // changing (mirrors material-textfield's password toggle).
+              onInput={(e: Event) => e.stopPropagation()}
+              onChange={(e: Event) => e.stopPropagation()}
             />
-          </span>
+          )}
+          <material-icon-button
+            slot="trailing"
+            size="s"
+            variant="standard"
+            icon={hasFile ? 'edit' : 'attach_file'}
+            disabled={this.disabled}
+            aria-label={this.changeLabel || undefined}
+            onClick={this.handleChangeClick}
+          />
         </material-textfield>
 
         <input

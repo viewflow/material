@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/material/theme.css" />
   <link rel="stylesheet" href="/static/material/material.css" />
   <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" />
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
 </head>
@@ -112,7 +112,7 @@
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">Indeterminate</h2>
       <p class="text-on-surface-variant text-sm">
-        Outer rotation (~2s) plus a sweep that grows and shrinks (~1.3s); the offset cycle keeps the motion lively.
+        Every 6 seconds the ring makes three turns, stepping ahead at each quarter, while the active arc grows to 87% and shrinks back to 10%.
         For short indeterminate processes (under 5s), prefer <code>material-loading-indicator</code> instead.
       </p>
       <div class="flex flex-wrap items-end gap-10">
@@ -143,26 +143,20 @@
       <h2 class="text-lg font-semibold">In a button</h2>
       <p class="text-on-surface-variant text-sm">
         Per spec § In buttons: replace the icon/label with the indicator while an action is pending.
-        At very small sizes (≤24dp), use the flat shape — the wavy detail isn't visible.
+        It takes the color of the label and loses its track. At very small sizes (≤24dp), use the flat shape — the wavy detail isn't visible.
       </p>
       <div class="flex flex-wrap items-center gap-4">
         <material-button variant="filled">
-          <span style="display:inline-flex;align-items:center;gap:8px">
-            <material-circular-progress size="20" label="Saving"></material-circular-progress>
-            Saving…
-          </span>
+          <material-circular-progress size="20" label="Saving"></material-circular-progress>
+          Saving…
         </material-button>
         <material-button variant="tonal">
-          <span style="display:inline-flex;align-items:center;gap:8px">
-            <material-circular-progress size="20" label="Submitting"></material-circular-progress>
-            Submitting
-          </span>
+          <material-circular-progress size="20" label="Submitting"></material-circular-progress>
+          Submitting
         </material-button>
         <material-button variant="outlined">
-          <span style="display:inline-flex;align-items:center;gap:8px">
-            <material-circular-progress size="20" label="Refreshing"></material-circular-progress>
-            Refreshing
-          </span>
+          <material-circular-progress size="20" label="Refreshing"></material-circular-progress>
+          Refreshing
         </material-button>
       </div>
     </section>
@@ -184,7 +178,7 @@
       <h2 class="text-lg font-semibold">Reduced motion + paused</h2>
       <p class="text-on-surface-variant text-sm">
         <code>prefers-reduced-motion: reduce</code> freezes the animations. Toggle <em>Rendering ▸ Emulate prefers-reduced-motion</em> in DevTools.
-        <code>paused</code> attribute halts the rAF loop on demand.
+        <code>paused</code> attribute halts them on demand.
       </p>
       <div class="flex items-center gap-4">
         <material-circular-progress id="circ-paused" size="64" wavy label="Loading"></material-circular-progress>

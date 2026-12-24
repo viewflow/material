@@ -28,14 +28,15 @@ material-avatar.overflow {
   box-shadow: 0 0 0 2px var(--md-sys-color-surface);
 }
 
+/* !important: a page's reset of all margins would win over ::slotted(). */
 ::slotted(material-avatar:not(:first-child)),
 material-avatar.overflow {
-  margin-inline-start: -0.5rem;
+  margin-inline-start: -0.5rem !important;
 }
 
 :host([size='xs']) ::slotted(material-avatar:not(:first-child)),
 :host([size='xs']) material-avatar.overflow,
 :host([size='s']) ::slotted(material-avatar:not(:first-child)),
 :host([size='s']) material-avatar.overflow {
-  margin-inline-start: -0.375rem;
+  margin-inline-start: -0.375rem !important;
 }

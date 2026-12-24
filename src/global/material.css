@@ -18,6 +18,7 @@
    — Tailwind classes on the markup always win. */
 @import "../components/material-data-table/material-data-table.css" layer(components);
 @import "../components/material-breadcrumbs/material-breadcrumbs.css" layer(components);
+@import "../utils/focus-ring.css";
 
 /* The class-based half of the design system — MD3 type scale and the form/page
    grid — for pages with no Tailwind build. They ship in css/material.css from

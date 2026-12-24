@@ -16,6 +16,7 @@ import {
   Event,
   EventEmitter,
   Host,
+  Listen,
   Prop,
   State,
   Watch,
@@ -47,10 +48,7 @@ interface MaterialCalendarLike extends HTMLElement {
 
 interface MaterialTimePickerLike extends HTMLElement {
   value: string;
-  mode: MaterialDatetimeFieldMode;
-  precision: string;
-  minimum: string;
-  maximum: string;
+  view: 'dial' | 'input';
 }
 
 interface MaterialDialogLike extends HTMLElement {
@@ -117,6 +115,9 @@ export class MaterialDatetimeField {
   @State() pendingTime = '';
   @State() liveError = '';
   @State() view: 'date' | 'time' = 'date';
+  @State() typing = false;
+  /** The window has no room for the dial, only for the fields. */
+  @State() low = false;
 
   @Event() valueChange!: EventEmitter<{ value: string }>;
 
@@ -139,6 +140,15 @@ export class MaterialDatetimeField {
     const list = datetimeInputFormats(undefined, this.effectiveMode());
     if (this.format && !list.includes(this.format)) return [this.format, ...list];
     return list;
+  }
+
+  connectedCallback() {
+    this.onResize();
+  }
+
+  @Listen('resize', { target: 'window' })
+  onResize() {
+    this.low = matchMedia('(max-height: 491px), (min-width: 600px) and (max-height: 603px)').matches;
   }
 
   componentWillLoad() {
@@ -233,20 +243,16 @@ export class MaterialDatetimeField {
     }
 
     this.view = this.viewFromCursor();
+    this.typing = false;
 
     if (this.calendar) {
       this.calendar.min = this.minDate;
       this.calendar.max = this.maxDate;
       this.calendar.value = this.pendingDate;
     }
-    if (this.picker) {
-      this.picker.mode = this.effectiveMode();
-      this.picker.precision = this.precision;
-      this.picker.minimum = this.minTime;
-      this.picker.maximum = this.maxTime;
-      this.picker.value = this.pendingTime;
-    }
-    this.dialog?.show();
+    if (this.picker) this.picker.value = this.pendingTime;
+    // After the render: the dialog focuses the first control it finds.
+    requestAnimationFrame(() => this.dialog?.show());
   };
 
   private snapTime(hhmm: string): string {
@@ -272,14 +278,24 @@ export class MaterialDatetimeField {
     this.view = this.view === 'date' ? 'time' : 'date';
   };
 
+  private toggleTyping = () => {
+    this.typing = !this.typing;
+  };
+
   private confirm = () => {
-    if (!this.pendingDate || !this.pendingTime) return;
+    const wrong = this.picker?.shadowRoot?.querySelector<HTMLElement>('[aria-invalid]');
+    if (wrong && this.view === 'time') {
+      wrong.focus();
+      return;
+    }
     const iso = `${this.pendingDate}T${this.pendingTime}`;
-    if (!this.validateISO(iso)) return;
-    this.value = iso;
-    this.valueChange.emit({ value: iso });
-    this.error = false;
-    this.liveError = '';
+    if (this.pendingDate && this.pendingTime && this.validateISO(iso)) {
+      this.value = iso;
+      this.valueChange.emit({ value: iso });
+      this.error = false;
+      this.liveError = '';
+    }
+    this.dialog?.close('ok');
   };
 
   private validateISO(iso: string): boolean {
@@ -311,10 +327,6 @@ export class MaterialDatetimeField {
   private setPickerRef = (el?: HTMLElement) => {
     if (!el) return;
     this.picker = el as MaterialTimePickerLike;
-    this.picker.mode = this.effectiveMode();
-    this.picker.precision = this.precision;
-    this.picker.minimum = this.minTime;
-    this.picker.maximum = this.maxTime;
     this.picker.value = this.pendingTime || (this.value ? this.value.slice(11, 16) : '');
   };
 
@@ -433,6 +445,7 @@ export class MaterialDatetimeField {
               precision={this.precision}
               minimum={this.minTime}
               maximum={this.maxTime}
+              view={this.typing || this.low ? 'input' : 'dial'}
               hide-actions
               onValueChange={this.handleTimeChange as unknown as (e: Event) => void}
             />
@@ -446,6 +459,15 @@ export class MaterialDatetimeField {
               aria-label={isDate ? timeLabel : dateLabel}
               onClick={this.toggleView}
             />
+            {!isDate && !this.low && (
+              <material-icon-button
+                size="s"
+                variant="standard"
+                icon={this.typing ? 'schedule' : 'keyboard'}
+                aria-label={this.typing ? gettext('Toggle dial picker') : gettext('Toggle input picker')}
+                onClick={this.toggleTyping}
+              />
+            )}
             <span class="dtf__actions-spacer" />
             {/* type="button": this component renders into light DOM
                 (shadow: false), so when the field sits inside a consumer's
@@ -461,7 +483,6 @@ export class MaterialDatetimeField {
               type="button"
               variant="filled"
               label={okLabel}
-              data-dialog-close="ok"
               onClick={this.confirm}
             />
           </div>

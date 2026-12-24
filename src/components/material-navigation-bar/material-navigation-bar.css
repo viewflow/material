@@ -29,13 +29,13 @@
   box-sizing: border-box;
   background: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface);
+  box-shadow: var(--md-sys-elevation-2);
   display: flex;
   align-items: stretch;
 }
 
 .bar.horizontal {
   justify-content: center;
-  gap: 0.5rem;
   padding: 0 1rem;
 }
 

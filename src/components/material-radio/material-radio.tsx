@@ -19,7 +19,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { installRipple, RippleHandle } from '../../utils/ripple';
+import { Ripple } from '../../utils/ripple';
 import { activateOnLabelClick } from '../../utils/form-events';
 
 // MD3 spec: icon 20dp / target 48dp / state-layer 40dp.
@@ -73,25 +73,14 @@ export class MaterialRadio {
     }
   };
 
-  private ripple?: RippleHandle;
-  private teardownLabelActivation?: () => void;
-
   componentDidLoad() {
-    this.ripple = installRipple(this.el.shadowRoot!);
     // External <label for="…"> / internals.labels click activation: select
     // and focus the inner radio button — selection flows through the same
     // `select()` path a real click uses, so the group stays the source of truth.
-    this.teardownLabelActivation = activateOnLabelClick(this.el, () => {
+    activateOnLabelClick(this.el, () => {
       this.select();
       this.el.shadowRoot?.querySelector('button')?.focus();
     });
-  }
-
-  disconnectedCallback() {
-    this.ripple?.destroy();
-    this.ripple = undefined;
-    this.teardownLabelActivation?.();
-    this.teardownLabelActivation = undefined;
   }
 
   render() {
@@ -116,7 +105,7 @@ export class MaterialRadio {
         onKeyDown={this.handleKeyDown}
       >
         <span class={stateLayerCls} aria-hidden="true">
-          <span class="md-ripple" aria-hidden="true"></span>
+          <Ripple />
         </span>
         <span class={ringCls}>
           {/* Always rendered so the dot can scale in — a conditionally rendered

@@ -327,8 +327,8 @@
    * one with exiting, which is what Tailwind's out/in already mean — so
    * `ease-out` on an enter transition is correct without thinking about it.
    * The MD3-named aliases below are there for the cases where standard vs
-   * emphasized matters, and for the two spring curves, which have no Tailwind
-   * equivalent at all.
+   * emphasized matters, and for the springs, which have no Tailwind equivalent
+   * at all: pair them with the duration given in system.css.
    */
   --ease-out: var(--md-sys-motion-easing-emphasized-decelerate);
   --ease-in: var(--md-sys-motion-easing-emphasized-accelerate);
@@ -342,7 +342,11 @@
   --ease-emphasized-accelerate: var(--md-sys-motion-easing-emphasized-accelerate);
   --ease-linear: var(--md-sys-motion-easing-linear);
   --ease-spring-fast-spatial: var(--md-sys-motion-spring-fast-spatial);
+  --ease-spring-default-spatial: var(--md-sys-motion-spring-default-spatial);
+  --ease-spring-slow-spatial: var(--md-sys-motion-spring-slow-spatial);
+  --ease-spring-fast-effects: var(--md-sys-motion-spring-fast-effects);
   --ease-spring-default-effects: var(--md-sys-motion-spring-default-effects);
+  --ease-spring-slow-effects: var(--md-sys-motion-spring-slow-effects);
 
   /* Named durations sit alongside Tailwind's numeric `duration-150`, which
      keeps working — these add `duration-short2`, `duration-medium4`, …

@@ -262,29 +262,35 @@ describe('material-textfield', () => {
     expect(submitSpy).toHaveReceivedEventTimes(1);
   });
 
-  // Expected values are Google's md.comp.{outlined,filled}-text-field.disabled.* tokens.
-  it('disabled: label, input, icon and supporting text are on-surface at 38%', async () => {
+  it('a press anywhere in the box focuses the input, and the ring is for Tab alone', async () => {
     const page = await newE2EPage();
-    const attrs = 'label="L" value="V" help-text="H" leading-icon="add" disabled';
     await page.setContent(`
-      <style>:root { --md-sys-color-on-surface: rgb(0, 0, 0); }</style>
-      <material-textfield ${attrs}></material-textfield>
-      <material-textfield ${attrs} variant="filled"></material-textfield>
+      <style>:root { --md-sys-color-outline-variant: #ccc; --md-sys-color-primary: #00f; }</style>
+      <material-textfield label="Name" leading-icon="person"></material-textfield>
     `);
+    const state = () =>
+      page.evaluate(() => {
+        const root = document.querySelector('material-textfield')!.shadowRoot!;
+        const { outlineWidth } = getComputedStyle(root.querySelector('.field')!);
+        return [root.activeElement?.id, outlineWidth];
+      });
 
-    const painted = await page.evaluate(() =>
-      Array.from(document.querySelectorAll('material-textfield')).map((el) => {
-        const style = (selector: string) => getComputedStyle(el.shadowRoot!.querySelector(selector)!);
-        return Array.from(new Set(['.label', '.input', '.icon', '#description'].map((selector) => style(selector).color)));
-      }),
-    );
-    expect(painted).toEqual([['color(srgb 0 0 0 / 0.38)'], ['color(srgb 0 0 0 / 0.38)']]);
+    await page.keyboard.press('Tab');
+    expect(await state()).toEqual(['input', '3px']);
+    await page.keyboard.press('Tab');
+    expect(await state()).toEqual([null, '1px']);
+
+    const [x, y] = await page.evaluate(() => {
+      const box = document.querySelector('material-textfield')!.getBoundingClientRect();
+      return [box.left + 20, box.top + 28];
+    });
+    await page.mouse.click(x, y);
+    expect(await state()).toEqual(['input', '1px']);
   });
 });
 
-// material-textarea, material-select and material-autocomplete draw the same
-// frame on their own, so all four are held to Google's tokens here:
-// md.comp.{filled,outlined}-{text-field,select,autocomplete}.
+// These all draw the box of utils/field.css, held here to Google's
+// md.comp.text-fields tokens.
 describe('states of the text fields', () => {
   const OPTION = '<material-option value="a" selected>A</material-option>';
   const FIELDS: { [name: string]: (attrs: string) => string } = {
@@ -293,144 +299,149 @@ describe('states of the text fields', () => {
     select: (attrs) => `<material-select ${attrs}>${OPTION}</material-select>`,
     'multiple select': (attrs) => `<material-select multiple ${attrs}>${OPTION}</material-select>`,
     autocomplete: (attrs) => `<material-autocomplete ${attrs}>${OPTION}</material-autocomplete>`,
+    'multiple autocomplete': (attrs) => `<material-autocomplete multiple ${attrs}>${OPTION}</material-autocomplete>`,
   };
-  const ROLES = ['primary', 'error', 'on-error-container', 'on-surface', 'on-surface-variant', 'outline'];
-  const PALETTE = ROLES.map((role, i) => `--md-sys-color-${role}: rgb(${i + 1}, 0, 0);`).join(' ');
+  const ROLES = [
+    'surface-container', 'outline-variant', 'on-surface', 'on-surface-variant',
+    'primary', 'error', 'on-error', 'error-container', 'secondary-container', 'on-secondary-container',
+  ];
+  const PALETTE = `<style>:root {
+    ${ROLES.map((role, i) => `--md-sys-color-${role}: rgb(${i + 1}, 0, 0);`).join(' ')}
+    --md-focus-ring-width: 3px;
+  }</style>`;
+  const color = (role: string) => `var(--md-sys-color-${role})`;
+  const mix = (role: string, percent: number, over = 'transparent') =>
+    `color-mix(in srgb, ${color(role)} ${percent}%, ${over})`;
 
-  // Puts the nth field of the page into a state with the real mouse and focus,
-  // then names the color role of each part.
-  const paint = async (page: E2EPage, index: number, state: 'rest' | 'hover' | 'focus') => {
+  const soft = color('on-surface-variant');
+  const dim = mix('on-surface', 38);
+  const ring = color('primary');
+  const error = color('error');
+  // The box, its line, and the color shared by the label, the trailing icon and
+  // the text below.
+  const LOOKS: { [variant: string]: { [state: string]: string[] } } = {
+    filled: {
+      rest: [color('surface-container'), 'transparent', soft],
+      hover: [mix('on-surface', 8, color('surface-container')), 'transparent', soft],
+      tab: [mix('on-surface', 10, color('surface-container')), ring, soft],
+      error: [color('error-container'), 'transparent', error],
+      'error hover': [mix('on-error', 8, color('error-container')), 'transparent', error],
+      'error tab': [mix('on-error', 10, color('error-container')), ring, error],
+      'disabled hover': [mix('on-surface', 10), 'transparent', dim],
+    },
+    outlined: {
+      rest: ['transparent', color('outline-variant'), soft],
+      hover: [mix('on-surface', 8), color('outline-variant'), soft],
+      tab: [mix('on-surface', 10), ring, soft],
+      error: ['transparent', error, error],
+      'error hover': [mix('on-error', 8), error, error],
+      'error tab': [mix('on-error', 10), ring, error],
+      'disabled hover': ['transparent', mix('on-surface', 12), dim],
+    },
+  };
+
+  // Computes the colors as the browser does, so that they can be compared.
+  const compute = (page: E2EPage, colors: string[]) =>
+    page.evaluate((list) => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      const computed = list.map((value) => {
+        probe.style.color = value;
+        return getComputedStyle(probe).color;
+      });
+      probe.remove();
+      return computed;
+    }, colors);
+
+  // Puts the nth field of the page into a state with the real mouse and keyboard.
+  const paint = async (page: E2EPage, index: number, state: string) => {
+    if (state.endsWith('tab')) await page.keyboard.press('Tab');
     const [x, y] = await page.evaluate((i, focused) => {
       const host = document.querySelectorAll('[label]')[i];
       const root = host.shadowRoot!.querySelector('material-textfield')?.shadowRoot ?? host.shadowRoot!;
-      const target = root.querySelector<HTMLElement>('#input, .query, .shell[tabindex]')!;
-      if (focused) target.focus();
-      else target.blur();
-      const box = host.getBoundingClientRect();
-      return [box.left + box.width / 2, box.top + 20];
-    }, index, state === 'focus');
-    await page.mouse.move(state === 'hover' ? x : 0, state === 'hover' ? y : 0);
+      const control = root.querySelector<HTMLElement>('#input')!;
+      if (focused) control.focus();
+      else control.blur();
+      const box = root.querySelector('.field')!.getBoundingClientRect();
+      return [box.left + 4, box.top + 4];
+    }, index, state.endsWith('tab'));
+    await page.mouse.move(state.endsWith('hover') ? x : 0, state.endsWith('hover') ? y : 0);
     await page.waitForChanges();
 
-    return page.evaluate((i, roles) => {
-      const outer = document.querySelectorAll('[label]')[i].shadowRoot!;
-      const root = outer.querySelector('material-textfield')?.shadowRoot ?? outer;
-      const arrow = outer.querySelector('material-icon-button')?.shadowRoot;
+    return page.evaluate((i) => {
+      const host = document.querySelectorAll('[label]')[i].shadowRoot!;
+      const root = host.querySelector('material-textfield')?.shadowRoot ?? host;
+      const button = host.querySelector('material-icon-button')?.shadowRoot;
       root.getAnimations().forEach((animation) => animation.finish());
-      arrow?.getAnimations().forEach((animation) => animation.finish());
+      button?.getAnimations().forEach((animation) => animation.finish());
 
-      const style = (selector: string, from: ShadowRoot = root) => {
-        const el = from.querySelector(selector);
-        return el && getComputedStyle(el);
-      };
-      const role = (color?: string) => (color ? roles[parseInt(color.slice(4), 10) - 1] ?? color : null);
-      const underline = style('.indicator');
-      const outline = style('.fieldset');
+      const style = (selector: string, from: ShadowRoot = root) => getComputedStyle(from.querySelector(selector)!);
+      const { backgroundColor, outlineColor, outlineWidth } = style('.field');
       return {
-        label: role(style('.label, .field-label')?.color),
-        line: underline
-          ? `${underline.height} ${role(underline.backgroundColor)}`
-          : `${outline!.borderTopWidth} ${role(outline!.borderTopColor)}`,
-        leading: role(style('.icon.leading, .leading-icon')?.color),
-        trailing: role((arrow ? style('[part="visual"]', arrow) : style('.icon.trailing, .trailing'))?.color),
+        box: backgroundColor,
+        line: [outlineColor, outlineWidth],
+        tones: [style('.label').color, style('#description').color,
+          (button ? style('[part="visual"]', button) : style('.trailing')).color],
+        // A textarea has none.
+        leading: root.querySelector('.leading') && style('.leading').color,
       };
-    }, index, ROLES);
+    }, index);
   };
 
   for (const name of Object.keys(FIELDS)) {
-    for (const variant of ['filled', 'outlined']) {
-      it(`${name}, ${variant}: 3dp line in focus only, an error darkens on hover`, async () => {
+    for (const variant of Object.keys(LOOKS)) {
+      it(`${name}, ${variant}: every state has Google's colors`, async () => {
         const page = await newE2EPage();
-        const attrs = `label="L" leading-icon="add" variant="${variant}"`;
+        const attrs = `label="L" help-text="H" error-text="E" leading-icon="add" variant="${variant}"`;
         await page.setContent(`
-          <style>:root { ${PALETTE} }</style>
+          ${PALETTE}<style>body { display: grid; gap: 1rem; margin: 1rem; }</style>
           ${FIELDS[name](attrs)}
           ${FIELDS[name](`${attrs} error`)}
+          ${FIELDS[name](`${attrs} error disabled`)}
         `);
         await page.waitForChanges();
 
-        const muted = 'on-surface-variant';
-        const leading = name === 'textarea' ? null : muted;
-        const underlined = variant === 'filled';
-        expect(await paint(page, 0, 'rest')).toEqual({
-          label: muted, line: `1px ${underlined ? muted : 'outline'}`, leading, trailing: muted,
-        });
-        expect(await paint(page, 0, 'hover')).toEqual({
-          label: underlined || name === 'autocomplete' ? muted : 'on-surface',
-          line: '1px on-surface', leading, trailing: muted,
-        });
-        expect(await paint(page, 0, 'focus')).toEqual({
-          label: 'primary', line: '3px primary', leading,
-          trailing: name.endsWith('select') ? 'primary' : muted,
-        });
-
-        expect(await paint(page, 1, 'rest')).toEqual({
-          label: 'error', line: '1px error', leading, trailing: 'error',
-        });
-        expect(await paint(page, 1, 'hover')).toEqual({
-          label: 'on-error-container', line: '1px on-error-container', leading, trailing: 'on-error-container',
-        });
-        expect(await paint(page, 1, 'focus')).toEqual({
-          label: 'error', line: '3px error', leading, trailing: 'error',
-        });
+        for (const state of Object.keys(LOOKS[variant])) {
+          const index = state.startsWith('disabled') ? 2 : state.startsWith('error') ? 1 : 0;
+          const [box, line, tone, leading] =
+            await compute(page, [...LOOKS[variant][state], index === 2 ? dim : soft]);
+          expect({ state, ...await paint(page, index, state) }).toEqual({
+            state, box, line: [line, state.endsWith('tab') ? '3px' : '1px'], tones: [tone, tone, tone],
+            leading: name === 'textarea' ? null : leading,
+          });
+        }
       });
     }
   }
 
-  it('the outline does not cross the label at a fractional screen scale', async () => {
+  it('chips in a field are the colors of an input chip, disabled included', async () => {
     const page = await newE2EPage();
-    await page.setViewport({ width: 600, height: 600, deviceScaleFactor: 1.25 });
-    await page.setContent(`
-      <style>
-        :root { --md-sys-color-outline: #000; --md-sys-color-on-surface-variant: transparent; }
-        body { display: grid; gap: 1rem; background: #fff; }
-      </style>
-      ${Object.keys(FIELDS).map((name) => FIELDS[name]('label="Label" value="a" variant="outlined"')).join('')}
-    `);
+    const fields = ['multiple select', 'multiple autocomplete'].map((name) => FIELDS[name]);
+    await page.setContent(PALETTE + fields.map((field) => field('label="L"') + field('label="L" disabled')).join(''));
     await page.waitForChanges();
 
-    const gaps = await page.evaluate(() =>
+    const painted = await page.evaluate(() =>
       Array.from(document.querySelectorAll('[label]')).map((host) => {
-        const root = host.shadowRoot!.querySelector('material-textfield')?.shadowRoot ?? host.shadowRoot!;
-        root.getAnimations().forEach((animation) => animation.finish());
-        const { left, top, width } = root.querySelector('.legend')!.getBoundingClientRect();
-        return { x: left + 2, y: top - 2, width: width - 4, height: 10 };
+        const style = (selector: string) => getComputedStyle(host.shadowRoot!.querySelector(selector)!);
+        return [style('.chip').backgroundColor, style('.chip').color, style('.chip-remove').color];
       }),
     );
-    for (const clip of gaps) {
-      const png: string = await (page as any).screenshot({ encoding: 'base64', clip });
-      const darkest = await page.evaluate(async (src) => {
-        const image = new Image();
-        image.src = `data:image/png;base64,${src}`;
-        await image.decode();
-        const context = document.createElement('canvas').getContext('2d')!;
-        // The clip ends between device pixels: such an edge is transparent.
-        context.fillStyle = '#fff';
-        context.fillRect(0, 0, image.width, image.height);
-        context.drawImage(image, 0, 0);
-        return Math.min(...Array.from(context.getImageData(0, 0, image.width, image.height).data));
-      }, png);
-      expect(darkest).toBe(255);
-    }
+    const [box, text, dimBox, dimText] = await compute(page, [
+      color('secondary-container'), color('on-secondary-container'), mix('on-surface', 10), dim,
+    ]);
+    const enabled = [box, text, text];
+    const disabled = [dimBox, dimText, dimText];
+    expect(painted).toEqual([enabled, disabled, enabled, disabled]);
   });
 
-  it('the filled line stays visible in forced colors', async () => {
+  it('forced colors draw a line around the filled box, and the ring', async () => {
     const page = await newE2EPage();
-    const names = Object.keys(FIELDS);
-    await page.setContent(`
-      <style>:root { ${PALETTE} } body { background: Canvas; }</style>
-      ${names.map((name) => FIELDS[name]('label="L" variant="filled"')).join('')}
-    `);
+    await page.setContent(`${PALETTE}${FIELDS.textfield('label="L" variant="filled" leading-icon="add" help-text="H"')}`);
     const client = await (page as any).target().createCDPSession();
     await client.send('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
     await page.waitForChanges();
 
-    const canvas = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
-    for (let i = 0; i < names.length; i++) {
-      for (const state of ['rest', 'hover', 'focus'] as const) {
-        const { line } = await paint(page, i, state);
-        expect(`${names[i]} ${state} ${line}`).not.toContain(canvas);
-      }
-    }
+    const [text, highlight] = await compute(page, ['CanvasText', 'Highlight']);
+    expect((await paint(page, 0, 'rest')).line).toEqual([text, '1px']);
+    expect((await paint(page, 0, 'tab')).line).toEqual([highlight, '3px']);
   });
 });

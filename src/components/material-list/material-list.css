@@ -10,27 +10,33 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-/* Preflight normally provides this; restore it now that the component no
-   longer adopts the shared Tailwind stylesheet. */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
+/* Google's md.comp.list. The items read these: they are in a shadow root of
+   their own. */
 :host {
-  display: block;
-  background: var(--md-sys-color-surface);
-  color: var(--md-sys-color-on-surface);
+  --list-item-color: transparent;
+  --list-item-height: 3.5rem;
+  --list-item-space: 0.625rem;
+  display: flex;
+  flex-direction: column;
 }
 
-/* Windows High Contrast: the surface background is forced to Canvas, same
-   as the page behind it, so a list used as a floating/overlay surface (e.g.
-   inside a popover) blends in with nothing to separate it. A CanvasText edge
-   keeps it legible as its own surface. */
-@media (forced-colors: active) {
-  :host {
-    border: 1px solid CanvasText;
-  }
+:host([segmented]) {
+  --list-item-color: var(--md-sys-color-surface);
+  gap: 0.125rem;
 }
+
+:host([dense]) {
+  --list-item-height: 3rem;
+  --list-item-space: 0.25rem;
+}
+
+/* The outer corners of the first and the last item. */
+::slotted(*) {
+  --list-corner-top: 0px;
+  --list-corner-bottom: 0px;
+}
+::slotted(:first-child) { --list-corner-top: 1rem; }
+::slotted(:last-child) { --list-corner-bottom: 1rem; }
 
 /* `hidden` is a global attribute, but a :host display declaration outranks the
    UA's [hidden] rule, so it has to be restated here or hiding the element from

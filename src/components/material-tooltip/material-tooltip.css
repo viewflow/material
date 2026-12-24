@@ -10,50 +10,34 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/popup.css";
+
 /* Measurements per m3.material.io/components/tooltips/specs. */
 
 :host { display: contents; }
 
 [part="surface"] {
-  /* Reset the popover UA defaults (inset:0; margin:auto centering) and keep
-     position:fixed so `trackAnchored` can drive top/left. When rendered as a
-     `popover="hint"` element it is promoted to the top layer (above modal
-     dialogs); the z-index is a no-op there but keeps the non-popover fallback
-     (older browsers) stacked above page content. */
-  position: fixed;
-  inset: auto;
+  /* `trackAnchored` drives top/left. As a `popover="hint"` it is in the top
+     layer; the z-index is for a persistent rich tooltip, which is not. */
   top: 0;
   left: 0;
-  margin: 0;
   z-index: 1000;
-  opacity: 0;
   pointer-events: none;
   box-sizing: border-box;
-  border: none;
   background: none;
   overflow: visible;
-  /* allow-discrete lets the fade play across the popover display swap. */
-  transition:
-    opacity 120ms linear,
-    overlay 120ms allow-discrete,
-    display 120ms allow-discrete;
 }
 
-/* Visible in either mode: `[open]` reflects for the non-popover fallback,
-   `:popover-open` matches when shown via the Popover API. */
-:host([open]) [part="surface"],
-[part="surface"]:popover-open { opacity: 1; }
-:host([variant="rich"][open]) [part="surface"],
-:host([variant="rich"]) [part="surface"]:popover-open { pointer-events: auto; }
-
-@starting-style {
-  [part="surface"]:popover-open { opacity: 0; }
+:host([open]) [part="surface"]:not([popover]) {
+  opacity: 1;
 }
+:host([variant="rich"][open]) [part="surface"] { pointer-events: auto; }
 
 :host([variant="plain"]) [part="surface"] {
+  min-width: 2.5rem;
   min-height: 1.5rem;
   padding: 0.25rem 0.5rem;
-  border-radius: 9999px;
+  border-radius: 0.25rem;
   background: var(--md-sys-color-inverse-surface);
   color: var(--md-sys-color-inverse-on-surface);
   font-family: inherit;
@@ -63,7 +47,8 @@
   letter-spacing: 0.025rem;
   display: inline-flex;
   align-items: center;
-  max-width: 17.5rem;
+  justify-content: center;
+  max-width: 20rem;
 }
 
 :host([variant="rich"]) [part="surface"] {
@@ -76,7 +61,7 @@
   line-height: 1.25rem;
   font-weight: 400;
   max-width: 20rem;
-  box-shadow: 0 2px 6px rgb(0 0 0 / .15);
+  box-shadow: var(--md-sys-elevation-2);
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
@@ -97,10 +82,10 @@
 
 :host([variant="rich"]) [part="actions"] {
   display: flex;
-  gap: 0.5rem;
   /* Spec: 12dp from bottom of body to button area. The surface's 4dp column
-     gap contributes 4dp, so 8dp here totals 12dp. */
-  margin-top: 0.5rem;
+     gap contributes 4dp, so 8dp here totals 12dp. The label of the first
+     button, 16dp from its edge, stands right under the text. */
+  margin: 0.5rem -1rem 0;
 }
 
 /* `hidden` is a global attribute, but a :host display declaration outranks the

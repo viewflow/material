@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/ripple.css";
+
 /* Measurements/colors per m3.material.io/components/cards/specs. */
 
 :host { display: block; }
@@ -36,7 +38,7 @@
      resolves to auto and changes nothing. */
   height: 100%;
   cursor: default;
-  transition: box-shadow 120ms linear;
+  transition: box-shadow var(--md-motion-effects);
 }
 
 button[part="surface"] {
@@ -46,10 +48,7 @@ button[part="surface"] {
 
 :host([variant="elevated"]) [part="surface"] {
   background: var(--md-sys-color-surface-container-low);
-  box-shadow:
-    0 2px 1px -1px rgb(0 0 0 / .2),
-    0 1px 1px 0 rgb(0 0 0 / .14),
-    0 1px 3px 0 rgb(0 0 0 / .12);
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 :host([variant="filled"]) [part="surface"] {
@@ -84,29 +83,24 @@ button[part="surface"] {
   z-index: 1;
 }
 
-::slotted([slot="headline"]) {
+/* On the slot, for the content to inherit it: the reset of a page, `h3 { font:
+   inherit }`, wins over ::slotted(). */
+slot[name="headline"] {
   font-weight: 500;
   font-size: 1rem;
   line-height: 1.5rem;
-  color: var(--md-sys-color-on-surface);
-  margin: 0;
 }
-
-::slotted([slot="subhead"]) {
-  font-weight: 400;
+slot:is([name="subhead"], [name="supporting"]) {
+  color: var(--md-sys-color-on-surface-variant);
   font-size: 0.875rem;
   line-height: 1.25rem;
-  color: var(--md-sys-color-on-surface-variant);
+}
+::slotted(:is([slot="headline"], [slot="subhead"], [slot="supporting"])) {
   margin: 0;
+  font: inherit;
+  color: inherit;
 }
-
-::slotted([slot="supporting"]) {
-  font-weight: 400;
-  font-size: 0.875rem;
-  line-height: 1.25rem;
-  color: var(--md-sys-color-on-surface-variant);
-  margin: 0.5rem 0 0 0;
-}
+::slotted([slot="supporting"]) { margin-top: 0.5rem !important; }
 
 [part="actions"] {
   position: relative;
@@ -140,31 +134,23 @@ button[part="surface"] {
 :host([href]) [part="surface"]:focus-visible [part="state-layer"],
 :host([clickable]) [part="surface"]:focus-visible [part="state-layer"] { opacity: 0.10; }
 
-:host([href]) [part="surface"]:active [part="state-layer"],
-:host([clickable]) [part="surface"]:active [part="state-layer"] { opacity: 0.10; }
-
 :host([variant="elevated"][href]) [part="surface"]:hover,
 :host([variant="elevated"][clickable]) [part="surface"]:hover {
-  box-shadow:
-    0 3px 3px -2px rgb(0 0 0 / .2),
-    0 3px 4px 0 rgb(0 0 0 / .14),
-    0 1px 8px 0 rgb(0 0 0 / .12);
+  box-shadow: var(--md-sys-elevation-2);
 }
 
 :host([variant="filled"][href]) [part="surface"]:hover,
 :host([variant="filled"][clickable]) [part="surface"]:hover,
 :host([variant="outlined"][href]) [part="surface"]:hover,
 :host([variant="outlined"][clickable]) [part="surface"]:hover {
-  box-shadow:
-    0 2px 1px -1px rgb(0 0 0 / .2),
-    0 1px 1px 0 rgb(0 0 0 / .14),
-    0 1px 3px 0 rgb(0 0 0 / .12);
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 :host([href]) [part="surface"]:focus-visible,
 :host([clickable]) [part="surface"]:focus-visible {
-  outline: 3px solid var(--md-sys-color-secondary);
-  outline-offset: 0.125rem;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 :host([disabled]) [part="surface"] {

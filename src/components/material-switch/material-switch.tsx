@@ -20,7 +20,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { installRipple, RippleHandle } from '../../utils/ripple';
+import { Ripple } from '../../utils/ripple';
 import { dispatchNativeEvents, activateOnLabelClick } from '../../utils/form-events';
 
 @Component({
@@ -119,24 +119,13 @@ export class MaterialSwitch {
     }
   };
 
-  private ripple?: RippleHandle;
-  private teardownLabelActivation?: () => void;
-
   componentDidLoad() {
-    this.ripple = installRipple(this.el.shadowRoot!);
     // External <label for="…"> / internals.labels click activation: toggle
     // and focus the inner switch.
-    this.teardownLabelActivation = activateOnLabelClick(this.el, () => {
+    activateOnLabelClick(this.el, () => {
       this.toggle();
       this.el.shadowRoot?.querySelector('button')?.focus();
     });
-  }
-
-  disconnectedCallback() {
-    this.ripple?.destroy();
-    this.ripple = undefined;
-    this.teardownLabelActivation?.();
-    this.teardownLabelActivation = undefined;
   }
 
   render() {
@@ -166,7 +155,7 @@ export class MaterialSwitch {
       >
         <span class="track" aria-hidden="true">
           <span class="state-layer">
-            <span class="md-ripple" aria-hidden="true"></span>
+            <Ripple />
           </span>
           <span class="handle">
             {/* Both glyphs render whenever supplied; opacity/transform (in

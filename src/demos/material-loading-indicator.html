@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/material/theme.css" />
   <link rel="stylesheet" href="/static/material/material.css" />
   <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" />
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
 </head>
@@ -19,7 +19,7 @@
       <div>
         <h1 class="text-xl font-bold">material-loading-indicator</h1>
         <p class="text-on-surface-variant text-sm">
-          MD3 Expressive loading indicator — spins while morphing through 7 shapes (~4.7s cycle).
+          MD3 Expressive loading indicator — morphs through 7 shapes, a new one every 0.65 seconds, turning as it goes.
           <code>default</code> sits on a surface; <code>contained</code> adds a primary-container disk for placement over content.
         </p>
       </div>
@@ -139,10 +139,8 @@
       </p>
       <div class="flex flex-wrap items-center gap-4">
         <material-button id="loading-btn" variant="filled">
-          <span style="display:inline-flex;align-items:center;gap:8px">
-            <material-loading-indicator size="20" variant="contained" label="Saving"></material-loading-indicator>
-            Saving…
-          </span>
+          <material-loading-indicator size="20" variant="contained" label="Saving"></material-loading-indicator>
+          Saving…
         </material-button>
         <material-button id="toggle-pause" variant="outlined">Toggle paused</material-button>
         <span id="pause-state" class="text-sm text-on-surface-variant">running</span>
@@ -152,7 +150,7 @@
     <section class="space-y-3">
       <h2 class="text-lg font-semibold">Reduced motion</h2>
       <p class="text-on-surface-variant text-sm">
-        When the OS reports <code>prefers-reduced-motion: reduce</code>, the morph is held on shape #4 (squircle) and the spin slows to ~12s per turn.
+        When the OS reports <code>prefers-reduced-motion: reduce</code>, it stays with one shape and turns slowly, 12 seconds a turn.
         Toggle <em>Rendering ▸ Emulate prefers-reduced-motion</em> in DevTools to preview.
       </p>
       <div class="flex items-center gap-6">

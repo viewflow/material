@@ -14,8 +14,9 @@ Vertical list. The list owns selection mode and keyboard roving; items are slott
 </material-list>
 ```
 
-- List: `selection` — `none` (default) | `single` | `multi`; `selection-trigger` (`control` = only the checkbox/radio toggles, vs whole-row); `activation` (`manual` default — the list only emits and you own `active`; `auto` — the list keeps one row highlighted, for master-detail markup with no state of its own); `dense`; `variant` (`baseline` | `expressive`).
+- List: `selection` — `none` (default) | `single` | `multi`; `selection-trigger` (`control` = only the checkbox/radio toggles, vs whole-row); `activation` (`manual` default — the list only emits and you own `active`; `auto` — the list keeps one row highlighted, for master-detail markup with no state of its own); `dense`; `segmented` (every item in a container of its own, with gaps — put such a list on a `bg-surface-container` background).
 - Event: `materialListSelect` (`{value}`) when selection changes.
+- Dividers are for a list that lies directly on the page. A list in a card or a pane is `segmented` instead, without dividers.
 
 **Selectable list** — put a `material-checkbox` (multi) or `material-radio` (single) in `slot="leading"`; the list drives its state and accessibility. Set `selected` + the control's `checked` on the initially-chosen rows.
 

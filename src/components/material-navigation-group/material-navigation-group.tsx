@@ -21,6 +21,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { NavigationItem, layoutChange, markWidth } from '../../utils/navigation-item';
 
 // Expandable group for the navigation rail — an accordion of nested
 // <material-navigation-item>s, patterned after the m3.material.io sidebar
@@ -63,7 +64,7 @@ export class MaterialNavigationGroup {
 
   @Event() materialGroupToggle!: EventEmitter<{ open: boolean }>;
 
-  private variantChanged = false;
+  private oldWidth?: number;
 
   componentWillLoad() {
     if (this.storageKey && typeof localStorage !== 'undefined') {
@@ -84,8 +85,8 @@ export class MaterialNavigationGroup {
   }
 
   @Watch('variant')
-  onVariantChange(newValue: string, oldValue: string) {
-    if (oldValue !== undefined && newValue !== oldValue) this.variantChanged = true;
+  onVariantChange() {
+    this.oldWidth = markWidth(this.el);
   }
 
   /** Focus the header button — used by the rail's arrow-key navigation. */
@@ -105,93 +106,39 @@ export class MaterialNavigationGroup {
     this.open = !this.open;
   };
 
-  private morphClass() {
-    return this.variantChanged ? ' morph-in' : '';
-  }
-
-  private stateLayer() {
-    return <span class="state-layer" aria-hidden="true" />;
-  }
-
-  // Same anatomy as a collapsed navigation item; the chevron is omitted —
-  // activation always expands, so aria-expanded stays false until then.
-  private renderCollapsed() {
-    return (
-      <button
-        type="button"
-        key="collapsed"
-        class="root"
-        aria-expanded="false"
-        aria-label={this.ariaLabel ?? this.label}
-        onClick={this.handleClick}
-      >
-        <span class={'item-collapsed' + this.morphClass()}>
-          <span class="indicator">
-            {this.stateLayer()}
-            {this.icon && (
-              <span class="icon" aria-hidden="true">
-                {this.icon}
-              </span>
-            )}
-          </span>
-          <span class="label-collapsed">{this.label}</span>
-        </span>
-      </button>
-    );
-  }
-
-  private renderExpanded() {
-    return [
-      <button
-        type="button"
-        key="expanded"
-        class="root"
-        aria-expanded={this.open ? 'true' : 'false'}
-        aria-controls="group-items"
-        aria-label={this.ariaLabel ?? this.label}
-        onClick={this.handleClick}
-      >
-        <span class={'item-expanded' + this.morphClass()}>
-          {this.stateLayer()}
-          {this.icon && (
-            <span class="icon" aria-hidden="true">
-              {this.icon}
-            </span>
-          )}
-          <span class={this.icon ? 'label-expanded with-icon' : 'label-expanded'}>
-            {this.label}
-          </span>
-          <span class="chevron" aria-hidden="true">
-            arrow_drop_down
-          </span>
-        </span>
-      </button>,
-      // Height animates via grid-template-rows 0fr→1fr; `inert` (not
-      // visibility) keeps closed content unfocusable without hiding it
-      // mid-animation.
-      <div
-        id="group-items"
-        class="group-items"
-        style={{ gridTemplateRows: this.open ? '1fr' : '0fr' }}
-        inert={!this.open}
-        aria-hidden={this.open ? undefined : 'true'}
-      >
-        <div class="group-items-inner">
-          {/* Indent so a sub-item's label (own ps-4) starts under the header
-              label: header = ps-4 + 24dp icon + ms-3 gap = 52dp text offset,
-              children container adds the missing 36dp (52 − 16). */}
-          <div class={this.icon ? 'group-children with-icon' : 'group-children'}>
-            <slot />
-          </div>
-        </div>
-      </div>,
-    ];
-  }
-
   render() {
+    // Collapsed, it looks like an item. The chevron is omitted: activation
+    // always expands the rail, so aria-expanded stays false until then.
+    const expanded = this.variant === 'rail-expanded';
     return (
       <Host>
-        {this.variant === 'rail-expanded' ? this.renderExpanded() : this.renderCollapsed()}
+        <button
+          type="button"
+          {...layoutChange(this.oldWidth)}
+          aria-expanded={expanded && this.open ? 'true' : 'false'}
+          aria-controls={expanded ? 'group-items' : undefined}
+          aria-label={this.ariaLabel ?? this.label}
+          data-ripple
+          onClick={this.handleClick}
+        >
+          <NavigationItem icon={this.icon} label={this.label} upright={!expanded}>
+            {expanded && <span class="chevron" aria-hidden="true">arrow_drop_down</span>}
+          </NavigationItem>
+        </button>
+        {expanded && (
+          // `inert` (not visibility) keeps closed content unfocusable without
+          // hiding it mid-animation.
+          <div
+            id="group-items"
+            class="group-items"
+            inert={!this.open}
+            aria-hidden={this.open ? undefined : 'true'}
+          >
+            <div class={{ 'group-children': true, 'with-icon': !!this.icon }}>
+              <slot />
+            </div>
+          </div>
+        )}
       </Host>
     );
   }

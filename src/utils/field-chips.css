@@ -1,0 +1,96 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+/* The control of a multiple select or autocomplete: the selected values as
+   Google's input chips, on as many lines as they need. */
+
+.chips {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  min-width: 0;
+  padding-block: 0.75rem;
+  outline: 0;
+}
+.label ~ .chips { padding-block: 1.5rem 0.5rem; }
+
+.chips .input {
+  flex: 1 1 4rem;
+  min-width: 4rem;
+  padding: 0;
+}
+
+.placeholder { color: var(--field-soft); }
+
+.chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  max-width: 100%;
+  height: 2rem;
+  padding-inline: 0.75rem 0.5rem;
+  border-radius: 9999px;
+  background: var(--md-sys-color-secondary-container);
+  /* Drawn in forced colors only, where the fill is gone. */
+  outline: 1px solid transparent;
+  outline-offset: -1px;
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.25rem;
+}
+.disabled .chip {
+  background: color-mix(in srgb, var(--md-sys-color-on-surface) 10%, transparent);
+  color: inherit;
+}
+
+.chip-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chip-remove {
+  /* WCAG 2.5.8 asks for 24px at any density; the 18dp icon sets the layout. */
+  --size: max(1.5rem, 24px);
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: var(--size);
+  height: var(--size);
+  margin-inline: calc((1.125rem - var(--size)) / 2);
+  padding: 0;
+  border: 0;
+  border-radius: 9999px;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.chip-remove:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+.chip-remove:active { background: color-mix(in srgb, currentColor 10%, transparent); }
+.chip-remove:focus-visible {
+  --md-focus-ring-offset: -3px;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
+}
+.chip-remove:disabled { pointer-events: none; }
+.chip-remove .icon {
+  width: 1.125rem;
+  font-size: 1.125rem;
+}
+
+@media (forced-colors: active) {
+  .disabled .chip { outline-color: GrayText; }
+}

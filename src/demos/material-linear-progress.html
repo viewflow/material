@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="/static/material/theme.css" />
   <link rel="stylesheet" href="/static/material/material.css" />
   <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />
+        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" />
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
 </head>
@@ -55,8 +55,8 @@
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">Determinate — flat</h2>
       <p class="text-on-surface-variant text-sm">
-        <code>value</code> in 0–100 drives the active fill. Stop indicator (4dp dot at the trailing edge) renders by default in determinate mode.
-        Track height stays at 4dp regardless of active thickness; the active indicator scales with <code>thickness</code>.
+        <code>value</code> in 0–100 drives the active fill. Stop indicator (4dp dot at the trailing end) renders by default in determinate mode.
+        <code>thickness</code> sets the active indicator and the track alike.
       </p>
       <div class="space-y-5">
         <div class="space-y-1">
@@ -68,7 +68,7 @@
           <material-linear-progress value="100" label="100%"></material-linear-progress>
         </div>
         <div class="space-y-1">
-          <p class="text-xs text-on-surface-variant">8dp (sample) — stop indicator squashed to 4×2dp</p>
+          <p class="text-xs text-on-surface-variant">8dp (sample) — the stop indicator stays at 4dp</p>
           <material-linear-progress value="60" thickness="8" label="60%"></material-linear-progress>
         </div>
       </div>
@@ -77,7 +77,7 @@
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">Determinate — wavy</h2>
       <p class="text-on-surface-variant text-sm">
-        Active indicator is a sine wave (3dp amplitude / 40dp wavelength). The phase animates so the wave appears to flow along the progress.
+        Active indicator is a sine wave (3dp amplitude / 40dp wavelength) that flows along the progress; it flattens up to 10% and from 95%.
         Total component height is <code>thickness + 2 × amplitude</code> = 10dp (4dp wavy) / 14dp (8dp wavy).
       </p>
       <div class="space-y-3">
@@ -89,7 +89,7 @@
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">Indeterminate</h2>
       <p class="text-on-surface-variant text-sm">
-        Omit <code>value</code> for indeterminate. Two small bars traverse the track left→right, offset by half a 2s cycle so one is always crossing.
+        Omit <code>value</code> for indeterminate. Two bars run along the track, one after the other, every 1.75 seconds; the wave is half as long.
         No stop indicator (per spec).
       </p>
       <div class="space-y-3">
@@ -127,8 +127,8 @@
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">RTL</h2>
       <p class="text-on-surface-variant text-sm">
-        Drawing math is always LTR; the whole indicator mirrors via <code>:host(:dir(rtl))</code> so the active fill and indeterminate sweep
-        move in the correct reading direction under <code>dir="rtl"</code>.
+        The whole indicator mirrors under <code>dir="rtl"</code>, so the active fill and the indeterminate bars
+        move in the reading direction.
       </p>
       <div dir="rtl" class="space-y-3">
         <p class="text-xs text-on-surface-variant">Determinate 60% — fill grows from the right</p>
@@ -141,7 +141,7 @@
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">Live demo — determinate slider</h2>
       <p class="text-on-surface-variant text-sm">
-        Drag the slider to drive <code>value</code>. Wavy mode keeps phase animation running while the fill snaps to your input.
+        Drag the slider to drive <code>value</code>. The fill glides to a new value in half a second.
       </p>
       <div class="space-y-3">
         <input id="val-slider" type="range" aria-label="Progress value" min="0" max="100" value="35" class="w-full" />
@@ -169,7 +169,7 @@
       <h2 class="text-lg font-semibold">Reduced motion + paused</h2>
       <p class="text-on-surface-variant text-sm">
         <code>prefers-reduced-motion: reduce</code> (DevTools ▸ Rendering) freezes the animations.
-        <code>paused</code> attribute halts the rAF loop on demand — useful for visual-regression tests.
+        <code>paused</code> attribute halts them on demand — useful for visual-regression tests.
       </p>
       <div class="flex items-center gap-4">
         <material-linear-progress id="paused-demo" wavy label="Loading" style="flex:1"></material-linear-progress>

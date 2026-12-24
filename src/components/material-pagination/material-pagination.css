@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/ripple.css";
+
 /* Light-DOM component — selectors are document-global (date-field pattern). */
 
 material-pagination {
@@ -23,6 +25,7 @@ material-pagination[hidden] {
 }
 
 material-pagination .item {
+  position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -37,7 +40,7 @@ material-pagination .item {
   color: var(--md-sys-color-on-surface-variant);
   text-decoration: none;
   cursor: pointer;
-  transition: background-color 80ms linear;
+  transition: background-color 15ms linear;
 }
 
 material-pagination .item:hover {
@@ -45,10 +48,9 @@ material-pagination .item:hover {
 }
 
 material-pagination .item:focus-visible {
-  /* 2px width predates the 3px MD3 default — kept for visual continuity. */
-  --md-focus-ring-width: 2px;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 material-pagination .item.current {
@@ -83,4 +85,13 @@ material-pagination .chevron {
 /* Chevrons point along the reading direction. */
 material-pagination .chevron:dir(rtl) {
   scale: -1 1;
+}
+
+/* Windows High Contrast drops the fill, which tells the current page. */
+@media (forced-colors: active) {
+  material-pagination .item.current {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
 }

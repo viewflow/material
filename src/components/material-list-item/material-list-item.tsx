@@ -19,15 +19,10 @@ import {
   Prop,
   h,
 } from '@stencil/core';
-import { installRipple, RippleHandle } from '../../utils/ripple';
+import { Ripple } from '../../utils/ripple';
 
-// MD3 list item. Heights follow the baseline spec:
-//   1-line  56dp  (text-only / leading icon)
-//   2-line  72dp  (label + supporting-text)
-//   3-line  88dp  (overline + label + supporting-text, top-aligned)
-// Slots: leading | (default = label) | trailing — slotted content overrides
-// the matching icon/text props for richer cases (avatar, image, checkbox,
-// switch).
+// Slots: leading | (default = label) | trailing. Slotted content overrides the
+// matching icon/text props for richer cases (avatar, image, checkbox, switch).
 
 // Things that handle their own activation, so a click on one is theirs and not
 // the row's. Deliberately a list rather than a focusability test: slotted
@@ -112,27 +107,6 @@ export class MaterialListItem {
       cb.setAttribute('nested', '');
       cb.setAttribute('aria-hidden', 'true');
     }
-  }
-
-  private ripple?: RippleHandle;
-
-  componentDidLoad() {
-    this.ripple = installRipple(this.el.shadowRoot!);
-  }
-
-  disconnectedCallback() {
-    this.ripple?.destroy();
-    this.ripple = undefined;
-  }
-
-  private parentVariant(): 'baseline' | 'expressive' {
-    const list = this.el.closest('material-list') as HTMLElement | null;
-    return (list?.getAttribute('variant') as 'baseline' | 'expressive') || 'baseline';
-  }
-
-  private parentDense(): boolean {
-    const list = this.el.closest('material-list') as HTMLElement | null;
-    return !!list && list.hasAttribute('dense');
   }
 
   private activate = async (e?: Event) => {
@@ -232,38 +206,26 @@ export class MaterialListItem {
   };
 
   render() {
-    const expressive = this.parentVariant() === 'expressive';
-    const dense = this.parentDense();
-    const twoLine = !!this.supportingText;
-    const threeLine = !!this.overline && !!this.supportingText;
-
     // selected (checked) wins visually over active (master-detail open).
-    // active uses a tinted secondary surface so checked rows still stand out
-    // (full container) next to active rows (half-tinted container).
-    const rowCls = [
-      'row',
-      threeLine ? 'three-line' : twoLine ? 'two-line' : 'one-line',
-      dense ? 'dense' : '',
-      expressive ? 'expressive' : '',
-      this.selected ? 'selected' : '',
-      !this.selected && this.active ? 'active' : '',
-      this.disabled ? 'disabled' : '',
-    ].filter(Boolean).join(' ');
+    const row = {
+      row: true,
+      'three-line': !!this.overline && !!this.supportingText,
+      selected: this.selected,
+      active: this.active && !this.selected,
+      disabled: this.disabled,
+    };
 
     const inner = (
-      <div class={rowCls} data-ripple aria-disabled={this.disabled ? 'true' : null}>
-        <span class="state-layer" aria-hidden="true"></span>
-        <span class="md-ripple" aria-hidden="true"></span>
+      <div class={row} data-ripple aria-disabled={this.disabled ? 'true' : null}>
+        <Ripple />
 
-        <span class="leading">
-          <slot name="leading">
-            {this.leadingIcon && (
-              <span class="icon" aria-hidden="true">
-                {this.leadingIcon}
-              </span>
-            )}
-          </slot>
-        </span>
+        <slot name="leading">
+          {this.leadingIcon && (
+            <span class="icon" aria-hidden="true">
+              {this.leadingIcon}
+            </span>
+          )}
+        </slot>
 
         <span class="text">
           {this.overline && (
@@ -278,25 +240,23 @@ export class MaterialListItem {
             <slot />
             {!this.hasDefaultContent() && this.label}
           </span>
-          {twoLine && (
+          {this.supportingText && (
             <span class="supporting-text">
               {this.supportingText}
             </span>
           )}
         </span>
 
-        <span class="trailing">
-          <slot name="trailing">
-            {this.trailingText && (
-              <span class="trailing-text">{this.trailingText}</span>
-            )}
-            {this.trailingIcon && (
-              <span class="icon trailing-icon" aria-hidden="true">
-                {this.trailingIcon}
-              </span>
-            )}
-          </slot>
-        </span>
+        <slot name="trailing">
+          {this.trailingText && (
+            <span class="trailing-text">{this.trailingText}</span>
+          )}
+          {this.trailingIcon && (
+            <span class="icon" aria-hidden="true">
+              {this.trailingIcon}
+            </span>
+          )}
+        </slot>
       </div>
     );
 

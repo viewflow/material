@@ -21,7 +21,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { installRipple, RippleHandle } from '../../utils/ripple';
+import { Ripple } from '../../utils/ripple';
 
 export type MaterialChipVariant = 'assist' | 'filter' | 'input' | 'suggestion';
 
@@ -124,17 +124,6 @@ export class MaterialChip {
 
   formStateRestoreCallback(state: string | null) {
     this.selected = state === this.value;
-  }
-
-  private ripple?: RippleHandle;
-
-  componentDidLoad() {
-    this.ripple = installRipple(this.el.shadowRoot!);
-  }
-
-  disconnectedCallback() {
-    this.ripple?.destroy();
-    this.ripple = undefined;
   }
 
   private isSelectable() {
@@ -299,7 +288,7 @@ export class MaterialChip {
     const leadingIcon = this.icon;
 
     return [
-      <span class="md-ripple" aria-hidden="true"></span>,
+      <Ripple />,
       hasAvatar && (
         <span class="avatar" aria-hidden="true">
           <slot name="avatar" />
@@ -386,7 +375,7 @@ export class MaterialChip {
             onKeyDown={this.handleTrailingKeyDown}
             onFocus={this.handleTrailingFocus}
           >
-            <span class="md-ripple" aria-hidden="true"></span>
+            <Ripple />
             <span class="icon" aria-hidden="true">{trailingName}</span>
           </button>
         </div>

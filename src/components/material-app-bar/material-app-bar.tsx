@@ -11,6 +11,7 @@
  */
 
 import { Component, Element, Prop, State, Watch, h, Host } from '@stencil/core';
+import { reducedMotion } from '../../utils/motion';
 
 // MD3 Expressive top app bar — small / medium-flexible / large-flexible.
 // Search variant lives in <material-search-app-bar>.
@@ -19,13 +20,11 @@ import { Component, Element, Prop, State, Watch, h, Host } from '@stencil/core';
 //
 // Heights (dp = px):
 //   small  64
-//   medium 112 expanded → 64 collapsed (Headline Medium → Title Large)
-//   large  120 expanded → 64 collapsed (Display Small  → Title Large)
+//   medium 112, 136 with a subtitle → 64 collapsed (Headline Medium → Title Large)
+//   large  120, 152 with a subtitle → 64 collapsed (Display Small  → Title Large)
 //
 // On scroll the container fills with `surface container` instead of `surface`.
-// Medium/large additionally shrink to the small layout. Both transitions are
-// driven by the [scrolled] reflected attribute and a [data-collapsed] flag,
-// so all animation lives in CSS.
+// Medium/large additionally shrink to the small layout.
 
 export type MaterialAppBarVariant = 'small' | 'medium' | 'large';
 export type MaterialAppBarAlign = 'leading' | 'centered';
@@ -51,6 +50,9 @@ export class MaterialAppBar {
   private scrollEl: Window | HTMLElement = window;
   private rafId = 0;
   private listening = false;
+  private barEl?: HTMLElement;
+  private flexible?: boolean;
+  private foldFrom?: number;
 
   // Track whether the subtitle slot has content so the wrapper can collapse
   // without an invalid `:has(::slotted(*))` CSS selector.
@@ -113,15 +115,32 @@ export class MaterialAppBar {
     this.scrolled = top > 0;
   }
 
+  componentWillRender() {
+    const flexible = this.variant !== 'small' && !(this.scrolled && this.collapseOnScroll);
+    if (flexible !== this.flexible) this.foldFrom = this.barEl?.offsetHeight;
+    this.flexible = flexible;
+  }
+
+  /** Between the small and the flexible layout the headline changes places: the
+   *  bar folds to its new height while the headline fades in there. */
+  componentDidRender() {
+    const from = this.foldFrom;
+    this.foldFrom = undefined;
+    if (!from || reducedMotion()) return;
+    const bar = this.barEl!;
+    const height = [`${from}px`, `${bar.offsetHeight}px`];
+    bar.animate({ height, overflow: ['clip', 'clip'] }, { duration: 200, easing: 'ease' });
+    bar.querySelector('.headline-block')!.animate({ opacity: [0, 1] }, 200);
+  }
+
   render() {
-    const collapsed = this.scrolled && this.collapseOnScroll && this.variant !== 'small';
     return (
       <Host role="banner" aria-label={this.ariaLabel}>
         <div
-          class="bar"
+          class={{ bar: true, flexible: !!this.flexible }}
           data-variant={this.variant}
           data-align={this.align}
-          data-collapsed={collapsed ? '' : null}
+          ref={(el) => (this.barEl = el)}
         >
           <div class="leading">
             <slot name="leading" />

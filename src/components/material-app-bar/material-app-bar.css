@@ -10,8 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-/* Preflight normally provides this; restore it now that the component no
-   longer adopts the shared Tailwind stylesheet. */
+/* Measurements per m3.material.io/components/app-bars/specs. */
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -21,133 +21,100 @@
   width: 100%;
 }
 
+/* The first row holds the buttons and the headline of a small bar, the second
+   the headline of a flexible one and hugs it. */
 .bar {
   display: grid;
+  grid-template: 4rem auto / auto minmax(0, 1fr) auto;
+  align-items: center;
   width: 100%;
-  box-sizing: border-box;
+  padding-inline: 0.25rem;
   background-color: var(--md-sys-color-surface);
   color: var(--md-sys-color-on-surface);
-  padding-left: 0.25rem;
-  padding-right: 0.25rem;
-  grid-template-areas: "leading headline trailing";
-  grid-template-columns: auto 1fr auto;
-  grid-template-rows: 64px;
-  transition:
-    grid-template-rows 200ms ease,
-    background-color 200ms ease;
+  transition: background-color 200ms ease;
 }
 
 :host([scrolled]) .bar {
   background-color: var(--md-sys-color-surface-container);
 }
 
-.leading   { grid-area: leading;  display: flex; align-items: center; }
-.trailing  { grid-area: trailing; display: flex; align-items: center; gap: 0.5rem; }
-.headline-block {
-  grid-area: headline;
+.leading,
+.trailing {
   display: flex;
-  flex-direction: column;
-  justify-content: center;
+  grid-row: 1;
+  align-items: center;
+}
+/* Without a button the headline starts 16px from the edge. */
+.leading { min-width: 0.5rem; }
+/* The slotted icon-buttons own their own color so this is for any plain-text
+   trailing content. */
+.trailing {
+  grid-column: 3;
+  justify-content: flex-end;
+  color: var(--md-sys-color-on-surface-variant);
+}
+/* As wide a target as an icon button has. */
+.trailing ::slotted(material-avatar) { margin-inline: 0.5rem !important; }
+
+.headline-block {
+  grid-area: 1 / 2;
   min-width: 0;
-  padding-left: 0.75rem;
-  padding-right: 0.75rem;
+  padding-inline: 0.25rem;
 }
 
-/* Headline typography — Title Large (small / collapsed). */
+/* Title Large and Label Medium. */
 .headline {
+  display: block;
   font-size: 1.375rem;
   line-height: 1.75rem;
   font-weight: 400;
-  letter-spacing: 0;
-  color: var(--md-sys-color-on-surface);
-  display: block;
-  min-width: 0;
 }
-
-/* Subtitle — Label Medium (small variant). */
 .subtitle {
+  display: none;
   font-size: 0.75rem;
   line-height: 1rem;
   font-weight: 500;
   letter-spacing: 0.03125rem;
   color: var(--md-sys-color-on-surface-variant);
-  display: block;
-  min-width: 0;
 }
+/* The class comes from a slotchange handler: `:has(::slotted())` is not valid
+   CSS. */
+.subtitle.has-content { display: block; }
 
-/* Hide subtitle wrapper if no content slotted (avoid stray gap). The
-   `has-content` class is toggled from a slotchange handler — `:has(::slotted())`
-   is not valid CSS. */
-.subtitle:not(.has-content) {
-  display: none;
-}
-
-/* Centered alignment — small variant only. Medium/large always lead-align
-   per MD3 guidelines (text wraps, can be centered too — kept simple here). */
-.bar[data-align="centered"] .headline-block {
-  align-items: center;
+/* In the middle of the bar as long as the buttons leave it room there. */
+.bar[data-align="centered"] {
+  grid-template-columns: minmax(auto, 1fr) auto minmax(auto, 1fr);
   text-align: center;
 }
 
-/* ---------- Medium flexible (112dp) ---------- */
-.bar[data-variant="medium"]:not([data-collapsed]) {
-  grid-template-areas:
-    "leading .        trailing"
-    "headline headline headline";
-  grid-template-rows: 48px 64px;
-}
+/* ---------- Flexible: 112dp, 136 with a subtitle ---------- */
 
-.bar[data-variant="medium"]:not([data-collapsed]) .headline-block {
-  justify-content: flex-end;
-  padding-inline-start: 1rem;
-  padding-bottom: 0.75rem;
+.bar.flexible .headline-block {
+  grid-area: 2 / 1 / auto / span 3;
+  padding: 0 0.75rem 0.75rem;
 }
-
-.bar[data-variant="medium"]:not([data-collapsed]) .headline {
+.bar.flexible .headline {
   font-size: 1.75rem;
   line-height: 2.25rem;
-  font-weight: 400;
 }
-
-.bar[data-variant="medium"]:not([data-collapsed]) .subtitle {
+.bar.flexible .subtitle {
+  margin-top: 0.25rem;
   font-size: 0.875rem;
   line-height: 1.25rem;
-  font-weight: 500;
   letter-spacing: 0.00625rem;
 }
 
-/* ---------- Large flexible (120dp) ---------- */
-.bar[data-variant="large"]:not([data-collapsed]) {
-  grid-template-areas:
-    "leading .        trailing"
-    "headline headline headline";
-  grid-template-rows: 48px 72px;
-}
+/* ---------- Large: 120dp, 152 with a subtitle ---------- */
 
-.bar[data-variant="large"]:not([data-collapsed]) .headline-block {
-  justify-content: flex-end;
-  padding-inline-start: 1rem;
-  padding-bottom: 0.75rem;
-}
-
-.bar[data-variant="large"]:not([data-collapsed]) .headline {
+.bar.flexible[data-variant="large"] .headline {
   font-size: 2.25rem;
   line-height: 2.75rem;
-  font-weight: 400;
 }
-
-.bar[data-variant="large"]:not([data-collapsed]) .subtitle {
+.bar.flexible[data-variant="large"] .subtitle {
+  margin-top: 0.5rem;
   font-size: 1rem;
   line-height: 1.5rem;
-  font-weight: 500;
   letter-spacing: 0.009375rem;
-}
-
-/* Trailing icons use on-surface-variant per spec. The slotted icon-buttons
-   own their own color so this is a hint for any plain-text trailing slot
-   content. */
-.trailing {
-  color: var(--md-sys-color-on-surface-variant);
 }
 
 /* `hidden` is a global attribute, but a :host display declaration outranks the

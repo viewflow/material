@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/ripple.css";
+
 /* MD3 carousel item — measurements/colors per m3.material.io/components/carousel/specs. */
 
 :host {
@@ -36,7 +38,7 @@
   border: 0;
   padding: 0;
   cursor: default;
-  transition: box-shadow 120ms linear;
+  transition: box-shadow var(--md-motion-effects);
 }
 
 button[part="surface"] {
@@ -67,18 +69,23 @@ button[part="surface"] {
 }
 [part="text"][hidden] { display: none; }
 
-::slotted([slot="headline"]) {
+/* On the slot, for the content to inherit it: the reset of a page, `h3 { font:
+   inherit }`, wins over ::slotted(). */
+slot[name="headline"] {
   font-weight: 500;
   font-size: 1rem;
   line-height: 1.5rem;
-  margin: 0;
 }
-
-::slotted([slot="supporting"]) {
-  font-weight: 400;
+slot[name="supporting"] {
   font-size: 0.875rem;
   line-height: 1.25rem;
-  margin: 0.25rem 0 0 0;
+}
+::slotted(:is([slot="headline"], [slot="supporting"])) {
+  margin: 0;
+  font: inherit;
+}
+::slotted([slot="supporting"]) {
+  margin-top: 0.25rem !important;
   opacity: .9;
 }
 
@@ -89,6 +96,8 @@ button[part="surface"] {
 :host([aspect="3:4"])  { width: calc(var(--carousel-row-height, 13.75rem) * 3 / 4); }
 
 /* State layer (actionable only) */
+[part="state-layer"], .md-ripple { z-index: 2; }
+
 [part="state-layer"] {
   position: absolute;
   inset: 0;
@@ -96,7 +105,6 @@ button[part="surface"] {
   background: var(--md-sys-color-on-surface);
   opacity: 0;
   transition: opacity 15ms linear;
-  z-index: 2;
 }
 
 :host([href]) [part="surface"],
@@ -111,24 +119,19 @@ button[part="surface"] {
 :host([clickable]) [part="surface"]:focus-visible [part="state-layer"],
 :host(:focus-visible) [part="state-layer"] { opacity: .10; }
 
-:host([href]) [part="surface"]:active [part="state-layer"],
-:host([clickable]) [part="surface"]:active [part="state-layer"] { opacity: .10; }
-
 /* Hover elevation — actionable only */
 :host([href]) [part="surface"]:hover,
 :host([clickable]) [part="surface"]:hover {
-  box-shadow:
-    0 2px 1px -1px rgb(0 0 0 / .2),
-    0 1px 1px 0 rgb(0 0 0 / .14),
-    0 1px 3px 0 rgb(0 0 0 / .12);
+  box-shadow: var(--md-sys-elevation-1);
 }
 
 /* Focus ring */
 :host([href]) [part="surface"]:focus-visible,
 :host([clickable]) [part="surface"]:focus-visible,
 :host(:focus-visible) [part="surface"] {
-  outline: 3px solid var(--md-sys-color-secondary);
-  outline-offset: 0.125rem;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
 }
 
 /* Disabled */

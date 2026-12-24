@@ -42,19 +42,16 @@
 }
 
 .palette[open] .panel {
-  animation: palette-in 160ms cubic-bezier(0.2, 0, 0, 1);
+  transition:
+    opacity var(--md-motion-effects),
+    translate var(--md-motion-spatial);
 }
 
-@keyframes palette-in {
-  from {
-    opacity: 0;
-    transform: translateY(-0.5rem) scale(0.98);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
+/* Not nested: Stencil's minifier gives up on the whole file otherwise. */
+@starting-style {
   .palette[open] .panel {
-    animation: none;
+    opacity: 0;
+    translate: 0 -0.5rem;
   }
 }
 

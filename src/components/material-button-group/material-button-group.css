@@ -12,82 +12,57 @@
 
 /* Measurements per m3.material.io/components/button-groups/specs. */
 
+/* --bg-in is the corner between the segments of a connected group, --bg-press
+   the same corner while its segment is pressed. */
 :host {
   display: inline-flex;
   vertical-align: middle;
-  /* Inner padding (gap) — overridden per variant + size. */
-  --bg-gap: 12px;
-  /* Inner corner radius for connected groups — overridden per size. */
-  --bg-inner: 8px;
+  --bg-gap: 0.5rem;
+  --bg-in: 0.5rem;
+  --bg-press: 0.25rem;
 }
-
-/* Standard group inner padding by size. */
-:host([variant="standard"][size="xs"]) { --bg-gap: 18px; }
-:host([variant="standard"][size="s"])  { --bg-gap: 12px; }
-:host([variant="standard"][size="m"])  { --bg-gap: 8px; }
-:host([variant="standard"][size="l"])  { --bg-gap: 8px; }
-:host([variant="standard"][size="xl"]) { --bg-gap: 8px; }
-
-/* Connected groups: 2dp gap at every size; inner corner per size. */
-:host([variant="connected"]) { --bg-gap: 2px; }
-:host([variant="connected"][size="xs"]) { --bg-inner: 4px;  }
-:host([variant="connected"][size="s"])  { --bg-inner: 8px;  }
-:host([variant="connected"][size="m"])  { --bg-inner: 8px;  }
-:host([variant="connected"][size="l"])  { --bg-inner: 16px; }
-:host([variant="connected"][size="xl"]) { --bg-inner: 20px; }
+:host([size="xs"]) { --bg-gap: 1.125rem; --bg-in: 0.25rem; }
+:host([size="s"]) { --bg-gap: 0.75rem; }
+:host([size="l"]) { --bg-in: 1rem; --bg-press: 0.75rem; }
+:host([size="xl"]) { --bg-in: 1.25rem; --bg-press: 1rem; }
+:host([variant="connected"]) { --bg-gap: 0.125rem; }
 
 .root {
   display: inline-flex;
   align-items: center;
   gap: var(--bg-gap);
+  white-space: nowrap;
 }
 
-/* Connected: middle children get small radii on both sides;
-   first/last keep the outer side rounded (or square per `shape`). */
-:host([variant="connected"]) ::slotted(material-button:not(:first-child):not(:last-child)),
-:host([variant="connected"]) ::slotted(material-icon-button:not(:first-child):not(:last-child)) {
-  --btn-r-start: var(--bg-inner);
-  --btn-r-end:   var(--bg-inner);
+::slotted(*) { --btn-fill: 100%; }
+/* Above the neighbors, or they would cover the ring. */
+::slotted(:focus-within) { z-index: 1; }
+
+/* A pressed button grows by 15% and the others make room for it. */
+:host([variant="standard"]) ::slotted(*) {
+  flex-basis: calc-size(max-content, size);
+  min-width: 0;
+  transition: flex-basis var(--md-motion-spatial);
+}
+:host([variant="standard"]) ::slotted(:active:not([disabled], [soft-disabled])) {
+  flex-shrink: 0;
+  flex-basis: calc-size(max-content, size * 1.15);
 }
 
-:host([variant="connected"]) ::slotted(material-button:first-child:not(:last-child)),
-:host([variant="connected"]) ::slotted(material-icon-button:first-child:not(:last-child)) {
-  --btn-r-end: var(--bg-inner);
+/* Connected: the group's own corners at both ends, small ones inside, and a
+   pill around whatever is selected. */
+:host([variant="connected"]) ::slotted(*) {
+  --in: var(--bg-in);
+  --out: calc(var(--btn-h) / 2);
+  --btn-r-start: var(--in);
+  --btn-r-end: var(--in);
 }
-
-:host([variant="connected"]) ::slotted(material-button:last-child:not(:first-child)),
-:host([variant="connected"]) ::slotted(material-icon-button:last-child:not(:first-child)) {
-  --btn-r-start: var(--bg-inner);
-}
-
-/* Square shape: outer corners also use the small radius. */
-:host([variant="connected"][shape="square"]) ::slotted(material-button:first-child),
-:host([variant="connected"][shape="square"]) ::slotted(material-icon-button:first-child) {
-  --btn-r-start: var(--bg-inner);
-}
-
-:host([variant="connected"][shape="square"]) ::slotted(material-button:last-child),
-:host([variant="connected"][shape="square"]) ::slotted(material-icon-button:last-child) {
-  --btn-r-end: var(--bg-inner);
-}
-
-/* Selected-segment morph: pinning --btn-r-start/end above suppresses the
-   child's own selected shape morph (it only sets the --btn-r fallback). Drive
-   the "selected segment becomes a pill" behavior from the group instead, for
-   both label and icon toggle buttons. */
-:host([variant="connected"]) ::slotted(material-button[selected]),
-:host([variant="connected"]) ::slotted(material-icon-button[selected]) {
-  --btn-r-start: var(--md-sys-shape-corner-full, 9999px);
-  --btn-r-end:   var(--md-sys-shape-corner-full, 9999px);
-}
-
-/* XS/S icon buttons carry a 48dp interactive box that is wider than the visible
-   circle, which inflates the connected 2dp gap. Pull the hosts together with a
-   negative inline margin equal to the per-side overhang so the visible gap
-   stays 2dp. (Label buttons have no such overhang, so this targets icon-buttons
-   only.) */
-:host([variant="connected"][size="xs"]) ::slotted(material-icon-button) { margin-inline: -0.5rem; }
-:host([variant="connected"][size="s"])  ::slotted(material-icon-button) { margin-inline: -0.25rem; }
+:host([variant="connected"][shape="square"]) ::slotted(*) { --out: var(--bg-in); }
+:host([variant="connected"]) ::slotted([selected]) { --in: calc(var(--btn-h) / 2); --out: calc(var(--btn-h) / 2); }
+:host([variant="connected"]) ::slotted(:active:not([disabled], [soft-disabled])) { --in: var(--bg-press); }
+:host([variant="connected"]) ::slotted(:first-child) { --btn-r-start: var(--out); }
+:host([variant="connected"]) ::slotted(:last-child) { --btn-r-end: var(--out); }
+:host([variant="connected"]:is([size="xs"], [size="s"])) ::slotted(*) { min-width: 3rem; }
 
 /* `hidden` is a global attribute, but a :host display declaration outranks the
    UA's [hidden] rule, so it has to be restated here or hiding the element from

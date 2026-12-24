@@ -93,7 +93,6 @@ export class MaterialTooltip {
     this.cleanupTrack?.();
     this.cleanupTrack = undefined;
     this.unbindDismiss();
-    this.surfaceEl?.removeEventListener('toggle', this.onSurfaceToggle as EventListener);
     if (openInstance === this) openInstance = null;
   }
 
@@ -384,6 +383,7 @@ export class MaterialTooltip {
       <Host>
         <slot />
         <div
+          class="md-popup"
           part="surface"
           id={this.surfaceId}
           role="tooltip"

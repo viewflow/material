@@ -20,12 +20,12 @@ import {
   Watch,
   h,
 } from '@stencil/core';
-import { installRipple, RippleHandle } from '../../utils/ripple';
+import { Ripple } from '../../utils/ripple';
 
 // MD3-styled option for `material-select`. Visually mirrors a
-// `material-menu-item` (48dp single-line, 64dp two-line) but emits its own
-// `materialOptionSelect` event so a parent select can intercept without
-// colliding with the menu's `materialMenuSelect` channel.
+// `material-menu-item` but emits its own `materialOptionSelect` event so a
+// parent select can intercept without colliding with the menu's
+// `materialMenuSelect` channel.
 
 @Component({
   tag: 'material-option',
@@ -108,29 +108,14 @@ export class MaterialOption {
     }
   }
 
-  private ripple?: RippleHandle;
-
   componentDidLoad() {
-    this.ripple = installRipple(this.el.shadowRoot!);
     this.loaded = true;
   }
 
-  disconnectedCallback() {
-    this.ripple?.destroy();
-    this.ripple = undefined;
-  }
-
   render() {
-    const twoLine = !!this.supportingText;
-    // In multi mode, render a 20dp checkbox glyph. If a leading-icon is
-    // already set, place the checkbox at the trailing edge to avoid
-    // overlap; otherwise place it leading.
-    const checkGlyph = this.multi && (
-      <span class="check-icon" aria-hidden="true">
-        {this.selected ? 'check_box' : 'check_box_outline_blank'}
-      </span>
-    );
-    const checkAtTrailing = this.multi && !!this.leadingIcon;
+    const icon = (name?: string) => name && <span class="row-icon" aria-hidden="true">{name}</span>;
+    // At the other end when there is an icon in its place.
+    const check = this.multi && icon(this.selected ? 'check_box' : 'check_box_outline_blank');
     return (
       <Host
         role="option"
@@ -143,49 +128,20 @@ export class MaterialOption {
         onKeyDown={this.handleKeyDown}
       >
         <div
-          class={[
-            'row',
-            twoLine ? 'two-line' : '',
-            this.disabled ? 'disabled' : '',
-            this.selected ? 'selected' : '',
-          ].filter(Boolean).join(' ')}
+          class={{ row: true, selected: this.selected, disabled: this.disabled }}
           data-ripple
           aria-disabled={this.disabled ? 'true' : null}
         >
-          <span class="state-layer" aria-hidden="true"></span>
-          <span class="md-ripple" aria-hidden="true"></span>
-
-          <span class="leading">
-            <slot name="leading">
-              {this.leadingIcon ? (
-                <span class="icon" aria-hidden="true">
-                  {this.leadingIcon}
-                </span>
-              ) : (this.multi ? checkGlyph : null)}
-            </slot>
-          </span>
-
-          <span class="text">
-            <span class="label">
-              <slot>{this.label}</slot>
-            </span>
-            {twoLine && (
-              <span class="supporting-text">
-                <slot name="supporting-text">{this.supportingText}</slot>
-              </span>
+          <Ripple />
+          <slot name="leading">{icon(this.leadingIcon) || check}</slot>
+          <span class="row-text">
+            <span class="row-label"><slot>{this.label}</slot></span>
+            {this.supportingText && (
+              <span class="row-supporting"><slot name="supporting-text">{this.supportingText}</slot></span>
             )}
           </span>
-
-          <span class="trailing">
-            <slot name="trailing">
-              {this.trailingIcon && (
-                <span class="icon" aria-hidden="true">
-                  {this.trailingIcon}
-                </span>
-              )}
-            </slot>
-            {checkAtTrailing && <span class="trailing-check">{checkGlyph}</span>}
-          </span>
+          <slot name="trailing">{icon(this.trailingIcon)}</slot>
+          {this.leadingIcon && check}
         </div>
       </Host>
     );

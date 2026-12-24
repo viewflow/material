@@ -145,7 +145,7 @@ describe('material-file-field', () => {
       `<material-file-field name="doc" current-name="report.pdf" current-url="/files/report.pdf" clear-label="Clear"></material-file-field>`,
     );
     const fileChange = await page.spyOnEvent('fileChange');
-    const clearBtn = await page.find('material-file-field .trailing material-icon-button:first-child >>> button');
+    const clearBtn = await page.find('material-file-field material-icon-button >>> button');
     await clearBtn.click();
     await page.waitForChanges();
 
@@ -158,7 +158,7 @@ describe('material-file-field', () => {
     expect(await checkbox.getProperty('checked')).toBe(true);
 
     // Undo restores it.
-    const undoBtn = await page.find('material-file-field .trailing material-icon-button:first-child >>> button');
+    const undoBtn = await page.find('material-file-field material-icon-button >>> button');
     await undoBtn.click();
     await page.waitForChanges();
     expect(fileChange).toHaveReceivedEventTimes(2);
@@ -181,7 +181,7 @@ describe('material-file-field', () => {
     });
     expect(names).toEqual(['a.pdf']);
 
-    const clearBtn = await page.find('material-file-field .trailing material-icon-button:first-child >>> button');
+    const clearBtn = await page.find('material-file-field material-icon-button >>> button');
     await clearBtn.click();
     await page.waitForChanges();
 
@@ -197,7 +197,7 @@ describe('material-file-field', () => {
     await page.setContent(`
       <form id="f"><material-file-field name="doc" current-name="report.pdf"></material-file-field></form>
     `);
-    const clearBtn = await page.find('material-file-field .trailing material-icon-button:first-child >>> button');
+    const clearBtn = await page.find('material-file-field material-icon-button >>> button');
     await clearBtn.click();
     await page.waitForChanges();
     let checkbox = await page.find('material-file-field input[type="checkbox"]');
@@ -261,7 +261,7 @@ describe('material-file-field', () => {
     );
     expect(validWithExisting).toBe(true);
 
-    const clearBtn = await page.find('material-file-field .trailing material-icon-button:first-child >>> button');
+    const clearBtn = await page.find('material-file-field material-icon-button >>> button');
     await clearBtn.click();
     await page.waitForChanges();
 
@@ -276,7 +276,7 @@ describe('material-file-field', () => {
     await page.setContent(
       `<material-file-field name="doc" current-name="report.pdf" change-label="Replace" clear-label="Remove"></material-file-field>`,
     );
-    const buttons = await page.findAll('material-file-field .trailing material-icon-button');
+    const buttons = await page.findAll('material-file-field material-icon-button');
     expect(await buttons[0].getProperty('ariaLabel')).toBe('Remove');
     expect(await buttons[1].getProperty('ariaLabel')).toBe('Replace');
   });

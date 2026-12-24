@@ -22,6 +22,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { Ripple } from '../../utils/ripple';
 
 export type MaterialSnackbarCloseReason =
   | 'timeout'
@@ -162,8 +163,6 @@ export class MaterialSnackbar {
   };
 
   render() {
-    const showAction = !!this.actionLabel;
-    const showClose = this.closable;
     // Standalone announcement: the host owns its own live region when hosted.
     const liveMsg = this.message || this.el.textContent?.trim() || '';
     return (
@@ -177,26 +176,34 @@ export class MaterialSnackbar {
           <div class="sb__label">
             <slot onSlotchange={this.onSlotChange}>{!this.hasSlotted && this.message}</slot>
           </div>
-          {showAction && (
-            <button
-              type="button"
-              class="sb__action"
-              part="action"
-              onClick={this.handleAction}
-            >
-              {this.actionLabel}
-            </button>
-          )}
-          {showClose && (
-            <button
-              type="button"
-              class="sb__close"
-              part="close"
-              aria-label="Dismiss"
-              onClick={this.handleClose}
-            >
-              <span class="sb__close-icon" aria-hidden="true">close</span>
-            </button>
+          {(this.actionLabel || this.closable) && (
+            <div class="sb__actions">
+              {this.actionLabel && (
+                <button
+                  type="button"
+                  class="sb__action"
+                  part="action"
+                  data-ripple
+                  onClick={this.handleAction}
+                >
+                  <Ripple />
+                  {this.actionLabel}
+                </button>
+              )}
+              {this.closable && (
+                <button
+                  type="button"
+                  class="sb__close"
+                  part="close"
+                  aria-label="Dismiss"
+                  data-ripple
+                  onClick={this.handleClose}
+                >
+                  <Ripple />
+                  <span class="sb__close-icon" aria-hidden="true">close</span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       </Host>

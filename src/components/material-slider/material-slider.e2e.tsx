@@ -61,12 +61,18 @@ describe('material-slider', () => {
     expect(subtext).toEqualText('Out of range');
   });
 
-  it('discrete renders intermediate stops', async () => {
+  it('discrete marks every step, and tick-labels name those between the ends', async () => {
     const page = await newE2EPage();
-    await page.setContent(`<material-slider discrete step="25" min="0" max="100" value="50"></material-slider>`);
-    const stops = await page.findAll('material-slider >>> .stop');
-    // count-1 interior stops for a 0/25/50/75/100 grid (endpoints excluded).
-    expect(stops.length).toBe(3);
+    await page.setContent(`<material-slider discrete tick-labels step="25" min="0" max="100" value="50"></material-slider>`);
+    const { steps, labels } = await page.evaluate(() => {
+      const root = document.querySelector('material-slider')!.shadowRoot!;
+      return {
+        steps: root.querySelector<HTMLElement>('[part="track"]')!.style.getPropertyValue('--n'),
+        labels: Array.from(root.querySelectorAll('.tick-label')).map((el) => el.textContent),
+      };
+    });
+    expect(steps).toBe('4');
+    expect(labels).toEqual(['25', '50', '75']);
   });
 
   it('valueLow/valueHigh renders a two-thumb range slider', async () => {
@@ -244,12 +250,12 @@ describe('material-slider', () => {
       <material-slider discrete step="25" value="50" disabled></material-slider>
     `);
 
-    const stops = await page.evaluate(() => {
+    const dots = await page.evaluate(() => {
       const root = document.querySelector('material-slider')!.shadowRoot!;
-      const colors = (selector: string) =>
-        Array.from(new Set(Array.from(root.querySelectorAll(selector)).map((el) => getComputedStyle(el).backgroundColor)));
-      return { active: colors('.stop.active'), inactive: colors('.stop:not(.active)') };
+      const image = (part: string) => getComputedStyle(root.querySelector(`[part="${part}"]`)!).backgroundImage;
+      return { active: image('seg-active'), inactive: image('seg-trailing') };
     });
-    expect(stops).toEqual({ active: ['rgb(255, 255, 255)'], inactive: ['color(srgb 0 0 0 / 0.38)'] });
+    expect(dots.active).toContain('rgb(255, 255, 255)');
+    expect(dots.inactive).toContain('color(srgb 0 0 0 / 0.38)');
   });
 });

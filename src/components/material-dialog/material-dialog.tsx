@@ -91,6 +91,7 @@ export class MaterialDialog {
   @State() private hasIconSlot = false;
   @State() private hasHeadlineSlot = false;
   @State() private hasLeadingSlot = false;
+  @State() private hasActionsSlot = false;
 
   @Event() materialDialogOpen!: EventEmitter<void>;
   @Event() materialDialogClose!: EventEmitter<{ returnValue: string }>;
@@ -112,10 +113,10 @@ export class MaterialDialog {
 
   componentWillLoad() {
     ensureDialogTriggersInstalled();
-    this.setupMqlIfNeeded();
   }
 
   connectedCallback() {
+    this.setupMqlIfNeeded();
     this.el.addEventListener('command', this.handleCommand as EventListener);
     // Slotted content lives in the host's light DOM, not inside the shadow
     // <dialog>, so a `<form method="dialog">` submit has no ancestor
@@ -129,11 +130,6 @@ export class MaterialDialog {
     this.el.removeEventListener('submit', this.handleFormSubmit as EventListener);
     this.teardownMql();
     this.cancelAnimations();
-    if (this.dialog) {
-      this.dialog.removeEventListener('close', this.handleClose);
-      this.dialog.removeEventListener('cancel', this.handleCancel);
-      this.dialog.removeEventListener('click', this.handleDialogClick);
-    }
   }
 
   @Watch('variant')
@@ -247,12 +243,8 @@ export class MaterialDialog {
   };
 
   private setDialogRef = (el?: HTMLDialogElement) => {
-    if (!el || el === this.dialog) return;
     this.dialog = el;
-    el.addEventListener('close', this.handleClose);
-    el.addEventListener('cancel', this.handleCancel);
-    el.addEventListener('click', this.handleDialogClick);
-    if (this.open && !el.open) {
+    if (el && this.open && !el.open) {
       requestAnimationFrame(() => {
         if (this.open && this.dialog && !this.dialog.open) {
           this.dialog.showModal();
@@ -425,6 +417,9 @@ export class MaterialDialog {
   private onLeadingSlotChange = (ev: Event) => {
     this.hasLeadingSlot = (ev.target as HTMLSlotElement).assignedNodes().length > 0;
   };
+  private onActionsSlotChange = (ev: Event) => {
+    this.hasActionsSlot = (ev.target as HTMLSlotElement).assignedNodes().length > 0;
+  };
 
   render() {
     const v = this.effectiveVariant();
@@ -437,9 +432,13 @@ export class MaterialDialog {
           ref={this.setDialogRef}
           role={role}
           aria-labelledby={headlineId}
+          aria-label={!headlineId ? (this.el.getAttribute('aria-label') ?? undefined) : undefined}
           aria-modal="true"
           part="dialog"
           class={`dlg dlg--${v}`}
+          onClose={this.handleClose}
+          onCancel={this.handleCancel}
+          onClick={this.handleDialogClick}
         >
           {v === 'basic' ? this.renderBasic(headlineId) : this.renderFullscreen(headlineId)}
         </dialog>
@@ -464,7 +463,9 @@ export class MaterialDialog {
         </slot>
       </h2>,
       <div class="dlg__body" ref={this.setBodyRef}><slot /></div>,
-      <div class="dlg__actions" ref={this.setActionsRef}><slot name="actions" /></div>,
+      <div class="dlg__actions" hidden={!this.hasActionsSlot} ref={this.setActionsRef}>
+        <slot name="actions" onSlotchange={this.onActionsSlotChange} />
+      </div>,
     ];
   }
 

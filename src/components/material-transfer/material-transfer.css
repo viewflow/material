@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/ripple.css";
+
 *, *::before, *::after {
   box-sizing: border-box;
 }
@@ -124,12 +126,15 @@
 }
 
 .listbox:focus-visible {
-  outline: 2px solid var(--md-sys-color-secondary);
-  outline-offset: -2px;
+  --md-focus-ring-offset: -3px;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
   border-radius: 0.5rem;
 }
 
 .row {
+  position: relative;
   display: flex;
   align-items: center;
   min-height: 2.25rem;

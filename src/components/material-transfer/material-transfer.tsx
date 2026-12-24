@@ -24,6 +24,7 @@ import {
   h,
 } from '@stencil/core';
 import { gettext } from '../../utils/i18n';
+import { Ripple } from '../../utils/ripple';
 
 // Dual listbox — the web-component analog of Django admin's
 // `filter_horizontal` for M2M fields. Two panels (available / chosen) with
@@ -363,7 +364,9 @@ export class MaterialTransfer {
                 this.toggleHighlight(side, o.value);
               }}
               onDblClick={() => this.handleRowDblClick(side, o)}
+              data-ripple
             >
+              <Ripple />
               <span class="row-label">{o.label}</span>
             </div>
           ))}

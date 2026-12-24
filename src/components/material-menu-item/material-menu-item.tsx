@@ -19,11 +19,11 @@ import {
   Prop,
   h,
 } from '@stencil/core';
-import { installRipple, RippleHandle } from '../../utils/ripple';
+import { Ripple } from '../../utils/ripple';
 
-// MD3 vertical menu item. 48dp height (single-line) / 64dp (with supporting
-// text). Leading icon + label + trailing icon-or-text, or named slots for
-// richer leading content (checkbox, radio, avatar) and trailing content.
+// MD3 vertical menu item. Leading icon + label + trailing icon-or-text, or named
+// slots for richer leading content (checkbox, radio, avatar) and trailing
+// content.
 
 @Component({
   tag: 'material-menu-item',
@@ -78,19 +78,7 @@ export class MaterialMenuItem {
 
   private handleClick = (e: MouseEvent) => this.activate(e);
 
-  private ripple?: RippleHandle;
-
-  componentDidLoad() {
-    this.ripple = installRipple(this.el.shadowRoot!);
-  }
-
-  disconnectedCallback() {
-    this.ripple?.destroy();
-    this.ripple = undefined;
-  }
-
   render() {
-    const twoLine = !!this.supportingText;
     return (
       <Host
         role="menuitem"
@@ -101,51 +89,22 @@ export class MaterialMenuItem {
         onKeyDown={this.handleKeyDown}
       >
         <div
-          class={[
-            'row',
-            twoLine ? 'two-line' : '',
-            this.disabled ? 'disabled' : '',
-            this.selected ? 'selected' : '',
-          ].filter(Boolean).join(' ')}
+          class={{ row: true, selected: this.selected, disabled: this.disabled }}
           data-ripple
           aria-disabled={this.disabled ? 'true' : null}
         >
-          <span class="state-layer" aria-hidden="true"></span>
-          <span class="md-ripple" aria-hidden="true"></span>
-
-          <span class="leading">
-            <slot name="leading">
-              {this.leadingIcon && (
-                <span class="icon" aria-hidden="true">
-                  {this.leadingIcon}
-                </span>
-              )}
-            </slot>
+          <Ripple />
+          <slot name="leading">
+            {this.leadingIcon && <span class="row-icon" aria-hidden="true">{this.leadingIcon}</span>}
+          </slot>
+          <span class="row-text">
+            <span class="row-label"><slot>{this.label}</slot></span>
+            {this.supportingText && <span class="row-supporting">{this.supportingText}</span>}
           </span>
-
-          <span class="text">
-            <span class="label">
-              <slot>{this.label}</slot>
-            </span>
-            {twoLine && (
-              <span class="supporting-text">
-                {this.supportingText}
-              </span>
-            )}
-          </span>
-
-          <span class="trailing">
-            <slot name="trailing">
-              {this.trailingText && (
-                <span class="trailing-text">{this.trailingText}</span>
-              )}
-              {this.trailingIcon && (
-                <span class="icon" aria-hidden="true">
-                  {this.trailingIcon}
-                </span>
-              )}
-            </slot>
-          </span>
+          <slot name="trailing">
+            {this.trailingText && <span>{this.trailingText}</span>}
+            {this.trailingIcon && <span class="row-icon" aria-hidden="true">{this.trailingIcon}</span>}
+          </slot>
         </div>
       </Host>
     );
