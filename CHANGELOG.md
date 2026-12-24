@@ -4,7 +4,7 @@ What to know when you update from 26.30 or later. For older versions, see the
 [commits](https://github.com/viewflow/material/commits/main). Versions are the
 year and the week of a release.
 
-## Unreleased
+## 26.52.0 — 2026-12-24
 
 The library has one look now: M3 Expressive, which Google recommends for new
 work. Shapes, sizes, colors and motion follow the current token tables on

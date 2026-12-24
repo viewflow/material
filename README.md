@@ -25,7 +25,7 @@ npm install advanced-material-web
 Or load it from a CDN with no install:
 
 ```html
-<script type="module" src="https://unpkg.com/advanced-material-web@26.30"></script>
+<script type="module" src="https://unpkg.com/advanced-material-web@26.52"></script>
 ```
 
 Versions are the year and the week of a release, and any of them can change the
@@ -42,10 +42,10 @@ the Material Symbols font.
 ```html
 <html lang="en" class="light">
 <head>
-  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.30/css/theme.css">
+  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/css/theme.css">
   <link rel="stylesheet"
         href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0">
-  <script type="module" src="https://unpkg.com/advanced-material-web@26.30"></script>
+  <script type="module" src="https://unpkg.com/advanced-material-web@26.52"></script>
 </head>
 <body>
   <material-button variant="filled" label="It works" icon="check"></material-button>
@@ -71,7 +71,7 @@ Want the type scale and grid as ready-made classes, or using
 
 | Method | Source | Use it when |
 |--------|--------|-------------|
-| Single bundle | `unpkg.com/advanced-material-web@26.30` (~580 KB, all elements eager) | You want one file and use many components. |
+| Single bundle | `unpkg.com/advanced-material-web@26.52` (~580 KB, all elements eager) | You want one file and use many components. |
 | Lazy loader | `.../dist/material/material.esm.js` (small entry) | A page uses a few components; chunks load on demand. |
 
 With a bundler:
@@ -188,7 +188,7 @@ Export → Web → CSS, then load `tokens.css` and your export **instead of**
 `theme.css`. No build step, nothing to rebuild:
 
 ```html
-<link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.30/css/tokens.css">
+<link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/css/tokens.css">
 <link rel="stylesheet" href="/static/my-theme.css">
 ```
 
@@ -239,8 +239,8 @@ Not every page has a build step. `material.css` carries the class-based half of
 the design system for the ones that don't — the type scale and a form grid:
 
 ```html
-<link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.30/css/theme.css">
-<link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.30/css/material.css">
+<link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/css/theme.css">
+<link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/css/material.css">
 ```
 
 **Type scale** — one class per MD3 role, same names as `@material/web`:
