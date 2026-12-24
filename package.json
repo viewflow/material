@@ -137,7 +137,8 @@
     "test:e2e": "stencil test --e2e --logLevel error --maxWorkers=1",
     "test.watch": "stencil test --spec --e2e --watchAll --logLevel error --maxWorkers=1",
     "generate": "stencil generate",
-    "prepublishOnly": "npm run build:all",
+    "version": "node scripts/release.mjs && git add README.md CHANGELOG.md skills",
+    "prepublishOnly": "node scripts/release.mjs --check && npm run build:all",
     "check:svelte": "node scripts/check-svelte-output.mjs",
     "check:ssr": "node scripts/check-ssr.mjs"
   },

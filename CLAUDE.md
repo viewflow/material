@@ -25,6 +25,24 @@ Two things bite:
   stylesheets (`tokens.css`, `tailwind.css`) are not staged; add them there if the landing page
   ever needs them.
 
+## Release
+
+Versions are `<year>.<week>.<patch>`, by the ISO week of the release: `date +%g.%-V` prints it. The
+number says nothing about breaking changes, so `CHANGELOG.md` has to: describe them there, under
+`## Unreleased`. Then:
+
+```sh
+npm version 26.52.0 -m "advanced-material-web %s"   # commits and tags
+npm publish                                         # runs build:all first
+git push --follow-tags
+```
+
+`npm version` runs `scripts/release.mjs`, which puts the version and the date into the changelog and
+moves the CDN links in the docs. `npm publish` stops if that wasn't done.
+
+The landing page has the version too: the CDN links and `softwareVersion` in
+`../viewflow-pro/material/public/index.html`.
+
 ## Agent skills
 
 ### Issue tracker
