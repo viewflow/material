@@ -262,6 +262,22 @@ describe('material-textfield', () => {
     expect(submitSpy).toHaveReceivedEventTimes(1);
   });
 
+  it('gets as narrow as its column, and is 56px high whatever its type', async () => {
+    const page = await newE2EPage();
+    const field = (type: string) => `<material-textfield type="${type}" label="L"></material-textfield>`;
+    await page.setContent(`
+      <div style="display: grid; grid-template-columns: 1fr 1fr; width: 160px">${field('text')}${field('number')}</div>
+      ${field('date')}${field('time')}${field('color')}`);
+    await page.waitForChanges();
+
+    const boxes = await page.evaluate(() => Array.from(document.querySelectorAll('material-textfield')).map((host) => {
+      const { width, height } = host.shadowRoot!.querySelector('.field')!.getBoundingClientRect();
+      return [width, height];
+    }));
+    expect(boxes.slice(0, 2).map(([width]) => width)).toEqual([80, 80]);
+    expect(boxes.map(([, height]) => height)).toEqual(Array(5).fill(56));
+  });
+
   it('a press anywhere in the box focuses the input, and the ring is for Tab alone', async () => {
     const page = await newE2EPage();
     await page.setContent(`

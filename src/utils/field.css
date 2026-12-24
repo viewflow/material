@@ -127,6 +127,9 @@
 
 .input {
   flex: 1;
+  /* Not only the basis: without a width of its own an input keeps the field, and
+     the column it is in, from getting narrower than some 20 letters. */
+  width: 100%;
   min-width: 0;
   margin: 0;
   padding-inline: 0;
