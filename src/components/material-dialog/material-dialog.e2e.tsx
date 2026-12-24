@@ -160,6 +160,39 @@ describe('material-dialog', () => {
     expect(await el.getProperty('open')).toBe(true);
   });
 
+  it('is 560px wide at most, and leaves 24px at the sides of a narrow window', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<material-dialog quick headline="Hi">${'word '.repeat(80)}</material-dialog>`);
+    await (await page.find('material-dialog')).callMethod('show');
+
+    const leftAndWidth = async (width: number) => {
+      await page.setViewport({ width, height: 800 });
+      return page.evaluate(() => {
+        const box = document.querySelector('material-dialog')!.shadowRoot!.querySelector('dialog')!.getBoundingClientRect();
+        return [box.left, box.width];
+      });
+    };
+    expect(await leftAndWidth(1000)).toEqual([220, 560]);
+    expect(await leftAndWidth(390)).toEqual([24, 342]);
+  });
+
+  it('keeps its buttons 8px apart at the trailing edge, on one line or two', async () => {
+    const page = await newE2EPage();
+    const button = '<button style="width: 120px; padding: 0">b</button>\n';
+    await page.setContent(`<material-dialog quick><div slot="actions">${button.repeat(3)}</div></material-dialog>`);
+    await (await page.find('material-dialog')).callMethod('show');
+
+    const fromTheEdge = async (width: number) => {
+      await page.setViewport({ width, height: 800 });
+      return page.evaluate(() => {
+        const { right } = document.querySelector('material-dialog')!.shadowRoot!.querySelector('dialog')!.getBoundingClientRect();
+        return Array.from(document.querySelectorAll('button')).map((b) => right - b.getBoundingClientRect().right);
+      });
+    };
+    expect(await fromTheEdge(1000)).toEqual([280, 152, 24]);
+    expect(await fromTheEdge(390)).toEqual([152, 24, 24]);
+  });
+
   it('alert prop renders role=alertdialog on the live element', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-dialog alert></material-dialog>`);

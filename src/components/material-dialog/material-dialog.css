@@ -163,7 +163,8 @@
 .dlg--basic {
   border-radius: 1.75rem;
   min-width: 17.5rem;
-  max-width: 35rem;
+  /* Google's 560dp, and 24dp at the sides of a narrow window. */
+  max-width: min(35rem, calc(100% - 3rem));
   /* Leave breathing room from the viewport edges (spec-style margins) so a
      tall dialog scrolls its own content instead of overflowing the screen. */
   max-height: calc(100vh - 6rem);
@@ -256,6 +257,14 @@
 }
 
 .dlg__actions[hidden] { display: none; }
+
+/* The buttons come in a <div slot="actions">. */
+.dlg__actions ::slotted(div) {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
 
 /* Spec: confirmation button closest to trailing edge — already by source order
    when the consumer puts confirm last. We don't reorder. */

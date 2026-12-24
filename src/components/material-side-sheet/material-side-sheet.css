@@ -136,3 +136,10 @@
 .actions.has-actions {
   display: flex;
 }
+
+/* The buttons come in a <div slot="actions">. */
+.actions ::slotted(div) {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

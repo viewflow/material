@@ -110,7 +110,7 @@
 
   <!-- Deal detail dialog (populated when a card is clicked) -->
   <material-dialog id="deal-dialog" headline="Deal detail">
-    <div id="deal-body" class="w-[min(680px,80vw)]"></div>
+    <div id="deal-body" class="w-[35rem] max-w-full"></div>
     <div slot="actions">
       <material-button variant="text" label="Close" data-dialog-close></material-button>
       <material-button variant="filled" label="Open full view" data-dialog-close="open"></material-button>
@@ -119,7 +119,7 @@
 
   <!-- Add deal dialog -->
   <material-dialog id="add-dialog" headline="New deal">
-    <form id="add-form" class="grid gap-4 w-[min(640px,80vw)]">
+    <form id="add-form" class="grid gap-4 w-[35rem] max-w-full">
       <material-textfield label="Deal title" name="title" required class="w-full"></material-textfield>
       <div class="grid grid-cols-2 gap-4">
         <material-textfield label="Company" name="company" required class="w-full"></material-textfield>

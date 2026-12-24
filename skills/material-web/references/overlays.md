@@ -22,6 +22,7 @@ Modal dialog built on the native `<dialog>` (top layer, scrim, Esc to cancel).
 
 - `headline`, `icon`, `alert` (compact alert dialog), `dismissible` (allow scrim/Esc dismiss), `variant` (`adaptive` default | `basic` | `full-screen` — check readme for the full set), `position` (`center` default | `top`/`bottom`/`top-start`… for anchored placement), `open`, `return-value`.
 - Slots: default = body, `slot="actions"` = button row.
+- As wide as its content, 280 to 560px. A form that should fill it takes `width: 35rem; max-width: 100%`; a wider fixed width gets cut off.
 - Events: `materialDialogOpen`, `materialDialogClose` (`{returnValue}` — read which button closed it), `materialDialogCancel` (Esc/scrim). Methods: `show()`, `close(returnValue?)`.
 
 ## material-bottom-sheet
