@@ -52,7 +52,7 @@ One self-contained ESM file; every `<material-*>` registers on load:
 Three requirements, each load-bearing:
 
 - **`theme.css` in the host page (light DOM)** — ships the `--md-sys-color-*` custom properties. They cascade into every shadow tree; without it components render un-themed.
-- **A theme class on `<html>`** — one of `light`, `dark`, `light-medium-contrast`, `dark-medium-contrast`, `light-high-contrast`, `dark-high-contrast`. No class → no tokens. See `theming.md`.
+- **A theme class on `<html>`** — one of `light`, `dark`, `light-medium-contrast`, `dark-medium-contrast`, `light-high-contrast`, `dark-high-contrast`. No class → the light palette. See `theming.md`.
 - **Material Symbols Outlined font** — every `icon="..."` attribute is a [Material Symbols](https://fonts.google.com/icons) ligature name (`search`, `arrow_back`, `delete`). Without the font, icons render as raw text.
 
 ## The second stylesheet: material.css

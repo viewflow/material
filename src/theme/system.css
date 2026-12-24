@@ -113,3 +113,9 @@
     --md-focus-ring-animation: none;
   }
 }
+
+/* What the browser draws itself (date icons, lists of native selects,
+   scrollbars) follows the theme class, on <html> or on a part of the page. Here
+   and not with the palettes, so that a Theme Builder export doesn't drop it. */
+.light, .light-medium-contrast, .light-high-contrast { color-scheme: light; }
+.dark, .dark-medium-contrast, .dark-high-contrast { color-scheme: dark; }

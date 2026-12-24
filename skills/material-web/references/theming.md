@@ -14,13 +14,13 @@ Activate one by putting the class on `<html>` (or any ancestor of the components
 <html class="dark">
 ```
 
-No class → no color tokens → un-themed components. See `references/setup.md` for the full page wiring, including `material.css`.
+No class → the light palette. The class also sets `color-scheme`, so what the browser draws itself (date icons, lists of native `<select>`s, scrollbars) is light or dark with the theme; don't set it by hand. See `references/setup.md` for the full page wiring, including `material.css`.
 
 It is two halves in one file, and the split matters when replacing the palette:
 
 | Published | Contents | Origin |
 | --- | --- | --- |
-| `tokens.css` | type scale, motion, shape, elevation, focus ring | the library, from the M3 spec |
+| `tokens.css` | type scale, motion, shape, elevation, focus ring, `color-scheme` of the six classes | the library, from the M3 spec |
 | the six palette classes | `--md-sys-color-*` only | Material Theme Builder |
 
 `theme.css` = `tokens.css` + the palettes. Loading it is still one `<link>`; the parts exist so a Theme Builder export can stand in for the palette half alone (see Re-skinning).

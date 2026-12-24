@@ -12,7 +12,7 @@
 
 /*
  * The half of the design system that is NOT a palette: type scale, motion,
- * shape, elevation, focus ring.
+ * shape, elevation, focus ring, and the color-scheme of the theme classes.
  *
  * Why this file exists separately from theme.css: Material Theme Builder
  * exports colors and nothing else. A consumer who builds their own theme at

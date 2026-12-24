@@ -50,7 +50,9 @@ the Material Symbols font.
 - **`theme.css`** carries the `--md-sys-color-*` custom properties. They cascade
   into every shadow tree, so components render themed with no per-component setup.
 - **The `<html>` class** picks the theme: `light`, `dark`, or one of the four
-  contrast variants. No class means no tokens.
+  contrast variants. No class means the light palette. The class also sets
+  `color-scheme`, so the browser's own date icons, select lists and scrollbars
+  turn dark with the theme.
 - **The Material Symbols font** renders the `icon="..."` ligatures. Without it,
   icons show as their text names.
 
@@ -155,7 +157,7 @@ host yourself when you want to set `placement` or `live`; the call finds it.
 
 | | Contents | Origin |
 |---|---|---|
-| **`tokens.css`** | type scale, motion, shape, elevation, focus ring | ours, from the M3 spec |
+| **`tokens.css`** | type scale, motion, shape, elevation, focus ring, `color-scheme` of the six classes | ours, from the M3 spec |
 | the palettes | `--md-sys-color-*`, six classes | [Material Theme Builder](https://material-foundation.github.io/material-theme-builder/) |
 
 The six classes are `light`, `dark`, and a medium- and high-contrast variant of

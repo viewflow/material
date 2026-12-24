@@ -278,6 +278,17 @@ describe('material-textfield', () => {
     expect(boxes.map(([, height]) => height)).toEqual(Array(5).fill(56));
   });
 
+  it('the browser draws its own date icon for the theme class', async () => {
+    const page = await newE2EPage();
+    const field = '<material-textfield type="date" label="L"></material-textfield>';
+    await page.setContent(`<div class="light">${field}</div><div class="dark">${field}</div>`);
+    await page.addStyleTag({ path: 'src/theme/system.css' });
+
+    const schemes = await page.evaluate(() => Array.from(document.querySelectorAll('material-textfield')).map((host) =>
+      getComputedStyle(host.shadowRoot!.querySelector('input')!).colorScheme));
+    expect(schemes).toEqual(['light', 'dark']);
+  });
+
   it('a press anywhere in the box focuses the input, and the ring is for Tab alone', async () => {
     const page = await newE2EPage();
     await page.setContent(`
