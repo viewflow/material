@@ -61,7 +61,7 @@ export class MaterialSlider {
   @Prop({ reflect: true }) readonly = false;
   @Prop({ reflect: true }) required = false;
 
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop() label?: string;
   @Prop() helpText?: string;
   @Prop({ reflect: true }) error = false;

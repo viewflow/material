@@ -29,10 +29,10 @@
 
 ## Events
 
-| Event            | Description | Type                                  |
-| ---------------- | ----------- | ------------------------------------- |
-| `remove`         |             | `CustomEvent<void>`                   |
-| `selectedChange` |             | `CustomEvent<{ selected: boolean; }>` |
+| Event            | Description                                                                        | Type                                  |
+| ---------------- | ---------------------------------------------------------------------------------- | ------------------------------------- |
+| `remove`         | The remove button of an input chip was pressed. `preventDefault()` keeps the chip. | `CustomEvent<void>`                   |
+| `selectedChange` |                                                                                    | `CustomEvent<{ selected: boolean; }>` |
 
 
 ## Methods

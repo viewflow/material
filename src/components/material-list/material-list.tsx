@@ -84,7 +84,9 @@ export class MaterialList {
 
   private handleSlotChange = () => this.syncRoving();
 
-  private allItems(): (HTMLElement & { tabbable?: boolean; selected?: boolean; active?: boolean })[] {
+  private allItems(): (HTMLElement & {
+    tabbable?: boolean; selected?: boolean; active?: boolean; disabled?: boolean;
+  })[] {
     return Array.from(this.el.querySelectorAll('material-list-item'));
   }
 
@@ -98,13 +100,12 @@ export class MaterialList {
   // else the active (master-detail) one, else the first enabled item.
   private syncRoving() {
     const all = this.allItems();
-    const enabled = all.filter((i) => !i.hasAttribute('disabled'));
+    // The attribute is for items that haven't upgraded yet.
+    const is = (name: 'selected' | 'active' | 'disabled') => (i: (typeof all)[number]) =>
+      i[name] ?? i.hasAttribute(name);
+    const enabled = all.filter((i) => !is('disabled')(i));
     if (!enabled.length) return;
-    // Read reflected attributes so this works even before children upgrade.
-    const target =
-      enabled.find((i) => i.hasAttribute('selected')) ??
-      enabled.find((i) => i.hasAttribute('active')) ??
-      enabled[0];
+    const target = enabled.find(is('selected')) ?? enabled.find(is('active')) ?? enabled[0];
     for (const it of all) it.tabbable = it === target;
   }
 

@@ -75,7 +75,7 @@ export class MaterialSelect {
   @AttachInternals() internals!: ElementInternals;
 
   @Prop() variant: MaterialSelectVariant = 'outlined';
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop() label?: string;
   @Prop({ mutable: true, reflect: true }) value = '';
   @Prop() placeholder?: string;

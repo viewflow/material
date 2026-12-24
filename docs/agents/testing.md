@@ -31,6 +31,22 @@ too, additionally, only for behavior mock-doc genuinely can't exercise: real foc
 across shadow-DOM boundaries, layout math (`getBoundingClientRect`, popover positioning), or
 multi-component composition.
 
+## The other build
+
+`newE2EPage` always loads the lazy loader. The framework wrappers and the CDN file are made of the
+custom-elements build, `dist/components`, and that one behaves differently:
+
+- The element on the page is the component itself, so a member hides a standard one of the same name.
+  An event emitter called `remove` broke `el.remove()`.
+- A component starts right after it gets into the page. A framework sets its properties after that.
+- Options that are already in the page can render before their select.
+
+What shows there only is tested in `src/utils/custom-elements-build.e2e.tsx`, on pages that load
+`dist/components`.
+
+Server rendering is checked by the build: `scripts/check-ssr.mjs` renders every demo page, and an
+error stops `npm run build`.
+
 ## File layout
 
 Colocate with the component, Stencil's own convention:

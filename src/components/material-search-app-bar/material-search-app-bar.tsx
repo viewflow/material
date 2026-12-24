@@ -56,7 +56,7 @@ export class MaterialSearchAppBar {
   @Element() el!: HTMLElement;
   @AttachInternals() internals!: ElementInternals;
 
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop() placeholder = 'Search';
   @Prop({ mutable: true }) value = '';
   @Prop({ mutable: true, reflect: true }) disabled = false;

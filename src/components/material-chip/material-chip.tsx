@@ -47,7 +47,7 @@ export class MaterialChip {
   @Prop() label?: string;
   @Prop() icon?: string;
   @Prop() trailingIcon?: string;
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop() value = 'on';
   @Prop() href?: string;
   @Prop() target?: '_self' | '_blank' | '_parent' | '_top';
@@ -61,7 +61,9 @@ export class MaterialChip {
   @Prop({ mutable: true }) tabbable = true;
 
   @Event() selectedChange!: EventEmitter<{ selected: boolean }>;
-  @Event() remove!: EventEmitter<void>;
+  /** The remove button of an input chip was pressed. `preventDefault()` keeps
+   *  the chip. */
+  @Event({ eventName: 'remove' }) removed!: EventEmitter<void>;
 
   // Refs to the shadow-DOM interactive elements — set is either
   // [part="chip"] itself (button/anchor variants) or `.body` (input variant's
@@ -184,9 +186,11 @@ export class MaterialChip {
 
   // remove is cancelable (Stencil @Event default) — if a listener calls
   // preventDefault() the chip stays; otherwise it removes itself from the DOM
-  // (chips/internal/trailing-icons.ts handleRemoveClick).
+  // (chips/internal/trailing-icons.ts handleRemoveClick). The emitter is called
+  // `removed`, because in the custom-elements build a member named `remove`
+  // hides the element's own remove().
   private emitRemove() {
-    const event = this.remove.emit();
+    const event = this.removed.emit();
     if (!event.defaultPrevented) this.el.remove();
   }
 

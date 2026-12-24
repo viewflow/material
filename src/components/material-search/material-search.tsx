@@ -99,7 +99,7 @@ export class MaterialSearch {
   @Element() el!: HTMLElement;
   @AttachInternals() internals!: ElementInternals;
 
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop() placeholder = 'Search';
   @Prop({ mutable: true, reflect: true }) value = '';
   @Prop({ mutable: true, reflect: true }) disabled = false;

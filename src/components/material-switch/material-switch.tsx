@@ -39,7 +39,7 @@ export class MaterialSwitch {
   @Prop({ reflect: true }) required = false;
   @Prop({ reflect: true }) error = false;
 
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop() value = 'on';
 
   @Prop() label?: string;

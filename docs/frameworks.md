@@ -263,7 +263,12 @@ order — this is what `npm publish` runs, through `prepublishOnly`.
 
 `npm start` sets `MATERIAL_WRAPPERS=0` so watch rebuilds skip adapter codegen.
 
-### Two things worth knowing
+### Three things worth knowing
+
+**The runtime corrections.** `RUNTIME_FIXES` in `stencil.config.ts` changes two places of Stencil's
+own runtime while it is bundled into the library: how `attribute="false"` is read, and when a
+component starts in the custom-elements build. If an update of Stencil moves one of them, the build
+stops and names it.
 
 **The typings patch.** Stencil emits `interface X extends Components.X, HTMLElement {}` for each
 custom element. Where a `@Prop()` shadows something `HTMLElement` already has — `ariaLabel` (ARIA

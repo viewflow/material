@@ -90,7 +90,7 @@ export class MaterialAutocomplete {
   @AttachInternals() internals!: ElementInternals;
 
   @Prop() variant: MaterialAutocompleteVariant = 'outlined';
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop() label?: string;
   @Prop() placeholder?: string;
   @Prop({ mutable: true, reflect: true }) disabled = false;

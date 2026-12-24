@@ -78,7 +78,7 @@ export class MaterialJsonField {
 
   /** Serialized JSON. Source of truth in/out; posts with the form under `name`. */
   @Prop({ mutable: true }) value = '{}';
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop() label?: string;
   @Prop({ mutable: true, reflect: true }) disabled = false;
   @Prop({ reflect: true }) readonly = false;
@@ -209,7 +209,7 @@ export class MaterialJsonField {
     this.commit();
   };
 
-  private removeChild = (container: JsonObject | JsonArray, key: string | number) => {
+  private removeAt = (container: JsonObject | JsonArray, key: string | number) => {
     if (Array.isArray(container)) container.splice(key as number, 1);
     else delete container[key as string];
     this.commit();
@@ -388,7 +388,7 @@ export class MaterialJsonField {
             )}
             {!isRoot && (
               <button type="button" class="act del" aria-label={gettext('Remove')}
-                      onClick={() => this.removeChild(container as any, key as any)}>close</button>
+                      onClick={() => this.removeAt(container as any, key as any)}>close</button>
             )}
           </span>
         )}

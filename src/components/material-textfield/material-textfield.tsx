@@ -53,7 +53,7 @@ export class MaterialTextfield {
   @Prop() variant: MaterialTextfieldVariant = 'outlined';
   @Prop() type: MaterialTextfieldType = 'text';
   @Prop() label?: string;
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop({ mutable: true }) value = '';
   @Prop() placeholder?: string;
   @Prop({ mutable: true, reflect: true }) disabled = false;

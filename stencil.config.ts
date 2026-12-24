@@ -171,6 +171,26 @@ const RUNTIME_FIXES = [
     from: 'newValue === "false" && !isFormAssociated',
     to: 'newValue === "false"',
   },
+  {
+    // React and Angular put an element into the page first and set its
+    // properties right after. The lazy build calls a component's
+    // connectedCallback later than that, once its code has loaded; here the
+    // first call waits for the same.
+    file: /internal\/client\/index\.js/,
+    from: `        connectedCallback(this);
+        if (originalConnectedCallback) {
+          originalConnectedCallback.call(this);
+        }`,
+    to: `        if (originalConnectedCallback && this.__started === undefined) {
+          this.__started = false;
+          queueMicrotask(() => {
+            this.__started = true;
+            if (this.isConnected) originalConnectedCallback.call(this);
+          });
+        }
+        connectedCallback(this);
+        if (this.__started) originalConnectedCallback.call(this);`,
+  },
 ];
 
 const runtimeFixes = {

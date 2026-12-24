@@ -58,7 +58,7 @@ export class MaterialRadioGroup {
   @AttachInternals() internals!: ElementInternals;
 
   @Prop({ mutable: true, reflect: true }) value?: string;
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop({ mutable: true, reflect: true }) disabled = false;
   @Prop({ reflect: true }) required = false;
   @Prop({ reflect: true }) error = false;

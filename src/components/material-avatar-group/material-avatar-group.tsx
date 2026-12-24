@@ -54,7 +54,7 @@ export class MaterialAvatarGroup {
       const hide = this.max > 0 && i >= this.max;
       a.toggleAttribute('hidden', hide);
       if (hide) {
-        const n = a.getAttribute('name');
+        const n = (a as HTMLElement & { name?: string }).name ?? a.getAttribute('name');
         if (n) names.push(n);
       }
     });

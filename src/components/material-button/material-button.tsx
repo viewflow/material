@@ -69,7 +69,7 @@ export class MaterialButton {
   @Prop() label?: string;
   @Prop() icon?: string;
   @Prop() trailingIcon?: string;
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop() value?: string;
   @Prop() href?: string;
   @Prop() target?: '_self' | '_blank' | '_parent' | '_top';

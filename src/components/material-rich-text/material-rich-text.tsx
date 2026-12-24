@@ -68,7 +68,7 @@ export class MaterialRichText {
   @Element() el!: HTMLElement;
   @AttachInternals() internals!: ElementInternals;
 
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop() label?: string;
   @Prop() placeholder?: string;
 

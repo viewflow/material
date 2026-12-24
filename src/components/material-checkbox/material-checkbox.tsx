@@ -51,7 +51,7 @@ export class MaterialCheckbox {
   @Prop({ mutable: true, reflect: true }) indeterminate = false;
   @Prop({ mutable: true, reflect: true }) disabled = false;
   @Prop({ reflect: true }) required = false;
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop() value = 'on';
   @Prop() label?: string;
   @Prop() helpText?: string;

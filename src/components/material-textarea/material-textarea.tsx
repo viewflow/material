@@ -42,7 +42,7 @@ export class MaterialTextarea {
 
   @Prop() variant: MaterialTextareaVariant = 'outlined';
   @Prop() label?: string;
-  @Prop() name?: string;
+  @Prop({ reflect: true }) name?: string;
   @Prop({ mutable: true }) value = '';
   @Prop() placeholder?: string;
   @Prop({ mutable: true, reflect: true }) disabled = false;
