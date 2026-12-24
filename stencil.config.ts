@@ -119,7 +119,9 @@ const frameworkTargets = [
     proxiesFile: './adapters/vue/src/components.ts',
     includeImportCustomElements: true,
     customElementsDir: CUSTOM_ELEMENTS_DIR,
-    hydrateModule: HYDRATE_MODULE,
+    // No hydrateModule: with it the wrappers lose every <slot> on the server,
+    // and in the browser the texts come out twice (stenciljs/output-targets#632).
+    // Without it the server writes the tags, as for Angular and Svelte.
     componentModels: [
       { elements: VALUE_ELEMENTS, event: 'valueChange', targetAttr: 'value', eventAttr: 'detail.value' },
       { elements: CHECKED_ELEMENTS, event: 'checkedChange', targetAttr: 'checked', eventAttr: 'detail.checked' },
@@ -211,7 +213,7 @@ export const config: Config = {
       externalRuntime: false,
     },
     // Renders components to HTML off the DOM. Published as `advanced-material-web/hydrate`
-    // and consumed by the React and Vue wrappers for SSR.
+    // and used by the React wrapper for SSR.
     { type: 'dist-hydrate-script', dir: 'hydrate', generatePackageJson: false },
     { type: 'docs-readme' },
     // Editor/tooling metadata, published with the package. See docs/integrations.md.

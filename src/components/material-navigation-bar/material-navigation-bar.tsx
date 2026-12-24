@@ -20,6 +20,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { forgetAttributes } from '../../utils/light-dom';
 
 // MD3 Expressive (flexible) navigation bar — 3–5 primary destinations at the
 // bottom edge of compact/medium windows. Items are the shared
@@ -65,6 +66,10 @@ export class MaterialNavigationBar {
 
   private mql?: MediaQueryList;
   private mqlHandler?: (e: MediaQueryListEvent) => void;
+
+  componentWillLoad() {
+    forgetAttributes(this.el, 'data-orientation');
+  }
 
   connectedCallback() {
     this.setupMqlIfNeeded();

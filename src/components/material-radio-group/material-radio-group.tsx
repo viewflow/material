@@ -25,6 +25,7 @@ import {
   h,
 } from '@stencil/core';
 import { dispatchNativeEvents } from '../../utils/form-events';
+import { watchChildren } from '../../utils/light-dom';
 import {
   handleInvalidEvent,
   nativeValidationMessage,
@@ -91,8 +92,7 @@ export class MaterialRadioGroup {
     this.syncFormValue();
     this.syncValidity();
     // Slot mutations (added/removed radios) → re-sync state.
-    this.mo = new MutationObserver(() => this.syncChildren());
-    this.mo.observe(this.el, { childList: true, subtree: true });
+    this.mo = watchChildren(this.el, () => this.syncChildren());
   }
 
   disconnectedCallback() {

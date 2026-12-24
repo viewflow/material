@@ -20,6 +20,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { forgetAttributes } from '../../utils/light-dom';
 import { Ripple } from '../../utils/ripple';
 
 // MD3-styled option for `material-select`. Visually mirrors a
@@ -106,6 +107,10 @@ export class MaterialOption {
     } else {
       this.materialOptionRequestDeselection.emit({ value: this.value });
     }
+  }
+
+  componentWillLoad() {
+    forgetAttributes(this.el, 'aria-selected', 'aria-checked');
   }
 
   componentDidLoad() {

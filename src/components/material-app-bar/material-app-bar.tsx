@@ -11,6 +11,7 @@
  */
 
 import { Component, Element, Prop, State, Watch, h, Host } from '@stencil/core';
+import { hasSlotted } from '../../utils/light-dom';
 import { reducedMotion } from '../../utils/motion';
 
 // MD3 Expressive top app bar — small / medium-flexible / large-flexible.
@@ -63,6 +64,10 @@ export class MaterialAppBar {
       (n) => n.nodeType === Node.ELEMENT_NODE || !!n.textContent?.trim(),
     );
   };
+
+  componentWillLoad() {
+    this.hasSubtitle = hasSlotted(this.el, 'subtitle');
+  }
 
   connectedCallback() {
     this.attachScroll();

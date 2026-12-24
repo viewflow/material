@@ -10,7 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-import { Component, Host, Prop, State, h } from '@stencil/core';
+import { Component, Element, Host, Prop, State, h } from '@stencil/core';
+import { hasSlotted } from '../../utils/light-dom';
 import { Ripple } from '../../utils/ripple';
 
 export type MaterialCardVariant = 'elevated' | 'filled' | 'outlined';
@@ -21,6 +22,8 @@ export type MaterialCardVariant = 'elevated' | 'filled' | 'outlined';
   shadow: true,
 })
 export class MaterialCard {
+  @Element() el!: HTMLElement;
+
   @Prop({ reflect: true }) variant: MaterialCardVariant = 'elevated';
   @Prop() href?: string;
   @Prop() target?: '_self' | '_blank' | '_parent' | '_top';
@@ -31,6 +34,10 @@ export class MaterialCard {
   @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
 
   @State() private hasActions = false;
+
+  componentWillLoad() {
+    this.hasActions = hasSlotted(this.el, 'actions');
+  }
 
   private onActionsSlotChange = (e: Event) => {
     const slot = e.target as HTMLSlotElement;

@@ -23,6 +23,7 @@ import {
   h,
 } from '@stencil/core';
 import { ensureDialogTriggersInstalled } from '../../utils/dialog-triggers';
+import { hasSlotted, isServerRendered } from '../../utils/light-dom';
 
 export type MaterialDialogVariant = 'basic' | 'full-screen' | 'adaptive';
 export type MaterialDialogPosition =
@@ -113,6 +114,15 @@ export class MaterialDialog {
 
   componentWillLoad() {
     ensureDialogTriggersInstalled();
+    if (isServerRendered(this.el)) this.isCompact = false;
+    this.hasIconSlot = hasSlotted(this.el, 'icon');
+    this.hasHeadlineSlot = hasSlotted(this.el, 'headline');
+    this.hasLeadingSlot = hasSlotted(this.el, 'leading');
+    this.hasActionsSlot = hasSlotted(this.el, 'actions');
+  }
+
+  componentDidLoad() {
+    this.isCompact = !!this.mql?.matches;
   }
 
   connectedCallback() {

@@ -26,6 +26,7 @@ import {
 import { Field, FieldTone, Supporting, countOf, markTabbed } from '../../utils/field';
 import { dispatchNativeEvents, activateOnLabelClick } from '../../utils/form-events';
 import { handleImplicitSubmission } from '../../utils/form-submitter';
+import { hasSlotted } from '../../utils/light-dom';
 import { handleInvalidEvent, defineValiditySurface } from '../../utils/native-validation';
 
 export type MaterialTextfieldVariant = 'filled' | 'outlined';
@@ -142,7 +143,7 @@ export class MaterialTextfield {
 
   private syncValidity() {
     const input = this.inputEl;
-    if (!input) return;
+    if (!input?.validity) return; // there is none on the server
     if (this.disabled) {
       this.internals.setValidity({});
       this.nativeError = false;
@@ -364,7 +365,7 @@ export class MaterialTextfield {
     const tone: FieldTone = this.disabled ? 'disabled' : error ? 'error' : 'idle';
 
     const showPwdToggle = this.passwordToggle && this.type === 'password';
-    const hasSlot = (name: string) => !!this.el.querySelector(`:scope > [slot="${name}"]`);
+    const hasSlot = (name: string) => hasSlotted(this.el, name);
     const icon = (name?: string) => name && (
       <span class="icon" aria-hidden="true">{name}</span>
     );

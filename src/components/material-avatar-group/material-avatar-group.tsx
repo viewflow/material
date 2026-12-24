@@ -11,6 +11,7 @@
  */
 
 import { Component, Element, Host, Prop, State, h } from '@stencil/core';
+import { ownChildren } from '../../utils/light-dom';
 import type { MaterialAvatarSize } from '../material-avatar/material-avatar';
 
 // Overlapping stack of material-avatars with a "+N" overflow chip.
@@ -42,7 +43,7 @@ export class MaterialAvatarGroup {
   @State() overflow = 0;
 
   private avatars(): HTMLElement[] {
-    return Array.from(this.el.querySelectorAll<HTMLElement>(':scope > material-avatar'));
+    return ownChildren(this.el, 'material-avatar');
   }
 
   private sync = () => {

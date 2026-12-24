@@ -23,6 +23,7 @@ import {
   h,
 } from '@stencil/core';
 import { gettext } from '../../utils/i18n';
+import { watchChildren } from '../../utils/light-dom';
 
 // Data table as progressive enhancement over a server-rendered <table>.
 //
@@ -203,8 +204,7 @@ export class MaterialDataTable {
   private scrollRaf = 0;
 
   connectedCallback() {
-    this.observer = new MutationObserver(() => this.queueSync());
-    this.observer.observe(this.el, { childList: true, subtree: true });
+    this.observer = watchChildren(this.el, () => this.queueSync());
     this.el.addEventListener('scroll', this.onScroll, { passive: true });
     this.resizeObs = new ResizeObserver(() => this.queueSync());
     this.resizeObs.observe(this.el);
@@ -219,7 +219,8 @@ export class MaterialDataTable {
   }
 
   componentDidLoad() {
-    this.sync(false);
+    // The server sends the table as it was written; the browser completes it.
+    if (this.observer) this.sync(false);
   }
 
   @Watch('virtual')

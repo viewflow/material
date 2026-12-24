@@ -21,6 +21,7 @@ import {
   State,
   h,
 } from '@stencil/core';
+import { ownChildren, watchChildren } from '../../utils/light-dom';
 import { Ripple } from '../../utils/ripple';
 
 // Stepper / wizard — M2 anatomy (M3 never shipped one) with M3 tokens, like
@@ -102,13 +103,7 @@ export class MaterialStepper {
   private observer?: MutationObserver;
 
   connectedCallback() {
-    this.observer = new MutationObserver(() => this.rev++);
-    this.observer.observe(this.el, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: STATE_ATTRS,
-    });
+    this.observer = watchChildren(this.el, () => this.rev++, STATE_ATTRS);
     // Wizard buttons usually live OUTSIDE the stepper (under the panels), so
     // the triggers are document-delegated, like the dialog triggers: a bare
     // data-stepper-next targets the enclosing stepper, a value targets by id.
@@ -173,7 +168,7 @@ export class MaterialStepper {
   }
 
   private steps(): StepEl[] {
-    return Array.from(this.el.querySelectorAll<StepEl>(':scope > material-step'));
+    return ownChildren<StepEl>(this.el, 'material-step');
   }
 
   private activeIndex(): number {

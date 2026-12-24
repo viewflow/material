@@ -36,6 +36,7 @@ import {
   toISODateTime,
   todayISO,
 } from '../../utils/date-utils';
+import { isServerRendered } from '../../utils/light-dom';
 
 export type MaterialDatetimeFieldVariant = 'filled' | 'outlined';
 export type MaterialDatetimeFieldMode = '12' | '24';
@@ -152,7 +153,12 @@ export class MaterialDatetimeField {
   }
 
   componentWillLoad() {
+    if (isServerRendered(this.el)) this.low = false;
     this.display = this.formatValue(this.value);
+  }
+
+  componentDidLoad() {
+    this.onResize();
   }
 
   @Watch('value')

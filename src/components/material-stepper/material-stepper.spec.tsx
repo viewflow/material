@@ -11,38 +11,8 @@
  */
 
 import { newSpecPage } from '@stencil/core/testing';
-import { MockElement } from '@stencil/core/mock-doc';
 import { MaterialStepper } from './material-stepper';
 import { MaterialStep } from './material-step';
-
-// mock-doc doesn't expose a global MutationObserver — material-stepper
-// unconditionally constructs a real one in connectedCallback to detect
-// light-DOM state changes on its <material-step> children.
-class StubMutationObserver {
-  observe() {}
-  disconnect() {}
-  takeRecords() {
-    return [];
-  }
-}
-(globalThis as any).MutationObserver = StubMutationObserver;
-
-// mock-doc's selector engine doesn't implement `:scope` ("At present jQuery
-// does not support the :scope selector") — material-stepper's every render
-// calls `this.el.querySelectorAll(':scope > material-step')` from
-// componentWillRender, so this isn't an edge case, it's every single test.
-// Teach mock-doc's querySelectorAll the one :scope shape this component uses.
-const originalQuerySelectorAll = MockElement.prototype.querySelectorAll;
-(MockElement.prototype as any).querySelectorAll = function (selector: string) {
-  const scoped = /^:scope\s*>\s*([\w-]+)$/.exec(selector);
-  if (scoped) {
-    const tag = scoped[1].toLowerCase();
-    return Array.from(this.children ?? []).filter(
-      (el: any) => el.tagName?.toLowerCase() === tag,
-    );
-  }
-  return originalQuerySelectorAll.call(this, selector);
-};
 
 describe('material-stepper', () => {
   it('defaults to horizontal orientation and linear mode, rendering a header per step', async () => {

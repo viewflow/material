@@ -85,11 +85,11 @@ import 'advanced-material-web/dist/components/material-button.js';
 ## Frameworks
 
 The elements work in any framework as-is. The same install also carries typed props, real event
-bindings, two-way binding and — for React and Vue — server rendering, as subpath imports:
+bindings, two-way binding and — for React — server rendering, as subpath imports:
 
 ```js
 import { MaterialButton } from 'advanced-material-web/react';     // React 18+, Next.js / Remix SSR
-import { MaterialButton } from 'advanced-material-web/vue';       // Vue 3.5+, v-model, Nuxt SSR
+import { MaterialButton } from 'advanced-material-web/vue';       // Vue 3.5+, v-model
 import { MaterialButton } from 'advanced-material-web/angular';   // Angular 19+, standalone, reactive forms
 import { MaterialButton } from 'advanced-material-web/svelte';    // Svelte 5, bind:value
 ```

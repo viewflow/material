@@ -352,7 +352,8 @@ export class MaterialSearch {
   private syncPopup() {
     const popup = this.popupEl;
     const anchor = this.barEl;
-    if (!popup || !anchor) return;
+    // The server has no popovers.
+    if (!popup?.showPopover || !anchor) return;
     const shouldShow = this.open && !this.isFullscreen();
     const isOpen = popup.matches(':popover-open');
     if (shouldShow && !isOpen) {

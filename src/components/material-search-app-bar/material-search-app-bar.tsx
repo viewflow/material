@@ -22,6 +22,7 @@ import {
   h,
   Host,
 } from '@stencil/core';
+import { hasSlotted } from '../../utils/light-dom';
 
 // MD3 Expressive search app bar.
 //
@@ -95,6 +96,8 @@ export class MaterialSearchAppBar {
 
   componentWillLoad() {
     this.defaultValue = this.value;
+    this.hasInsideTrailing = hasSlotted(this.el, 'inside-trailing');
+    this.hasCustomSearch = hasSlotted(this.el, 'search');
   }
 
   connectedCallback() {

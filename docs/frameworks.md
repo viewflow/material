@@ -13,7 +13,7 @@ adapters cannot drift from the elements, and none of it is committed.
 | Subpath | Framework | Two-way binding | SSR |
 | --- | --- | --- | --- |
 | `advanced-material-web/react` | React 18+ | controlled props | declarative shadow DOM via `@stencil/ssr` (`/react/ssr`) |
-| `advanced-material-web/vue` | Vue 3.5+ | `v-model` | automatic (Nuxt), via the hydrate module |
+| `advanced-material-web/vue` | Vue 3.5+ | `v-model` | tags only, no pre-rendered shadow content |
 | `advanced-material-web/angular` | Angular 19+ | `ControlValueAccessor` | tags only, no pre-rendered shadow content |
 | `advanced-material-web/svelte` | Svelte 5 | `bind:value` / `bind:checked` | tags only, no pre-rendered shadow content |
 
@@ -82,6 +82,14 @@ options — see the [`@stencil/ssr` docs](https://www.npmjs.com/package/@stencil
 plugin the components are client components (they carry `'use client'`), which works but renders
 nothing until hydration.
 
+`@stencil/ssr` has two limits you should know about:
+
+- It renders a component while it compiles your code, so only the literal values are right in the
+  HTML. For `value={email}` a field shows the word `email` until React starts.
+- React can't take over a component without a shadow root: the date, date range, date and time, time,
+  number, masked and file fields, the dropzone and the pagination. It then draws the whole tree anew
+  in the browser, and in development it reports a hydration error.
+
 ### Vue
 
 ```vue
@@ -108,9 +116,9 @@ const country = ref('us');
 `v-model` works on the controls that carry a single value — the text-like fields, `select`,
 `autocomplete`, `radio-group`, `slider` (`value`) and `checkbox` / `switch` (`checked`).
 
-Server rendering (Nuxt) needs no configuration: each component picks its implementation at import
-time — in the browser it binds the custom element, on the server it renders through
-`advanced-material-web/hydrate` into declarative shadow DOM.
+On the server (Nuxt) the components come out as their tags, with attributes and content, and draw
+themselves in the browser. We leave out the generator's own server rendering, because it shows the
+content of a component twice ([output-targets#632](https://github.com/stenciljs/output-targets/issues/632)).
 
 ### Angular
 
@@ -207,7 +215,7 @@ const { html } = await renderToString('<material-button label="Save" variant="fi
 });
 ```
 
-React and Vue wire that up for you (above). Angular and Svelte render the tags and let the elements
+React wires that up for you (above). Vue, Angular and Svelte render the tags and let the elements
 upgrade on the client; the hydrate module is there if you want to pre-render yourself.
 
 ## Editor and tooling metadata
@@ -244,8 +252,10 @@ VS Code needs one setting:
 2. `stencil build` emits `dist/`, `loader/`, `hydrate/`, the readmes, the tooling JSON, and the four
    framework adapters' generated source into `adapters/*/src`.
 3. `scripts/patch-custom-element-types.mjs` fixes the custom-elements typings (below).
-4. `scripts/build-web-types.mjs` derives `web-types.json` from `docs.json`.
-5. `scripts/build-cdn.mjs` bundles the single-file CDN build.
+4. `scripts/check-svelte-output.mjs` compiles the Svelte wrappers, and `scripts/check-ssr.mjs` renders
+   every demo page on the server. An error in either stops the build.
+5. `scripts/build-web-types.mjs` derives `web-types.json` from `docs.json`.
+6. `scripts/build-cdn.mjs` bundles the single-file CDN build.
 
 `npm run build:adapters` then compiles each framework adapter (`tsc` for React and Vue, `ng-packagr`
 for Angular; Svelte ships source, so there's nothing to compile). `npm run build:all` does both, in

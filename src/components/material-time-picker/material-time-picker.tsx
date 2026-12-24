@@ -26,6 +26,7 @@ import {
 import { nowISOTime } from '../../utils/date-utils';
 import { markTabbed } from '../../utils/field';
 import { defaultTimeMode, gettext } from '../../utils/i18n';
+import { isServerRendered } from '../../utils/light-dom';
 import { Ripple } from '../../utils/ripple';
 
 export type MaterialTimePickerMode = '12' | '24';
@@ -122,10 +123,15 @@ export class MaterialTimePicker {
   }
 
   componentWillLoad() {
+    if (isServerRendered(this.el)) this.low = false;
     if (this.mode !== '12' && this.mode !== '24') {
       this.mode = defaultTimeMode(this.locale || undefined);
     }
     this.snap();
+  }
+
+  componentDidLoad() {
+    this.onResize();
   }
 
   componentDidRender() {

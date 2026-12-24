@@ -25,6 +25,7 @@ import {
 } from '@stencil/core';
 import { Field, FieldTone, Supporting, countOf, markTabbed } from '../../utils/field';
 import { dispatchNativeEvents, activateOnLabelClick } from '../../utils/form-events';
+import { hasSlotted } from '../../utils/light-dom';
 import { handleInvalidEvent, defineValiditySurface } from '../../utils/native-validation';
 
 export type MaterialTextareaVariant = 'filled' | 'outlined';
@@ -123,7 +124,7 @@ export class MaterialTextarea {
 
   private syncValidity() {
     const ta = this.textareaEl;
-    if (!ta) return;
+    if (!ta?.validity) return; // there is none on the server
     if (this.disabled) {
       this.internals.setValidity({});
       this.nativeError = false;
@@ -242,7 +243,7 @@ export class MaterialTextarea {
     const errorText = this.errorText || this.nativeErrorText;
     const subText = (error && errorText) ? errorText : this.helpText;
     const tone: FieldTone = this.disabled ? 'disabled' : error ? 'error' : 'idle';
-    const hasTrailingSlot = !!this.el.querySelector(':scope > [slot="trailing"]');
+    const hasTrailingSlot = hasSlotted(this.el, 'trailing');
 
     return [
       <Field
@@ -271,7 +272,11 @@ export class MaterialTextarea {
           aria-describedby={subText ? 'description' : null}
           onFocus={markTabbed}
           onInput={this.handleInput}
-          onChange={this.handleChange}>{this.value}</textarea>
+          onChange={this.handleChange}
+          // Not a child: the server puts a comment before each text it draws,
+          // and inside a <textarea> that comment would be text too.
+          {...{ textContent: this.value }}
+        />
       </Field>,
       <Supporting
         tone={tone}

@@ -411,7 +411,8 @@ export class MaterialAutocomplete {
   private syncPopup() {
     const popup = this.popupEl;
     const anchor = this.fieldEl;
-    if (!popup || !anchor) return;
+    // The server has no popovers.
+    if (!popup?.showPopover || !anchor) return;
     const isOpen = popup.matches(':popover-open');
     if (this.open && !isOpen) {
       popup.style.minWidth = `${Math.round(anchor.getBoundingClientRect().width)}px`;

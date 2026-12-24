@@ -23,6 +23,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { watchChildren } from '../../utils/light-dom';
 
 // General-purpose tree view — categories, org structures, BOMs. Distinct
 // from material-navigation-group (navigation-only accordion): this is a data
@@ -130,8 +131,7 @@ export class MaterialTree {
   // --- lifecycle -------------------------------------------------------------
 
   connectedCallback() {
-    this.observer = new MutationObserver(() => this.queueSync());
-    this.observer.observe(this.el, { childList: true, subtree: true });
+    this.observer = watchChildren(this.el, () => this.queueSync());
   }
 
   componentDidLoad() {

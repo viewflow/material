@@ -24,6 +24,7 @@ import {
 } from '@stencil/core';
 import { ensureDialogTriggersInstalled } from '../../utils/dialog-triggers';
 import { gettext } from '../../utils/i18n';
+import { forgetAttributes, hasSlotted } from '../../utils/light-dom';
 
 export type MaterialSideSheetVariant = 'modal' | 'standard' | 'adaptive';
 
@@ -83,6 +84,7 @@ export class MaterialSideSheet {
 
   componentWillLoad() {
     ensureDialogTriggersInstalled();
+    forgetAttributes(this.el, 'data-effective-variant');
   }
 
   connectedCallback() {
@@ -199,7 +201,7 @@ export class MaterialSideSheet {
   // slot-derived state would go stale. slotchange only bumps a revision so
   // dynamically added/removed actions still re-render.
   private hasActions(): boolean {
-    return !!this.el.querySelector(':scope > [slot="actions"]');
+    return hasSlotted(this.el, 'actions');
   }
 
   private onActionsSlotChange = () => {

@@ -19,6 +19,7 @@ import {
   Prop,
   h,
 } from '@stencil/core';
+import { ownChildren } from '../../utils/light-dom';
 import { Ripple } from '../../utils/ripple';
 
 // Slots: leading | (default = label) | trailing. Slotted content overrides the
@@ -94,6 +95,13 @@ export class MaterialListItem {
       (n.nodeType === Node.TEXT_NODE && (n.textContent ?? '').trim() !== ''));
   }
 
+  private leadingCheckbox() {
+    return ownChildren<HTMLElement & { toggle?: () => Promise<void> }>(
+      this.el,
+      'material-checkbox[slot="leading"]',
+    )[0];
+  }
+
   // In a selectable list the row (role=option, aria-selected) is the single
   // interactive stop; a slotted leading checkbox is its visual — it must not
   // be a second tab stop / nested widget inside the option. It stays a real
@@ -102,7 +110,7 @@ export class MaterialListItem {
     const list = this.el.closest('material-list');
     const sel = list?.getAttribute('selection');
     if (sel !== 'single' && sel !== 'multi') return;
-    const cb = this.el.querySelector<HTMLElement>(':scope > material-checkbox[slot="leading"]');
+    const cb = this.leadingCheckbox();
     if (cb) {
       cb.setAttribute('nested', '');
       cb.setAttribute('aria-hidden', 'true');
@@ -113,7 +121,7 @@ export class MaterialListItem {
     if (this.disabled) return;
     const list = this.el.closest('material-list');
     const trigger = list?.getAttribute('selection-trigger') ?? 'row';
-    const leading = this.el.querySelector<HTMLElement>(':scope > [slot="leading"]');
+    const [leading] = ownChildren(this.el, '[slot="leading"]');
     // Read the path before any await — a dispatched event's composedPath() is
     // empty once dispatch has finished.
     const path = e ? e.composedPath() : [];
@@ -193,9 +201,7 @@ export class MaterialListItem {
       const list = this.el.closest('material-list');
       const trigger = list?.getAttribute('selection-trigger') ?? 'row';
       if (trigger === 'control') {
-        const cb = this.el.querySelector(':scope > material-checkbox[slot="leading"]') as
-          | (HTMLElement & { toggle?: () => Promise<void> })
-          | null;
+        const cb = this.leadingCheckbox();
         if (cb?.toggle) {
           cb.toggle();
           return;

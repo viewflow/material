@@ -11,6 +11,7 @@
  */
 
 import {
+  Build,
   Component,
   Element,
   Event,
@@ -25,6 +26,7 @@ import {
   AnchorPlacement,
   trackAnchored,
 } from '../../utils/anchor-position';
+import { hasSlotted } from '../../utils/light-dom';
 
 export type MaterialTooltipVariant = 'plain' | 'rich';
 export type MaterialTooltipPlacement = 'top' | 'bottom' | 'bottom-end';
@@ -78,7 +80,15 @@ export class MaterialTooltip {
     Object.prototype.hasOwnProperty.call(HTMLElement.prototype, 'popover');
   private dismissBound = false;
 
+  componentWillLoad() {
+    this.hasSubhead = hasSlotted(this.el, 'subhead');
+    this.hasActions = hasSlotted(this.el, 'actions');
+  }
+
   connectedCallback() {
+    // In server-rendered HTML the trigger keeps its own title. (For Stencil the
+    // unit tests are a server as well.)
+    if (Build.isServer && !Build.isTesting) return;
     // The trigger's aria-describedby/-details must reference a light-DOM id —
     // an id inside this shadow root is unreachable from the trigger's tree.
     // The host carries it; the browser computes the description from the
