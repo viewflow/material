@@ -39,6 +39,13 @@
 | `selectedChange` |             | `CustomEvent<{ selected: boolean; }>` |
 
 
+## Slots
+
+| Slot | Description      |
+| ---- | ---------------- |
+|      | The default slot |
+
+
 ## Shadow Parts
 
 | Part       | Description |

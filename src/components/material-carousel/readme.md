@@ -16,6 +16,13 @@
 | `snap`       | `snap`        |             | `"mandatory" \| "none" \| "proximity"`        | `'proximity'`   |
 
 
+## Slots
+
+| Slot | Description      |
+| ---- | ---------------- |
+|      | The default slot |
+
+
 ## Shadow Parts
 
 | Part         | Description |

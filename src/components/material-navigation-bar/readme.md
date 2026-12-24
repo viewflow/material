@@ -15,6 +15,13 @@
 | `orientation` | `orientation` | Item layout: `vertical` (compact), `horizontal` (medium), or `auto` — vertical below `breakpoint`, horizontal at/above it.               | `"auto" \| "horizontal" \| "vertical"` | `'vertical'` |
 
 
+## Slots
+
+| Slot | Description      |
+| ---- | ---------------- |
+|      | The default slot |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

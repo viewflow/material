@@ -18,6 +18,16 @@
 | `target`    | `target`     |             | `"_blank" \| "_parent" \| "_self" \| "_top" \| undefined` | `undefined` |
 
 
+## Slots
+
+| Slot           | Description      |
+| -------------- | ---------------- |
+|                | The default slot |
+| `"headline"`   |                  |
+| `"media"`      |                  |
+| `"supporting"` |                  |
+
+
 ## Shadow Parts
 
 | Part            | Description |

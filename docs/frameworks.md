@@ -3,7 +3,7 @@
 `advanced-material-web` is a set of custom elements, so it already runs in any framework with one
 line of configuration — see the main README's [Frameworks](../README.md#frameworks) section. The
 subpaths below exist for the parts a framework can't do well on its own: typed props, real event
-bindings, two-way binding, and server rendering — no separate install, same package.
+bindings, two-way binding, and server rendering. They are all part of this package.
 
 Everything here is **generated from the component sources during `npm run build:all`** — the
 adapters cannot drift from the elements, and none of it is committed.
@@ -18,6 +18,12 @@ adapters cannot drift from the elements, and none of it is committed.
 | `advanced-material-web/svelte` | Svelte 5 | `bind:value` / `bind:checked` | tags only, no pre-rendered shadow content |
 
 ### React
+
+The React wrappers use one more package. Install it next to the library:
+
+```sh
+npm install advanced-material-web @stencil/react-output-target
+```
 
 ```tsx
 import { useState } from 'react';

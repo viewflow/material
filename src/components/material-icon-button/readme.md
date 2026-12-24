@@ -39,6 +39,13 @@
 | `selectedChange` |             | `CustomEvent<{ selected: boolean; }>` |
 
 
+## Slots
+
+| Slot      | Description |
+| --------- | ----------- |
+| `"badge"` |             |
+
+
 ## Shadow Parts
 
 | Part            | Description |

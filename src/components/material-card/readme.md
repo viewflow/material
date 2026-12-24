@@ -19,6 +19,18 @@
 | `variant`   | `variant`    |             | `"elevated" \| "filled" \| "outlined"`                    | `'elevated'` |
 
 
+## Slots
+
+| Slot           | Description      |
+| -------------- | ---------------- |
+|                | The default slot |
+| `"actions"`    |                  |
+| `"headline"`   |                  |
+| `"media"`      |                  |
+| `"subhead"`    |                  |
+| `"supporting"` |                  |
+
+
 ## Shadow Parts
 
 | Part            | Description |

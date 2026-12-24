@@ -94,8 +94,9 @@ import { MaterialButton } from 'advanced-material-web/angular';   // Angular 19+
 import { MaterialButton } from 'advanced-material-web/svelte';    // Svelte 5, bind:value
 ```
 
-No separate install and no version to keep in lockstep — each subpath is generated from the same
-component sources on every release. See [`docs/frameworks.md`](docs/frameworks.md).
+There's no version to keep in lockstep — each subpath is generated from the same component sources on
+every release. React needs one more package, `npm install @stencil/react-output-target`. See
+[`docs/frameworks.md`](docs/frameworks.md).
 
 The package also ships editor metadata — VS Code custom data, JetBrains web-types, and a Custom
 Elements Manifest — so `<material-*>` tags autocomplete in plain HTML and server templates. Setup is
@@ -134,7 +135,8 @@ in [`docs/frameworks.md`](docs/frameworks.md#editor-and-tooling-metadata).
 | Search | search, search-app-bar | [search.md](skills/material-web/references/search.md) |
 
 Tags and attributes are kebab-case (`<material-date-field first-day-of-week="1">`).
-Boolean attributes follow HTML rules: present means true.
+A boolean attribute that is present means true; `="false"` switches off one that
+is on by default (`<material-tree cascade="false">`).
 
 One thing in the package is a function rather than an element — showing a
 snackbar without putting a host in your markup:

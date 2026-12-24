@@ -37,6 +37,18 @@ describe('material-checkbox', () => {
     expect(el.getAttribute('checked')).not.toBeNull();
   });
 
+  it('checked="false" is off, in the markup and later on', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<material-checkbox checked="false"></material-checkbox>`);
+    const button = await page.find('material-checkbox >>> button');
+    expect(button.getAttribute('aria-checked')).toBe('false');
+    for (const value of ['', 'false']) {
+      await page.evaluate((v) => document.querySelector('material-checkbox')!.setAttribute('checked', v), value);
+      await page.waitForChanges();
+      expect(button.getAttribute('aria-checked')).toBe(value === '' ? 'true' : 'false');
+    }
+  });
+
   it('indeterminate sets aria-checked=mixed', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-checkbox indeterminate></material-checkbox>`);

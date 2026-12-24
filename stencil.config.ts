@@ -155,6 +155,34 @@ const frameworkTargets = [
   }),
 ];
 
+/**
+ * Corrections to Stencil's runtime, made while it is bundled into the library.
+ * After an update that moves their place the build stops here.
+ */
+const RUNTIME_FIXES = [
+  {
+    // `attribute="false"` switches a property off in every component: that is
+    // how server templates and React 18 write a boolean. Since 4.45.2 Stencil
+    // takes it for "on" where a component belongs to a form, and
+    // `<material-checkbox checked="false">` would come up checked.
+    file: /internal\/(client|hydrate)\/index\.js/,
+    from: 'newValue === "false" && !isFormAssociated',
+    to: 'newValue === "false"',
+  },
+];
+
+const runtimeFixes = {
+  name: 'runtime-fixes',
+  transform(code: string, id: string) {
+    const fixes = RUNTIME_FIXES.filter(({ file }) => id.includes('@stencil/core/') && file.test(id));
+    for (const { from, to } of fixes) {
+      if (!code.includes(from)) throw new Error(`Not in Stencil's runtime any more:\n${from}`);
+      code = code.replace(from, to);
+    }
+    return fixes.length ? { code, map: null } : null;
+  },
+};
+
 export const config: Config = {
   namespace: 'material',
   taskQueue: 'async',
@@ -164,8 +192,11 @@ export const config: Config = {
   // wrappers import per-component modules, which Stencil does not wire the
   // global script into.
   globalScript: 'src/global/app.ts',
+  rollupPlugins: { before: [runtimeFixes] },
   outputTargets: [
-    { type: 'dist', esmLoaderPath: '../loader' },
+    // No collection: that is our compiled source for other Stencil projects to
+    // build in, and the package is used through its finished files only.
+    { type: 'dist', collectionDir: null, esmLoaderPath: '../loader' },
     // auto-define-custom-elements: importing dist/components/index.js registers
     // every element by side effect — the entry point the single-file CDN bundle
     // (scripts/cdn-entry.mjs → esbuild) is built from. Per-component modules

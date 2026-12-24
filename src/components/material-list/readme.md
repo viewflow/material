@@ -23,6 +23,13 @@
 | `materialListSelect` | Fires when an item is activated. For multi, `checked` reflects the new state. | `CustomEvent<{ value?: string \| undefined; checked?: boolean \| undefined; }>` |
 
 
+## Slots
+
+| Slot | Description      |
+| ---- | ---------------- |
+|      | The default slot |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

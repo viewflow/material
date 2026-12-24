@@ -27,6 +27,16 @@
 | `tooltipShow` |             | `CustomEvent<void>` |
 
 
+## Slots
+
+| Slot        | Description      |
+| ----------- | ---------------- |
+|             | The default slot |
+| `"actions"` |                  |
+| `"body"`    |                  |
+| `"subhead"` |                  |
+
+
 ## Shadow Parts
 
 | Part        | Description |

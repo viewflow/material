@@ -29,6 +29,15 @@
 | `materialMenuSelect`       | Selection event with the item's `value`. Bubbles + composed so listeners on the host page see it across the shadow boundary. | `CustomEvent<{ value?: string \| undefined; }>` |
 
 
+## Slots
+
+| Slot         | Description      |
+| ------------ | ---------------- |
+|              | The default slot |
+| `"leading"`  |                  |
+| `"trailing"` |                  |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

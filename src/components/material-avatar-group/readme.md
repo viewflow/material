@@ -13,6 +13,13 @@
 | `size`   | `size`    | Size applied to every slotted avatar and the overflow chip.     | `"l" \| "m" \| "s" \| "xl" \| "xs"` | `'m'`   |
 
 
+## Slots
+
+| Slot | Description      |
+| ---- | ---------------- |
+|      | The default slot |
+
+
 ## Dependencies
 
 ### Depends on

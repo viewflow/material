@@ -31,6 +31,15 @@
 | `materialListItemActivate` | Internal: tells the parent list this item was activated. | `CustomEvent<{ value?: string \| undefined; checked?: boolean \| undefined; }>` |
 
 
+## Slots
+
+| Slot         | Description      |
+| ------------ | ---------------- |
+|              | The default slot |
+| `"leading"`  |                  |
+| `"trailing"` |                  |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

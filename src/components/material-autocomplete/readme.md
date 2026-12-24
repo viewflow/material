@@ -74,6 +74,13 @@ toggle and posts one form entry per value (`request.POST.getlist(name)`).
 | `valueChange`    |             | `CustomEvent<{ value: string; values: string[]; }>` |
 
 
+## Slots
+
+| Slot | Description      |
+| ---- | ---------------- |
+|      | The default slot |
+
+
 ## Dependencies
 
 ### Depends on

@@ -38,6 +38,14 @@
 | `openChange`           |             | `CustomEvent<{ open: boolean; }>`    |
 
 
+## Slots
+
+| Slot         | Description      |
+| ------------ | ---------------- |
+|              | The default slot |
+| `"trailing"` |                  |
+
+
 ## Shadow Parts
 
 | Part    | Description |

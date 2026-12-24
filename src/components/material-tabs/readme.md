@@ -20,6 +20,13 @@
 | `materialTabSelect` |             | `CustomEvent<{ value?: string \| undefined; }>` |
 
 
+## Slots
+
+| Slot | Description      |
+| ---- | ---------------- |
+|      | The default slot |
+
+
 ## Shadow Parts
 
 | Part          | Description |

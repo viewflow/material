@@ -56,6 +56,14 @@ Type: `Promise<void>`
 
 
 
+## Slots
+
+| Slot       | Description      |
+| ---------- | ---------------- |
+|            | The default slot |
+| `"avatar"` |                  |
+
+
 ## Shadow Parts
 
 | Part     | Description |

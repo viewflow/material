@@ -24,6 +24,13 @@
 | `materialSelectionChange` |             | `CustomEvent<{ values: string[]; }>` |
 
 
+## Slots
+
+| Slot | Description      |
+| ---- | ---------------- |
+|      | The default slot |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

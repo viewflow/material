@@ -156,6 +156,14 @@ Type: `Promise<void>`
 
 
 
+## Slots
+
+| Slot         | Description |
+| ------------ | ----------- |
+| `"leading"`  |             |
+| `"trailing"` |             |
+
+
 ## Dependencies
 
 ### Used by

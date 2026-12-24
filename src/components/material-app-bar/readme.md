@@ -17,6 +17,16 @@
 | `variant`          | `variant`            |                                                                | `"large" \| "medium" \| "small"` | `'small'`   |
 
 
+## Slots
+
+| Slot         | Description |
+| ------------ | ----------- |
+| `"headline"` |             |
+| `"leading"`  |             |
+| `"subtitle"` |             |
+| `"trailing"` |             |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

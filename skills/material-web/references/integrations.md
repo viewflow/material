@@ -33,9 +33,9 @@ See `references/i18n.md`. Define `window.gettext` / `pgettext` / `get_format` an
 
 ## Framework subpaths
 
-The elements run anywhere, but four generated subpath exports add typed props, real event bindings and two-way binding — no separate install. Reach for one when the user is already in that framework; otherwise plain tags are correct.
+The elements run anywhere, but four generated subpath exports add typed props, real event bindings and two-way binding. Reach for one when the user is already in that framework; otherwise plain tags are correct.
 
-- `advanced-material-web/react` — props camelCase, events `onValueChange`-style receiving the real `CustomEvent`, refs give the element (so `@Method()`s are callable). SSR to declarative shadow DOM via `@stencil/ssr` in `next.config`, imported from `advanced-material-web/react/ssr`.
+- `advanced-material-web/react` — needs `npm install @stencil/react-output-target` as well. Props camelCase, events `onValueChange`-style receiving the real `CustomEvent`, refs give the element (so `@Method()`s are callable). SSR to declarative shadow DOM via `@stencil/ssr` in `next.config`, imported from `advanced-material-web/react/ssr`.
 - `advanced-material-web/vue` — `v-model` on the single-value controls, events as `@valueChange`. Nuxt SSR needs no config; the component picks the server implementation itself.
 - `advanced-material-web/angular` — standalone components, selectors are the tag names, events are `@Output()`s, and `ControlValueAccessor`s make the fields work with reactive forms / `ngModel`.
 - `advanced-material-web/svelte` — `bind:value` / `bind:checked`, callback props `onValueChange`, `bind:element` for methods. Svelte 5 only.

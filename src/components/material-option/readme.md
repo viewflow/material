@@ -29,6 +29,16 @@
 | `materialOptionToggle`             |             | `CustomEvent<{ value: string; selected: boolean; }>` |
 
 
+## Slots
+
+| Slot                | Description      |
+| ------------------- | ---------------- |
+|                     | The default slot |
+| `"leading"`         |                  |
+| `"supporting-text"` |                  |
+| `"trailing"`        |                  |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

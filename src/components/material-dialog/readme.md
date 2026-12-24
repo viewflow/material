@@ -58,6 +58,17 @@ Type: `Promise<void>`
 
 
 
+## Slots
+
+| Slot         | Description      |
+| ------------ | ---------------- |
+|              | The default slot |
+| `"actions"`  |                  |
+| `"headline"` |                  |
+| `"icon"`     |                  |
+| `"leading"`  |                  |
+
+
 ## Shadow Parts
 
 | Part       | Description |

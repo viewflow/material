@@ -78,6 +78,13 @@ Type: `Promise<void>`
 
 
 
+## Slots
+
+| Slot         | Description |
+| ------------ | ----------- |
+| `"trailing"` |             |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

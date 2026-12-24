@@ -34,6 +34,15 @@
 | `materialTreeToggle`   |             | `CustomEvent<{ value: string; expanded: boolean; }>` |
 
 
+## Slots
+
+| Slot         | Description      |
+| ------------ | ---------------- |
+|              | The default slot |
+| `"label"`    |                  |
+| `"trailing"` |                  |
+
+
 ## Shadow Parts
 
 | Part    | Description |

@@ -40,6 +40,13 @@ Type: `Promise<void>`
 
 
 
+## Slots
+
+| Slot      | Description |
+| --------- | ----------- |
+| `"badge"` |             |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

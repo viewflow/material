@@ -27,6 +27,16 @@
 | `materialSearchSubmit` |             | `CustomEvent<{ value: string; }>` |
 
 
+## Slots
+
+| Slot                | Description |
+| ------------------- | ----------- |
+| `"inside-trailing"` |             |
+| `"leading"`         |             |
+| `"search"`          |             |
+| `"trailing"`        |             |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

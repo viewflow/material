@@ -14,6 +14,13 @@
 | `variant`     | `variant`     |             | `"docked" \| "floating"`     | `'docked'`     |
 
 
+## Slots
+
+| Slot | Description      |
+| ---- | ---------------- |
+|      | The default slot |
+
+
 ## Shadow Parts
 
 | Part          | Description |

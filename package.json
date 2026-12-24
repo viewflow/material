@@ -21,8 +21,6 @@
     "node": ">=16.0.0"
   },
   "type": "module",
-  "main": "dist/index.cjs.js",
-  "collection": "dist/collection/collection-manifest.json",
   "module": "dist/index.js",
   "es2017": "dist/esm/index.js",
   "types": "dist/types/components.d.ts",
@@ -88,16 +86,14 @@
     "./package.json": "./package.json"
   },
   "files": [
-    "dist/",
     "dist/components/",
-    "dist/collection/",
     "dist/esm/",
     "dist/material/",
     "dist/types/",
     "dist/index.js",
     "dist/custom-elements.json",
     "dist/html-data.json",
-    "dist/web-types.*",
+    "dist/web-types.json",
     "dist/docs.json",
     "hydrate/",
     "loader/",
@@ -148,7 +144,6 @@
     "access": "public"
   },
   "dependencies": {
-    "@stencil/react-output-target": "^1.6.1",
     "@stencil/vue-output-target": "^0.14.1",
     "tslib": "^2.8.0"
   },
@@ -156,6 +151,7 @@
     "@angular/common": ">=19.0.0",
     "@angular/core": ">=19.0.0",
     "@angular/forms": ">=19.0.0",
+    "@stencil/react-output-target": "^1.6.1",
     "react": ">=18",
     "react-dom": ">=18",
     "rxjs": "^7.8.0",
@@ -170,6 +166,9 @@
       "optional": true
     },
     "@angular/forms": {
+      "optional": true
+    },
+    "@stencil/react-output-target": {
       "optional": true
     },
     "react": {
@@ -196,7 +195,8 @@
     "@angular/forms": "^22.1.0",
     "@puppeteer/browsers": "^1.9.1",
     "@stencil/angular-output-target": "^1.4.1",
-    "@stencil/core": "^4.22.0",
+    "@stencil/core": "^4.45.8",
+    "@stencil/react-output-target": "^1.6.1",
     "@stencil/ssr": "^0.4.0",
     "@tailwindcss/cli": "^4.0.0",
     "@types/jest": "^29.5.14",
