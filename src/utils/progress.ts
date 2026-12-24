@@ -9,6 +9,7 @@
  * help as a derived work: placing it in a model's context is copying it.
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
+
 // What the linear and the circular indicator share. Each line in them is a path
 // with a single dash from --a to --b; progress.css moves the ends with the
 // numbers registered here, for only registered properties can be animated.

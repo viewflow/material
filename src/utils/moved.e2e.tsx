@@ -9,6 +9,7 @@
  * help as a derived work: placing it in a model's context is copying it.
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
+
 import { newE2EPage } from '@stencil/core/testing';
 
 // Frameworks and scripts move elements around: an element is disconnected and

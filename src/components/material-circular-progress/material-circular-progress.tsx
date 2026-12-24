@@ -9,6 +9,7 @@
  * help as a derived work: placing it in a model's context is copying it.
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
+
 import { Component, Host, Prop, h } from '@stencil/core';
 import { percent, progressAria, progressHead, waveHeight } from '../../utils/progress';
 
