@@ -6,6 +6,16 @@ year and the week of a release.
 
 ## Unreleased
 
+- **`material-data-table` has a new look.** Its rows are separate containers, like
+  the items of a segmented `material-list`, on a rounded pane that belongs to the
+  table. The outline and the lines between the rows are gone. A row answers to
+  the pointer with its corners, and the first column is the label of the row: 16px,
+  its link in the color of the text. Rows are 56dp high instead of 52dp, dense
+  ones 40dp as before. If your table was in a card, remove the card.
+- `material-data-table`: a numeric header ends where the numbers end, its arrow
+  stands before the label. A `virtual` table fills its container after the window
+  got wider, and pinned columns stay side by side when their widths change after
+  the page has loaded.
 - In an expanded `material-navigation-rail`, the mark of the active item can fill
   the rail: set `--material-rail-indicator-width: 100%`. By default it is as wide
   as the icon and the label.

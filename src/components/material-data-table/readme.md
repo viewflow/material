@@ -47,6 +47,15 @@ Markup contract:
 - Cell modifiers: `numeric` (end-aligned, tabular digits), `cell-select`,
   `td.empty` (centered empty state).
 
+The rows look like the items of a segmented `material-list`, and the first
+column is the label of the row. The table brings its own pane, so don't put it
+into a card. When the page itself has the color of the pane, `surface-container`,
+the rows can lie on the page:
+
+```css
+material-data-table { border: 0; border-radius: 0; background: none; }
+```
+
 <!-- Auto Generated Below -->
 
 
@@ -54,7 +63,7 @@ Markup contract:
 
 | Property       | Attribute       | Description                                                                                                                                                                            | Type      | Default |
 | -------------- | --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------- | ------- |
-| `dense`        | `dense`         | Tighter row heights (40dp rows / 44dp header) for dense listings.                                                                                                                      | `boolean` | `false` |
+| `dense`        | `dense`         | Tighter rows (40dp in place of 56dp) for dense listings.                                                                                                                               | `boolean` | `false` |
 | `loading`      | `loading`       | Dim the body and ignore pointer input while a fragment loads.                                                                                                                          | `boolean` | `false` |
 | `reorderable`  | `reorderable`   | Drag a header cell sideways to reorder columns.                                                                                                                                        | `boolean` | `false` |
 | `resizable`    | `resizable`     | Drag a header cell's edge to resize its column.                                                                                                                                        | `boolean` | `false` |

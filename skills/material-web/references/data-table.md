@@ -13,6 +13,10 @@ Wraps a **real, server-rendered `<table>`** and adds behavior: sorting affordanc
 
 Attributes (all boolean unless noted): `sticky-header`, `dense`, `loading`, `virtual`, `resizable`, `reorderable`, `sticky-start="N"` (number). `sticky-header` and `virtual` require a `max-height` on the host (it is the scroll container — set via class or style).
 
+## Look
+
+Every row is a filled container, like an item of a segmented `material-list`; the first column is the row's label (16px, its link in the color of the text). The table brings its own rounded pane in `surface-container`: don't wrap it in a card and don't add borders. On a page that has this color itself, let the rows lie on the page: `material-data-table { border: 0; border-radius: 0; background: none; }`.
+
 ## Column alignment
 
 Add `class="numeric"` to a `<th>`/`<td>` to right-align numbers. That's the only cell class the layout needs; the rest below are behavioral contracts.

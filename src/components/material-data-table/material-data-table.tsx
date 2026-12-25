@@ -27,9 +27,8 @@ import { watchChildren } from '../../utils/light-dom';
 
 // Data table as progressive enhancement over a server-rendered <table>.
 //
-// M3 never shipped a data-table spec (it stopped at M2); the visual style
-// here is the M2 anatomy re-drawn with M3 tokens — rounded surface container,
-// outline-variant dividers, state-layer row tints. See the .css file.
+// M3 never shipped a data-table spec (it stopped at M2); the rows here are the
+// items of its segmented list, with several columns. See the .css file.
 //
 // The table itself stays in the light DOM and is rendered by the server
 // (Django templates, Unpoly fragment swaps) or by any client framework —
@@ -156,7 +155,7 @@ export class MaterialDataTable {
   /** Dim the body and ignore pointer input while a fragment loads. */
   @Prop({ reflect: true }) loading = false;
 
-  /** Tighter row heights (40dp rows / 44dp header) for dense listings. */
+  /** Tighter rows (40dp in place of 56dp) for dense listings. */
   @Prop({ reflect: true }) dense = false;
 
   /** Windowed display for large tbodies (thousands of rows): rows outside the
@@ -197,6 +196,7 @@ export class MaterialDataTable {
 
   private observer?: MutationObserver;
   private resizeObs?: ResizeObserver;
+  private measured = new WeakSet<Element>();
   private syncQueued = false;
   private lastSelectionKey = '';
   private spacerTop?: HTMLTableRowElement;
@@ -206,6 +206,7 @@ export class MaterialDataTable {
   connectedCallback() {
     this.observer = watchChildren(this.el, () => this.queueSync());
     this.el.addEventListener('scroll', this.onScroll, { passive: true });
+    this.measured = new WeakSet();
     this.resizeObs = new ResizeObserver(() => this.queueSync());
     this.resizeObs.observe(this.el);
   }
@@ -578,6 +579,11 @@ export class MaterialDataTable {
     for (let i = 0, acc = 0; i < n; i++) {
       offsets[i] = acc;
       acc += ths[i]?.offsetWidth ?? 0;
+      // the widths can change later, for example when the icon font arrives
+      if (ths[i] && !this.measured.has(ths[i])) {
+        this.measured.add(ths[i]);
+        this.resizeObs?.observe(ths[i]);
+      }
     }
     for (const row of Array.from(table.rows)) {
       if (!this.isFullRow(row)) continue;
@@ -749,16 +755,15 @@ export class MaterialDataTable {
     const tr = document.createElement('tr');
     tr.className = 'v-spacer';
     tr.setAttribute('aria-hidden', 'true');
-    const td = document.createElement('td');
-    td.colSpan = 999;
-    tr.appendChild(td);
+    // one cell: a wider one would add columns, and they take the free width
+    tr.appendChild(document.createElement('td'));
     return tr;
   }
 
   /** Windowed display: rows outside the viewport (± overscan) go
    *  display:none while two spacer rows preserve the scroll height. Rows stay
    *  in the DOM, so form/selection state and fragment swaps are untouched.
-   *  Assumes uniform row height (measured from the first visible row). */
+   *  Assumes uniform rows (measured from the first two visible ones). */
   private virtualize() {
     const tbody = this.el.querySelector('tbody');
     if (!tbody) return;
@@ -784,8 +789,12 @@ export class MaterialDataTable {
     const rows = Array.from(tbody.rows).filter(
       (r) => r !== this.spacerTop && r !== this.spacerBottom && !r.hidden,
     );
-    const probe = rows.find((r) => r.style.display !== 'none');
-    const rowH = probe?.offsetHeight || (this.dense ? 40 : 52);
+    // from row to row, with the gap between them
+    const [first, second] = rows
+      .filter((r) => r.style.display !== 'none')
+      .slice(0, 2)
+      .map((r) => r.getBoundingClientRect().top);
+    const rowH = second - first || (this.dense ? 42 : 58);
 
     // tbody's start inside the scroll content. The top spacer replaces the
     // folded-away rows 1:1, so row i always occupies contentTop + i*rowH.
@@ -803,8 +812,13 @@ export class MaterialDataTable {
       const show = i >= start && i < end;
       if ((row.style.display === 'none') === show) row.style.display = show ? '' : 'none';
     });
-    this.spacerTop.cells[0].style.height = `${start * rowH}px`;
-    this.spacerBottom.cells[0].style.height = `${(rows.length - end) * rowH}px`;
+    const fold = (spacer: HTMLTableRowElement, count: number) => {
+      spacer.style.display = count ? '' : 'none';
+      // it has a gap of its own
+      spacer.cells[0].style.height = `calc(${count * rowH}px - 0.125rem)`;
+    };
+    fold(this.spacerTop, start);
+    fold(this.spacerBottom, rows.length - end);
   }
 
   // --- row link -----------------------------------------------------------

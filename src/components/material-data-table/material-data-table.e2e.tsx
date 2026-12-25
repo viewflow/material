@@ -139,4 +139,98 @@ describe('material-data-table', () => {
     expect(group).toHaveReceivedEventDetail({ group: 'open', collapsed: true });
     expect(await page.$eval('tbody tr:nth-child(2)', (row) => (row as HTMLTableRowElement).hidden)).toBe(true);
   });
+
+  describe('with its styles', () => {
+    const open = async (html: string) => {
+      const page = await newE2EPage();
+      await page.setContent(html);
+      await page.addStyleTag({ path: 'src/components/material-data-table/material-data-table.css' });
+      await page.addStyleTag({ content: '* { transition: none !important }' });
+      await page.waitForChanges();
+      return page;
+    };
+
+    it('a row is as high as in the spec, whatever is in it', async () => {
+      const page = await open(`
+        <material-data-table>
+          <table>
+            <thead><tr><th class="cell-select"><material-checkbox data-select-all></material-checkbox></th><th>Name</th><th></th></tr></thead>
+            <tbody>
+              <tr><td class="cell-select"><material-checkbox value="1"></material-checkbox></td><td>A</td><td></td></tr>
+              <tr><td class="cell-select"><material-checkbox value="2"></material-checkbox></td><td>B</td><td><material-icon-button icon="more_vert" variant="standard"></material-icon-button></td></tr>
+              <tr><td class="cell-select"><input type="checkbox"></td><td>C</td><td></td></tr>
+            </tbody>
+          </table>
+        </material-data-table>
+      `);
+      const heights = await page.$$eval('tr', (rows) => rows.map((row) => row.getBoundingClientRect().height));
+      expect(heights).toEqual([48, 56, 56, 56]);
+    });
+
+    it('the first and last visible cells of a group have its outer corners', async () => {
+      const page = await open(`
+        <material-data-table style="width: 400px">
+          <table>
+            <thead><tr><th data-hide-below="600">Id</th><th>Name</th><th>Total</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>A</td><td>5</td></tr>
+              <tr><td>2</td><td>B</td><td>6</td></tr>
+              <tr class="row-group"><td colspan="2">West</td><td>7</td></tr>
+              <tr><td>3</td><td>C</td><td>7</td></tr>
+            </tbody>
+          </table>
+        </material-data-table>
+      `);
+      const corners = await page.$$eval('tbody tr:not(.row-group)', (rows) =>
+        rows.map((row) =>
+          Array.from((row as HTMLTableRowElement).cells)
+            .filter((cell) => getComputedStyle(cell).display !== 'none')
+            .map((cell) => {
+              const css = getComputedStyle(cell);
+              return [css.borderTopLeftRadius, css.borderTopRightRadius, css.borderBottomRightRadius, css.borderBottomLeftRadius]
+                .map(parseFloat)
+                .join(' ');
+            }),
+        ),
+      );
+      // Id is hidden, the cell with the "more" button is the last one
+      expect(corners).toEqual([
+        ['16 0 0 4', '0 0 0 0', '0 16 4 0'],
+        ['4 0 0 16', '0 0 0 0', '0 4 16 0'],
+        ['16 0 0 16', '0 0 0 0', '0 16 16 0'],
+      ]);
+    });
+
+    it('a virtual row is where it would be with all rows shown', async () => {
+      const rows = Array.from({ length: 1000 }, (_, i) => `<tr><td>Row ${i}</td></tr>`).join('');
+      const page = await open(`
+        <material-data-table virtual style="max-height: 400px">
+          <table><thead><tr><th>Name</th></tr></thead><tbody>${rows}</tbody></table>
+        </material-data-table>
+      `);
+      const seen = await page.evaluate(async () => {
+        const table = document.querySelector('material-data-table')!;
+        const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const places: number[][] = [];
+        for (const top of [0, 5000, 30000, 1e6]) {
+          table.scrollTop = top;
+          await frame();
+          await frame();
+          const all = Array.from(table.querySelectorAll('tbody tr:not(.v-spacer)')) as HTMLElement[];
+          const shown = all.filter((row) => row.style.display !== 'none');
+          const place = (row: Element) => row.getBoundingClientRect().top + table.scrollTop;
+          const head = table.querySelector('thead')!;
+          // under the header of 48px and a gap, every row is 56px and a gap
+          places.push([
+            table.scrollHeight,
+            Math.round(place(shown[1]) - place(head) - 50 - all.indexOf(shown[1]) * 58),
+          ]);
+        }
+        return places;
+      });
+      // a gap above the header, too
+      const height = 2 + 50 + 1000 * 58;
+      expect(seen).toEqual(seen.map(() => [height, 0]));
+    });
+  });
 });
