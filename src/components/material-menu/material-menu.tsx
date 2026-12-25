@@ -154,6 +154,7 @@ export class MaterialMenu {
       if (e.source) this.invoker = e.source;
       const anchor = this.resolveAnchor();
       this.open = true;
+      this.el.setAttribute('data-opened', '');
       if (anchor) {
         this.cleanupTrack = trackAnchored(this.el, anchor, {
           placement: this.placement,

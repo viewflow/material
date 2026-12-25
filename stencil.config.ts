@@ -192,6 +192,16 @@ const RUNTIME_FIXES = [
         connectedCallback(this);
         if (this.__started) originalConnectedCallback.call(this);`,
   },
+  {
+    // The first render waits until all elements that came together have had that
+    // call. A rail or tabs tell their children how to look there: after a first
+    // render, the children would move to that look on every page load.
+    file: /internal\/client\/index\.js/,
+    from: `    queueMicrotask(() => {
+      dispatch();
+    });`,
+    to: '    queueMicrotask(() => queueMicrotask(dispatch));',
+  },
 ];
 
 const runtimeFixes = {

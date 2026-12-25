@@ -114,6 +114,8 @@ export class MaterialNavigationRail {
   private mql?: MediaQueryList;
   private mqlHandler?: (e: MediaQueryListEvent) => void;
   private wasExpanded = false;
+  // From the first toggle on. The title that a page loads with doesn't fade in.
+  private moved = false;
   private focusToggle = false;
   private menuEls = new Set<Element>();
 
@@ -192,6 +194,7 @@ export class MaterialNavigationRail {
 
   @Watch('expanded')
   onExpandedChange() {
+    this.moved = !!this.dialogEl; // not before the first render
     this.syncItems();
     this.emitToggle();
   }
@@ -402,7 +405,7 @@ export class MaterialNavigationRail {
 
     if (expandedLayout) {
       return (
-        <div key="header-expanded" class="header-expanded">
+        <div key="header-expanded" class={{ 'header-expanded': true, moved: this.moved }}>
           <span class="title">
             <slot name="title">{this.label}</slot>
           </span>

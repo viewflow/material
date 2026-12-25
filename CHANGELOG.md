@@ -12,6 +12,13 @@ year and the week of a release.
 - Fixed: with `modality="auto"`, an expanded rail opened over the page when the
   window got narrow, for example when a phone was turned. Now it closes, and it
   expands again in a wide window.
+- Fixed: menus, also those of `material-select` and `material-split-button`, could
+  show for a moment when a page loaded or when a script put them into it.
+- Fixed: with the CDN file and the framework wrappers, the active tab and the
+  items and the title of an expanded rail changed to their look only after the
+  page had loaded. Now they start with it.
+- Fixed: the label of an extended `material-fab` was visible in a hidden part of
+  the page (`visibility: hidden`).
 
 ## 26.52.0 — 2026-12-24
 

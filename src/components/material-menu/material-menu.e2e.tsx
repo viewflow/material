@@ -66,6 +66,30 @@ describe('material-menu', () => {
     expect(closeSpy).toHaveReceivedEventTimes(1);
   });
 
+  it('fades out when it closes, but not on page load', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <style>:root { --md-motion-effects: 150ms; }</style>
+      <script>
+        faded = [];
+        addEventListener('transitionrun', (e) => faded.push(e.propertyName));
+      </script>
+      ${menuHtml}`);
+    const faded = async () => {
+      await page.waitForTimeout(100);
+      return page.evaluate(() => (window as any).faded.splice(0).sort());
+    };
+    expect(await faded()).toEqual([]);
+
+    const menu = await page.find('material-menu');
+    await menu.callMethod('show');
+    await page.waitForChanges();
+    await faded();
+    await menu.callMethod('hide');
+    await page.waitForChanges();
+    expect(await faded()).toEqual(['display', 'opacity', 'overlay']);
+  });
+
   it('ArrowDown/ArrowUp move focus among items, skip the disabled item, and wrap around', async () => {
     const page = await newE2EPage();
     await page.setContent(menuHtml);

@@ -20,7 +20,7 @@
 }
 
 /* The expanded header is keyed, so its title mounts fresh on every expand. */
-.shell .title { animation: md-rail-title var(--md-motion-effects) 100ms backwards; }
+.shell .moved .title { animation: md-rail-title var(--md-motion-effects) 100ms backwards; }
 
 @keyframes md-rail-title { from { opacity: 0; } }
 

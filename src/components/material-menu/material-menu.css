@@ -44,6 +44,10 @@
 
 :host(:popover-open) { display: block; }
 
+/* For the browser, a menu is visible until its styles are here, and it would
+   fade out from that on every page load. Only one that was open does. */
+:host(:not(:popover-open):not([data-opened])) { transition: none; }
+
 :host::backdrop {
   background: transparent;
 }

@@ -270,6 +270,19 @@ describe('material-fab', () => {
     expect(buttonAfter.getAttribute('disabled')).not.toBeNull();
   });
 
+  it('hides its label too in a part of the page that is hidden', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <div style="visibility: hidden">
+        <material-fab icon="add" label="Add new"></material-fab>
+      </div>`);
+    const visibility = await page.evaluate(() => {
+      const label = document.querySelector('material-fab[extended]')!.shadowRoot!.querySelector('.label')!;
+      return getComputedStyle(label).visibility;
+    });
+    expect(visibility).toBe('hidden');
+  });
+
   it('hide-near-end: gains the near-end attribute once the page is scrolled near the bottom', async () => {
     const page = await newE2EPage();
     await page.setContent(`

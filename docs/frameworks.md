@@ -265,10 +265,10 @@ order — this is what `npm publish` runs, through `prepublishOnly`.
 
 ### Three things worth knowing
 
-**The runtime corrections.** `RUNTIME_FIXES` in `stencil.config.ts` changes two places of Stencil's
-own runtime while it is bundled into the library: how `attribute="false"` is read, and when a
-component starts in the custom-elements build. If an update of Stencil moves one of them, the build
-stops and names it.
+**The runtime corrections.** `RUNTIME_FIXES` in `stencil.config.ts` changes three places of Stencil's
+own runtime while it is bundled into the library: how `attribute="false"` is read, when a component
+starts in the custom-elements build, and the first render, which waits until all components that
+came together have started. If an update of Stencil moves one of them, the build stops and names it.
 
 **The typings patch.** Stencil emits `interface X extends Components.X, HTMLElement {}` for each
 custom element. Where a `@Prop()` shadows something `HTMLElement` already has — `ariaLabel` (ARIA

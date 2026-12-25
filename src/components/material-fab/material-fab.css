@@ -178,7 +178,7 @@
 }
 :host([extended]) .label {
   opacity: 1;
-  visibility: visible;
+  visibility: inherit;
   text-overflow: ellipsis;
   transition:
     opacity var(--md-motion-effects) 100ms,
