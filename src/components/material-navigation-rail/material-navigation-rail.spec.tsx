@@ -32,6 +32,8 @@ describe('material-navigation-rail', () => {
     const toggle = page.root!.shadowRoot!.querySelector('button.toggle')!;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.getAttribute('aria-label')).toBe('Toggle navigation');
+    expect(toggle.getAttribute('part')).toBe('toggle');
+    expect(page.root!.shadowRoot!.querySelector('dialog')!.getAttribute('part')).toBe('sheet');
   });
 
   it('aria-label and toggle-label override their respective defaults', async () => {

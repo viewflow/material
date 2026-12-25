@@ -27,6 +27,13 @@
 | `"trailing"` |             |
 
 
+## Shadow Parts
+
+| Part    | Description |
+| ------- | ----------- |
+| `"bar"` |             |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

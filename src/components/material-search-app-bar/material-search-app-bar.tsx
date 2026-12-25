@@ -45,6 +45,9 @@ import { hasSlotted } from '../../utils/light-dom';
 // `surface` to `surface container`. The component participates in form
 // submission (form-associated) so the value can be posted alongside other
 // fields when used inside a <form>.
+//
+// The bar has the color of the page under it. On a page of another color give
+// it to `::part(bar)`, and `surface bright` to `::part(search)`, as Google says.
 
 @Component({
   tag: 'material-search-app-bar',
@@ -187,12 +190,13 @@ export class MaterialSearchAppBar {
   render() {
     return (
       <Host role="banner" aria-label={this.ariaLabel}>
-        <div class="bar">
+        <div class="bar" part="bar">
           <div class="leading">
             <slot name="leading" />
           </div>
           <div
             class={{ 'search-container': true, custom: this.hasCustomSearch }}
+            part="search"
             role={this.hasCustomSearch ? undefined : 'search'}
           >
             {!this.hasCustomSearch && [

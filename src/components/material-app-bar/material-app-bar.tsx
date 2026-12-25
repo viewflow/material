@@ -25,7 +25,8 @@ import { reducedMotion } from '../../utils/motion';
 //   large  120, 152 with a subtitle → 64 collapsed (Display Small  → Title Large)
 //
 // On scroll the container fills with `surface container` instead of `surface`.
-// Medium/large additionally shrink to the small layout.
+// Medium/large additionally shrink to the small layout. On a page of another
+// color give this color to `::part(bar)`.
 
 export type MaterialAppBarVariant = 'small' | 'medium' | 'large';
 export type MaterialAppBarAlign = 'leading' | 'centered';
@@ -143,6 +144,7 @@ export class MaterialAppBar {
       <Host role="banner" aria-label={this.ariaLabel}>
         <div
           class={{ bar: true, flexible: !!this.flexible }}
+          part="bar"
           data-variant={this.variant}
           data-align={this.align}
           ref={(el) => (this.barEl = el)}

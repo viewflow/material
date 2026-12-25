@@ -92,6 +92,14 @@ Type: `Promise<void>`
 | `"title"`  |                  |
 
 
+## Shadow Parts
+
+| Part       | Description |
+| ---------- | ----------- |
+| `"sheet"`  |             |
+| `"toggle"` |             |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

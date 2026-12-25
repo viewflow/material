@@ -23,6 +23,7 @@ describe('material-app-bar', () => {
     const bar = page.root!.shadowRoot!.querySelector('.bar')!;
     expect(bar.getAttribute('data-variant')).toBe('small');
     expect(bar.getAttribute('data-align')).toBe('leading');
+    expect(bar.getAttribute('part')).toBe('bar');
   });
 
   it('sets aria-label on the host from the ariaLabel prop', async () => {

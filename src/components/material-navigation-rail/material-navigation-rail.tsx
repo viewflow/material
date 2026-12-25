@@ -413,6 +413,7 @@ export class MaterialNavigationRail {
       <button
         type="button"
         class="toggle"
+        part="toggle"
         aria-expanded={expanded ? 'true' : 'false'}
         aria-label={this.toggleLabel}
         data-ripple
@@ -506,6 +507,7 @@ export class MaterialNavigationRail {
         </nav>
         <dialog
           class="md-sheet rail-dialog"
+          part="sheet"
           ref={this.setDialogRef}
           aria-label={this.ariaLabel}
           onClose={this.handleDialogClose}

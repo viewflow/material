@@ -16,6 +16,9 @@ year and the week of a release.
   stands before the label. A `virtual` table fills its container after the window
   got wider, and pinned columns stay side by side when their widths change after
   the page has loaded.
+- New parts, for pages whose background isn't `surface`: `bar` of
+  `material-app-bar` and `material-search-app-bar`, `search` of
+  `material-search-app-bar`, `toggle` and `sheet` of `material-navigation-rail`.
 - In an expanded `material-navigation-rail`, the mark of the active item can fill
   the rail: set `--material-rail-indicator-width: 100%`. By default it is as wide
   as the icon and the label.

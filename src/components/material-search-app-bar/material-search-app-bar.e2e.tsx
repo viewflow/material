@@ -28,6 +28,21 @@ describe('material-search-app-bar', () => {
     expect(input.getAttribute('aria-label')).toBe('Global search');
   });
 
+  it('the page can color the bar and the search field', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <style>
+        material-search-app-bar::part(bar) { background: rgb(0, 0, 1); }
+        material-search-app-bar::part(search) { background: rgb(0, 0, 2); }
+      </style>
+      <material-search-app-bar></material-search-app-bar>
+    `);
+    const colors = await page.$eval('material-search-app-bar', (bar) =>
+      ['.bar', '.search-container'].map((part) => getComputedStyle(bar.shadowRoot!.querySelector(part)!).backgroundColor),
+    );
+    expect(colors).toEqual(['rgb(0, 0, 1)', 'rgb(0, 0, 2)']);
+  });
+
   it('typing emits materialSearchInput and updates form data', async () => {
     const page = await newE2EPage();
     await page.setContent(`
