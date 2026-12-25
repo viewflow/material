@@ -34,6 +34,10 @@
   --icon-button-selected-color: var(--md-sys-color-on-surface);
 }
 
+:host([color="vibrant"]) ::slotted(material-button[variant="text"]) {
+  --md-sys-color-primary: var(--md-sys-color-on-primary-container);
+}
+
 /* Docked: in a compact container the items spread over the width, 4dp apart at
    the least; from 600px on they stand in the middle, 32dp apart. */
 [part="container"] {

@@ -19,6 +19,8 @@ year and the week of a release.
 - New parts, for pages whose background isn't `surface`: `bar` of
   `material-app-bar` and `material-search-app-bar`, `search` of
   `material-search-app-bar`, `toggle` and `sheet` of `material-navigation-rail`.
+- Fixed: text buttons on a vibrant `material-toolbar` had the color for a neutral
+  background.
 - In an expanded `material-navigation-rail`, the mark of the active item can fill
   the rail: set `--material-rail-indicator-width: 100%`. By default it is as wide
   as the icon and the label.
