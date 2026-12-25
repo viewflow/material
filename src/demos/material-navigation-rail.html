@@ -236,9 +236,13 @@
     (e) =&gt; console.log(e.detail));  // { expanded, concealed }
 &lt;/script&gt;
 
-&lt;!-- expanded width is tunable within the 220–360dp spec range --&gt;
+&lt;!-- expanded width is tunable within the 220–360dp spec range; the active
+     indicator hugs icon and label there, or fills the rail --&gt;
 &lt;style&gt;
-  material-navigation-rail { --material-rail-expanded-width: 16rem; }
+  material-navigation-rail {
+    --material-rail-expanded-width: 16rem;
+    --material-rail-indicator-width: 100%;
+  }
 &lt;/style&gt;</code></pre>
       </details>
     </section>

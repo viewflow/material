@@ -83,7 +83,7 @@ One item component (`material-navigation-item`) serves the bottom **bar**, the s
 
 - Item: `icon`, `label` (**required**), `active-icon` (filled variant when active), `active`, `href` (link mode; otherwise selection is event-driven), `value`, `disabled`. Event: `materialSelect` (`{value}`). Method: `setFocus()`. Put a `material-badge` in `slot="badge"`.
 - Bar: `activation` (`auto` | manual), `orientation` (`auto` adapts), `breakpoint`.
-- Rail: `expanded` / `concealed` (collapsed state), `modality` (`auto` — modal drawer on narrow, inline rail on wide), `breakpoint`, `alignment` (`center` | `top`), `hide-on-collapse`, `label`, `toggle-label`. Put the hamburger in `slot="menu"`. Event: `materialRailToggle` (`{expanded, concealed}`). Methods: `expand()`, `collapse()`, `reveal()`, `conceal()`, `toggle()`.
+- Rail: `expanded` / `concealed` (collapsed state), `modality` (`auto` — modal drawer on narrow, inline rail on wide), `breakpoint`, `alignment` (`center` | `top`), `hide-on-collapse`, `label`, `toggle-label`. Put the hamburger in `slot="menu"`. Event: `materialRailToggle` (`{expanded, concealed}`). Methods: `expand()`, `collapse()`, `reveal()`, `conceal()`, `toggle()`. CSS, for the expanded rail: `--material-rail-expanded-width` (220–360px), `--material-rail-indicator-width: 100%` (the active indicator fills the rail; by default it hugs icon and label).
 - Group: `label` (**required**), `icon`, `open`, `storage-key` (persist open/closed). Event: `materialGroupToggle` (`{open}`). Slot children are `material-navigation-item`s.
 
 ## material-breadcrumbs

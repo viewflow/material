@@ -12,8 +12,8 @@
 
 import { newE2EPage, E2EPage } from '@stencil/core/testing';
 
-// Real browser, not newSpecPage: only the modal rail is covered here, which
-// opens a <dialog> via showModal(). The standard one is covered in
+// Real browser, not newSpecPage: the modal rail opens a <dialog> via
+// showModal(), and the widths need a layout. The standard rail is covered in
 // material-navigation-rail.spec.tsx.
 
 describe('material-navigation-rail', () => {
@@ -65,6 +65,19 @@ describe('material-navigation-rail', () => {
     });
   });
 
+  it('the marks of the items hug the labels, or they fill the rail', async () => {
+    const page = await open();
+    const widths = () =>
+      page.$$eval('material-navigation-item', (items) =>
+        items.map((it) => it.shadowRoot!.querySelector<HTMLElement>('.item')!.offsetWidth));
+    const [inbox, sent] = await widths();
+    expect(inbox).toBeGreaterThan(sent);
+
+    await page.$eval('material-navigation-rail', (rail) =>
+      (rail as HTMLElement).style.setProperty('--material-rail-indicator-width', '100%'));
+    expect(await widths()).toEqual([180, 180]); // the 220 of the rail without its padding
+  });
+
   it('Escape closes the panel and the new toggle gets the focus', async () => {
     const page = await open();
     await page.keyboard.press('Escape');
@@ -108,6 +121,30 @@ describe('material-navigation-rail', () => {
       rail.shadowRoot!.querySelector('dialog')!.getAnimations().forEach((a) => a.finish()));
     await page.waitForChanges();
     expect(await state(page)).toEqual(closed);
+  });
+
+  it('modality="auto": a window that gets narrow hides the rail and doesn\'t open the panel', async () => {
+    const page = await newE2EPage();
+    const resize = async (width: number) => {
+      await page.setViewport({ width, height: 600 });
+      await page.waitForChanges();
+      await page.waitForChanges();
+      return state(page);
+    };
+    await page.setContent(`
+      <material-navigation-rail modality="auto" expanded label="Mail">
+        <material-navigation-item label="Inbox"></material-navigation-item>
+      </material-navigation-rail>`);
+    const wide = await resize(800);
+    expect(wide).toMatchObject({ expanded: true, open: false, variant: 'rail-expanded' });
+    expect(await resize(400)).toMatchObject({ expanded: false, open: false });
+
+    // The panel is for the narrow window only, the wide one keeps its own state.
+    await page.$eval('material-navigation-rail', (rail) =>
+      (rail as HTMLMaterialNavigationRailElement).expand());
+    await page.waitForChanges();
+    expect(await state(page)).toMatchObject({ expanded: true, open: true });
+    expect(await resize(800)).toEqual({ ...wide, focused: 'toggle' });
   });
 
   it('works the same after the rail has been moved in the document', async () => {

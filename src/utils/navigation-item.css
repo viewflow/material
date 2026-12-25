@@ -13,7 +13,8 @@
 /* The look of a place in the bar and in the rail, the header of a group
    included, per m3.material.io/components/navigation-rail/specs and
    navigation-bar/specs. Upright, the mark holds the icon and the label stands
-   under it; lying, the mark hugs icon, label and what follows them. */
+   under it; lying, the mark hugs icon, label and what follows them, or it is as
+   wide as --material-rail-indicator-width says. */
 @import "./ripple.css";
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -166,7 +167,7 @@
 
 :host([variant="rail-expanded"]) .item {
   gap: 0.5rem;
-  width: fit-content;
+  width: var(--material-rail-indicator-width, fit-content);
   height: 3.5rem;
 }
 

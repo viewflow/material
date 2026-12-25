@@ -44,6 +44,9 @@ import { Ripple } from '../../utils/ripple';
 // The expanded width defaults to 220dp (13.75rem); tune it within the spec's
 // 220–360dp range via `--material-rail-expanded-width` on the host.
 //
+// The active indicator of the expanded rail hugs icon and label. The guidelines
+// also let it fill the rail: `--material-rail-indicator-width: 100%`.
+//
 // Section headers: slot any element with `data-section-header` between items —
 // the rail shows it only while expanded (spec: 12dp top / 8dp bottom padding).
 //
@@ -110,6 +113,7 @@ export class MaterialNavigationRail {
   private dialogEl?: HTMLDialogElement;
   private mql?: MediaQueryList;
   private mqlHandler?: (e: MediaQueryListEvent) => void;
+  private wasExpanded = false;
   private focusToggle = false;
   private menuEls = new Set<Element>();
 
@@ -306,8 +310,9 @@ export class MaterialNavigationRail {
     this.focusToggle = true;
   };
 
+  // Closed by the user, not by a window that got wide.
   private handleDialogClose = () => {
-    this.expanded = false;
+    if (this.isModal()) this.expanded = false;
   };
 
   private handlePanelGone = () => {
@@ -335,8 +340,13 @@ export class MaterialNavigationRail {
     if (this.modality !== 'auto' || typeof window === 'undefined') return;
     this.mql = window.matchMedia(`(max-width: ${this.breakpoint - 1}px)`);
     this.isCompact = this.mql.matches;
+    this.wasExpanded = this.expanded;
+    // When the window gets narrow, the panel doesn't open over the page by
+    // itself. In a wide one again, the rail is as it was there.
     this.mqlHandler = (e) => {
       this.isCompact = e.matches;
+      if (e.matches) this.wasExpanded = this.expanded;
+      this.expanded = !e.matches && this.wasExpanded;
     };
     this.mql.addEventListener('change', this.mqlHandler);
   }

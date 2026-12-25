@@ -4,6 +4,15 @@ What to know when you update from 26.30 or later. For older versions, see the
 [commits](https://github.com/viewflow/material/commits/main). Versions are the
 year and the week of a release.
 
+## Unreleased
+
+- In an expanded `material-navigation-rail`, the mark of the active item can fill
+  the rail: set `--material-rail-indicator-width: 100%`. By default it is as wide
+  as the icon and the label.
+- Fixed: with `modality="auto"`, an expanded rail opened over the page when the
+  window got narrow, for example when a phone was turned. Now it closes, and it
+  expands again in a wide window.
+
 ## 26.52.0 — 2026-12-24
 
 The library has one look now: M3 Expressive, which Google recommends for new
