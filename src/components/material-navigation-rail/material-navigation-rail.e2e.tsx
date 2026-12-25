@@ -206,6 +206,26 @@ describe('material-navigation-rail', () => {
     }
   });
 
+  it('a word that is wider than the collapsed rail goes on in the next line', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-navigation-rail modality="standard">
+        <material-navigation-item label="Mail"></material-navigation-item>
+        <material-navigation-item label="Internationalization"></material-navigation-item>
+      </material-navigation-rail>`);
+    const labels = await page.$$eval('material-navigation-item', (items) =>
+      items.map((item) => {
+        const label = item.shadowRoot!.querySelector('.label')!;
+        return { fits: label.scrollWidth <= label.clientWidth, height: label.clientHeight };
+      }),
+    );
+    // 4px above the text, 16px for a line
+    expect(labels).toEqual([
+      { fits: true, height: 20 },
+      { fits: true, height: 36 },
+    ]);
+  });
+
   it('works the same after the rail has been moved in the document', async () => {
     const page = await open();
     await page.evaluate(() =>

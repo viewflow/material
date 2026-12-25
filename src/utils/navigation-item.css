@@ -134,6 +134,10 @@
   line-height: 1rem;
   letter-spacing: 0.03125rem;
   text-align: center;
+  /* A word that is wider than the rail goes on in the next line */
+  hyphens: auto;
+  hyphenate-limit-chars: 12;
+  overflow-wrap: anywhere;
   transition: color var(--md-motion-effects);
 }
 
