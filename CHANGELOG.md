@@ -21,6 +21,8 @@ year and the week of a release.
   `material-search-app-bar`, `toggle` and `sheet` of `material-navigation-rail`.
 - Fixed: text buttons on a vibrant `material-toolbar` had the color for a neutral
   background.
+- Fixed: the focus ring of `material-checkbox` and `material-radio` stood 4px
+  farther out than Google's.
 - In an expanded `material-navigation-rail`, the mark of the active item can fill
   the rail: set `--material-rail-indicator-width: 100%`. By default it is as wide
   as the icon and the label.

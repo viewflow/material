@@ -37,12 +37,12 @@
   cursor: pointer;
 }
 
+/* The ring goes around the 40dp state layer, not around the touch target. */
 .target:focus { outline: none; }
-.target:focus-visible {
+.target:focus-visible .state-layer {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
   animation: var(--md-focus-ring-animation);
-  border-radius: 9999px;
 }
 
 .target:disabled { cursor: not-allowed; }
