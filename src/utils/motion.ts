@@ -12,5 +12,9 @@
 
 /** `--md-motion-spatial` of the theme, for element.animate(). */
 export const SPATIAL = { duration: 350, easing: 'cubic-bezier(0.42, 1.67, 0.21, 0.9)' };
+/** `--md-motion-effects`. */
+export const EFFECTS = { duration: 150, easing: 'cubic-bezier(0.31, 0.94, 0.34, 1)' };
+/** `--md-motion-panel`. */
+export const PANEL = { duration: 500, easing: 'cubic-bezier(0.38, 1.21, 0.22, 1)' };
 
 export const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;

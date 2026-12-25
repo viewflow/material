@@ -147,6 +147,65 @@ describe('material-navigation-rail', () => {
     expect(await resize(800)).toEqual({ ...wide, focused: 'toggle' });
   });
 
+  it('nothing jumps around section headers when the rail opens or closes', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <style>
+        :root {
+          --md-motion-effects: 150ms;
+          --md-motion-panel: 500ms;
+          --material-rail-indicator-width: 100%;
+        }
+        material-navigation-rail { display: block; height: 600px; }
+        h3 { margin: 0; padding: var(--top) 16px 8px; font: 14px/20px sans-serif; }
+      </style>
+      <material-navigation-rail expanded label="Site">
+        <h3 data-section-header>Sample pages</h3>
+        <material-navigation-item label="Cities"></material-navigation-item>
+        <material-navigation-item label="Seas"></material-navigation-item>
+        <h3 data-section-header>Empty section</h3>
+        <h3 data-section-header>All applications</h3>
+        <material-navigation-item label="Sample"></material-navigation-item>
+        <material-navigation-item label="Forms"></material-navigation-item>
+      </material-navigation-rail>`);
+
+    // The rail in the first frame after a toggle, before anything has moved, and
+    // at the end.
+    const toggle = (expanded: boolean) =>
+      page.evaluate(async (expanded: boolean) => {
+        const rail = document.querySelector('material-navigation-rail')!;
+        const items = Array.from(rail.querySelectorAll('material-navigation-item'));
+        const headers = Array.from(rail.querySelectorAll('h3'));
+        const look = () => ({
+          tops: items.map((el) => Math.round(el.getBoundingClientRect().top)),
+          headers: headers.map((el) => el.offsetHeight),
+        });
+        const before = look();
+        rail.expanded = expanded;
+        await new Promise(requestAnimationFrame);
+        const start = look();
+        await new Promise((done) => setTimeout(done, 700));
+        return { before, start, end: look() };
+      }, expanded);
+
+    for (const [height, alignment] of [[40, 'top'], [60, 'top'], [40, 'center']] as const) {
+      await page.addStyleTag({ content: `:root { --top: ${height - 28}px; }` });
+      await page.$eval('material-navigation-rail', (rail: any, value) => { rail.alignment = value; }, alignment);
+      await page.waitForChanges();
+      const closing = await toggle(false);
+      expect(closing.start.tops).toEqual(closing.before.tops);
+      expect(closing.end.headers).toEqual([0, 0, 0]);
+
+      const opening = await toggle(true);
+      expect(opening.start.tops).toEqual(opening.before.tops);
+      // In one line, although the rail is still narrow.
+      expect(opening.start.headers).toEqual([height, height, height]);
+      expect(opening.end).toEqual(closing.before);
+      // The first header takes the 40dp above the items.
+      if (alignment === 'top') expect(closing.before.tops[0] - closing.end.tops[0]).toBe(height - 40);
+    }
+  });
+
   it('works the same after the rail has been moved in the document', async () => {
     const page = await open();
     await page.evaluate(() =>

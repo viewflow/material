@@ -186,6 +186,15 @@
   overflow: hidden auto;
 }
 
+.items.expanded.header-first { margin-top: 0; }
+
+/* As wide as in the expanded rail from the start, or it would wrap while the
+   rail opens. */
+.shell ::slotted([data-section-header]) {
+  box-sizing: border-box;
+  inline-size: calc(var(--material-rail-expanded-width, 13.75rem) - 2 * var(--md-navigation-inset));
+}
+
 .items.align-center {
   justify-content: center;
 }

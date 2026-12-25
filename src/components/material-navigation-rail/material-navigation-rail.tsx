@@ -23,6 +23,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { EFFECTS, PANEL, reducedMotion } from '../../utils/motion';
 import { Ripple } from '../../utils/ripple';
 
 // MD3 Expressive navigation rail — collapsed (96dp) and expanded (220–360dp)
@@ -49,6 +50,7 @@ import { Ripple } from '../../utils/ripple';
 //
 // Section headers: slot any element with `data-section-header` between items —
 // the rail shows it only while expanded (spec: 12dp top / 8dp bottom padding).
+// One that comes first stands in the 40dp above the items.
 //
 // Out of scope: predictive back.
 
@@ -107,6 +109,7 @@ export class MaterialNavigationRail {
 
   @State() private isCompact = false;
   @State() private hasMenuSlot = false;
+  @State() private headerFirst = false;
   /** The modal panel holds the content, from opening until it has left. */
   @State() private inPanel = false;
 
@@ -116,6 +119,8 @@ export class MaterialNavigationRail {
   private wasExpanded = false;
   // From the first toggle on. The title that a page loads with doesn't fade in.
   private moved = false;
+  // Where everything was when the rail was toggled.
+  private from?: Map<Element, number>;
   private focusToggle = false;
   private menuEls = new Set<Element>();
 
@@ -136,6 +141,18 @@ export class MaterialNavigationRail {
   }
 
   componentDidRender() {
+    // Section headers come and go at once. What is around them moves with the
+    // rail from where it was.
+    const { from } = this;
+    this.from = undefined;
+    if (from) {
+      this.places().forEach((top, el) => {
+        const shift = from.get(el)! - top;
+        if (Math.abs(shift) < 1 || !from.has(el)) return;
+        el.animate({ translate: [`0 ${shift}px`, '0 0'] }, { ...PANEL, composite: 'add' });
+      });
+    }
+
     // <dialog> open state must be driven imperatively; sync it after the
     // slots have (re)projected into the panel.
     const dlg = this.dialogEl;
@@ -195,6 +212,7 @@ export class MaterialNavigationRail {
   @Watch('expanded')
   onExpandedChange() {
     this.moved = !!this.dialogEl; // not before the first render
+    if (this.moved && !this.isModal() && !reducedMotion()) this.from ??= this.places();
     this.syncItems();
     this.emitToggle();
   }
@@ -253,6 +271,17 @@ export class MaterialNavigationRail {
     stops[next].setFocus();
   }
 
+  // How far below the top of the rail its visible children are.
+  private places() {
+    const { top } = this.el.getBoundingClientRect();
+    const places = new Map<Element, number>();
+    Array.from(this.el.children).forEach((el) => {
+      const rect = el.getBoundingClientRect();
+      if (rect.height) places.set(el, rect.top - top);
+    });
+    return places;
+  }
+
   private emitToggle() {
     this.materialRailToggle.emit({ expanded: this.expanded, concealed: this.concealed });
   }
@@ -267,8 +296,14 @@ export class MaterialNavigationRail {
       g.variant = variant;
     });
     // Section headers don't fit the 96dp collapsed rail — expanded-only per spec.
+    const first = Array.from(this.el.children).find((child) => !child.hasAttribute('slot'));
+    this.headerFirst = !!first?.hasAttribute('data-section-header');
     this.el.querySelectorAll<HTMLElement>('[data-section-header]').forEach((elm) => {
+      const comes = expanded && elm.hidden;
       elm.hidden = !expanded;
+      if (comes && this.moved && !this.isModal()) {
+        elm.animate({ opacity: [0, 1] }, { ...EFFECTS, delay: 100, fill: 'backwards' });
+      }
     });
   }
 
@@ -428,7 +463,14 @@ export class MaterialNavigationRail {
       <div class={expanded ? 'fab-expanded' : 'fab-collapsed'}>
         <slot name="fab" />
       </div>,
-      <div class={{ items: true, expanded, 'align-center': this.alignment === 'center' }}>
+      <div
+        class={{
+          items: true,
+          expanded,
+          'align-center': this.alignment === 'center',
+          'header-first': this.headerFirst,
+        }}
+      >
         <slot onSlotchange={this.handleSlotChange} />
       </div>,
       <div class={{ bottom: true, expanded }}>

@@ -12,6 +12,9 @@ year and the week of a release.
 - Fixed: with `modality="auto"`, an expanded rail opened over the page when the
   window got narrow, for example when a phone was turned. Now it closes, and it
   expands again in a wide window.
+- Fixed: when a rail with section headers opened or closed, the items jumped, and
+  a header of two words took two lines at first. Now the items move with the
+  rail. A header that comes first stands in the 40dp above the items.
 - Fixed: menus, also those of `material-select` and `material-split-button`, could
   show for a moment when a page loaded or when a script put them into it.
 - Fixed: with the CDN file and the framework wrappers, the active tab and the
