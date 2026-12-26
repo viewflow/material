@@ -21,6 +21,7 @@ import {
   State,
   h,
 } from '@stencil/core';
+import { gettext } from '../../utils/i18n';
 import { ownChildren, watchChildren } from '../../utils/light-dom';
 import { Ripple } from '../../utils/ripple';
 
@@ -226,6 +227,9 @@ export class MaterialStepper {
   private renderItem(steps: StepEl[], i: number, last: boolean) {
     const s = steps[i];
     const clickable = this.clickable(steps, i);
+    const glyph = (icon: string, meaning: string) => (
+      <span class="glyph" role="img" aria-label={meaning}>{icon}</span>
+    );
     return [
       <button
         type="button"
@@ -242,14 +246,10 @@ export class MaterialStepper {
         onClick={() => clickable && this.headerClick(i)}
       >
         <Ripple />
-        <span class="circle" aria-hidden="true">
-          {s.error ? (
-            <span class="glyph">priority_high</span>
-          ) : s.completed ? (
-            <span class="glyph">check</span>
-          ) : (
-            <span class="num">{i + 1}</span>
-          )}
+        <span class="circle">
+          {s.error ? glyph('priority_high', gettext('Error'))
+            : s.completed ? glyph('check', gettext('Completed'))
+              : <span class="num" aria-hidden="true">{i + 1}</span>}
         </span>
         <span class="texts">
           <span class="label">{s.label}</span>

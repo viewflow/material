@@ -22,7 +22,8 @@ import {
   State,
   h,
 } from '@stencil/core';
-import { Live } from '../../utils/live';
+import { rowMark } from '../../utils/field';
+import { Live, resultCount } from '../../utils/live';
 import { gettext } from '../../utils/i18n';
 
 // Command palette (⌘K / Ctrl+K) — modal quick-action search over the app's
@@ -295,21 +296,28 @@ export class MaterialCommandPalette {
               <kbd class="esc-hint" aria-hidden="true">esc</kbd>
             </div>
 
-            <Live text={this.open ? empty : ''} />
-            <div class="list" role="listbox" id="commands" aria-label={label}>
+            <Live text={this.open ? empty || resultCount(items.length) : ''} />
+            <div
+              class="list"
+              role="listbox"
+              id="commands"
+              tabindex="-1"
+              aria-label={label}
+              onMouseDown={(e: MouseEvent) => e.preventDefault()}
+            >
               {items.map((item, i) => {
                 const header = item.section !== lastSection ? item.section : undefined;
                 lastSection = item.section;
                 return [
                   header && <div class="section" role="presentation">{header}</div>,
                   <div
-                    class={i === this.highlightedIndex ? 'row highlighted' : 'row'}
+                    class={i === this.highlightedIndex ? `row ${rowMark()}` : 'row'}
                     role="option"
                     id={`cmd-${i}`}
                     aria-selected={i === this.highlightedIndex ? 'true' : 'false'}
-                    onMouseDown={(e: MouseEvent) => e.preventDefault()}
+                    aria-posinset={i + 1}
+                    aria-setsize={items.length}
                     onClick={() => this.execute(item)}
-                    onMouseEnter={() => (this.highlightedIndex = i)}
                   >
                     <span class="row-icon" aria-hidden="true">{item.icon ?? 'keyboard_command_key'}</span>
                     <span class="row-label">{item.label}</span>

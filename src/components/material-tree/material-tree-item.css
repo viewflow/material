@@ -160,9 +160,7 @@
 
 .label {
   line-height: 1.5rem;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 /* A supporting line used to make .text two lines tall, and centring the row on

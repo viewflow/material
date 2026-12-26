@@ -103,11 +103,11 @@
 
         <code class="text-sm text-on-surface-variant">toggle</code>
         <div class="flex gap-3 flex-wrap items-center">
-          <material-icon-button toggle variant="filled"   icon="favorite_border" selected-icon="favorite" aria-label="Favorite"></material-icon-button>
-          <material-icon-button toggle variant="tonal"    icon="bookmark_border" selected-icon="bookmark" aria-label="Save"></material-icon-button>
+          <material-icon-button toggle variant="filled"   icon="favorite" aria-label="Favorite"></material-icon-button>
+          <material-icon-button toggle variant="tonal"    icon="bookmark" aria-label="Save"></material-icon-button>
           <material-icon-button toggle variant="outlined" icon="visibility_off"  selected-icon="visibility" aria-label="Show"></material-icon-button>
-          <material-icon-button toggle variant="standard" icon="star_border"     selected-icon="star" aria-label="Star"></material-icon-button>
-          <material-icon-button toggle variant="filled"   icon="favorite_border" selected-icon="favorite" selected aria-label="Already favorite"></material-icon-button>
+          <material-icon-button toggle variant="standard" icon="star" aria-label="Star"></material-icon-button>
+          <material-icon-button toggle variant="filled"   icon="favorite" selected aria-label="Already favorite"></material-icon-button>
         </div>
 
         <code class="text-sm text-on-surface-variant">badge</code>
@@ -167,9 +167,8 @@
 &lt;!-- widths: default | narrow | wide --&gt;
 &lt;material-icon-button size="m" width="wide" icon="menu" aria-label="Menu"&gt;&lt;/material-icon-button&gt;
 
-&lt;!-- toggle: shape morphs round↔square on selection; selected-icon optional --&gt;
-&lt;material-icon-button toggle icon="favorite_border" selected-icon="favorite"
-                       aria-label="Favorite"&gt;&lt;/material-icon-button&gt;
+&lt;!-- toggle: on selection the shape morphs round↔square and the icon is filled; selected-icon takes another one --&gt;
+&lt;material-icon-button toggle icon="favorite" aria-label="Favorite"&gt;&lt;/material-icon-button&gt;
 
 &lt;!-- form-associated: submits name=value when toggle is selected --&gt;
 &lt;form&gt;

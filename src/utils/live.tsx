@@ -11,6 +11,7 @@
  */
 
 import { FunctionalComponent, h } from '@stencil/core';
+import { gettext } from './i18n';
 
 /** What a screen reader says when it appears, though the focus is elsewhere.
  *  The element has to be there before its text. */
@@ -19,6 +20,9 @@ export const Live: FunctionalComponent<{ text?: string; assertive?: boolean }> =
     {text}
   </div>
 );
+
+/** How many options a list has: that it has opened, only the eyes see. */
+export const resultCount = (count: number) => gettext('Results: %s').replace('%s', String(count));
 
 /** The text of a snackbar, and that something can be done about it. */
 export const withAction = (message?: string, action?: string) =>

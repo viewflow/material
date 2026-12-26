@@ -38,13 +38,13 @@
         </p>
       </div>
 
-      <label class="flex items-center gap-3 text-sm">
+      <label class="flex flex-wrap items-center gap-3 text-sm">
         <span class="text-on-surface-variant shrink-0">Container width</span>
         <input id="width" type="range" min="240" max="960" value="720" step="8" class="w-64" />
         <output id="width-out" class="font-mono text-body-small text-on-surface-variant"></output>
       </label>
 
-      <div id="frame" class="border border-dashed border-outline rounded-lg p-4 resize-x overflow-hidden">
+      <div id="frame" class="max-w-full border border-dashed border-outline rounded-lg p-4 resize-x overflow-hidden">
         <form class="md-grid">
           <material-textfield label="First name" style="--md-span: 3"></material-textfield>
           <material-textfield label="Last name" style="--md-span: 3"></material-textfield>

@@ -188,7 +188,7 @@
           scroll container)
         </p>
         <material-data-table sticky-header class="max-h-72" id="sticky-table">
-          <table>
+          <table aria-label="Events">
             <thead>
               <tr><th>#</th><th>Event</th><th class="numeric">Duration</th></tr>
             </thead>
@@ -331,8 +331,8 @@
       </section>
 
       <!-- 9. RTL -->
-      <section dir="rtl">
-        <p class="text-sm text-on-surface-variant mb-2" dir="ltr">
+      <section lang="ar" dir="rtl">
+        <p lang="en" class="text-sm text-on-surface-variant mb-2" dir="ltr">
           RTL — text alignment, selection column, numeric cells and sort arrows
           mirror with the reading direction
         </p>
@@ -380,7 +380,7 @@
         <span id="virt-rows"></span>
       </div>
       <material-data-table id="virt-table" virtual sticky-header class="max-h-96">
-        <table>
+        <table aria-label="Invoices">
           <thead>
             <tr>
               <th class="cell-select"><material-checkbox data-select-all aria-label="Select all rows"></material-checkbox></th>
@@ -399,12 +399,13 @@
       <p class="text-sm text-on-surface-variant mb-2">
         <code>resizable reorderable sticky-start="2"</code> — drag a header
         edge to resize, drag a header sideways to reorder (a plain click still
-        sorts), first two columns stay pinned during horizontal scroll.
+        sorts), or press the edge for a menu that does both. The first two
+        columns stay pinned during horizontal scroll.
         <code>materialColumnResize</code> / <code>materialColumnReorder</code>
         let the server persist the layout.
       </p>
       <material-data-table id="grid-table" resizable reorderable sticky-start="2" class="max-w-3xl">
-        <table class="min-w-[68rem]">
+        <table class="min-w-[68rem]" aria-label="Purchase orders">
           <thead>
             <tr>
               <th data-column="number"><a href="#o=number">PO #</a></th>

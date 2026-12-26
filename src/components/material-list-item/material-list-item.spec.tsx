@@ -28,6 +28,17 @@ describe('material-list-item', () => {
     expect(root.shadowRoot!.querySelector('.row')!.classList.contains('three-line')).toBe(false);
   });
 
+  it('active: a screen reader hears which item is the current one', async () => {
+    const page = await newSpecPage({
+      components: [MaterialListItem],
+      html: `<material-list-item label="Inbox"></material-list-item>`,
+    });
+    expect(page.root!.getAttribute('aria-current')).toBeNull();
+    page.root!.active = true;
+    await page.waitForChanges();
+    expect(page.root!.getAttribute('aria-current')).toBe('true');
+  });
+
   it('supporting text and overline switch the row to the three-line layout', async () => {
     const page = await newSpecPage({
       components: [MaterialListItem],

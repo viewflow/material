@@ -36,8 +36,6 @@ export const FieldChip: FunctionalComponent<FieldChipProps> = ({ label, disabled
         onRemove(e);
       }}
       onMouseDown={keepFocus}
-    >
-      <span class="icon" aria-hidden="true">close</span>
-    </button>
+    />
   </span>
 );

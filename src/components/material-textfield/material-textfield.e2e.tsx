@@ -49,6 +49,28 @@ describe('material-textfield', () => {
     expect(input.getAttribute('required')).not.toBeNull();
     const label = await page.find('material-textfield >>> label');
     expect(label).toEqualText('Name *');
+    // The star is for the eyes, and nothing is wrong with the field yet
+    const box = (await page.accessibility.snapshot())!.children!.find(({ role }) => role === 'textbox')!;
+    expect(box.name).toBe('Name');
+    expect(input.getAttribute('aria-invalid')).toBe('false');
+  });
+
+  it('the label makes room for text that is not a value, and for the format of a date', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-textfield id="number" type="number" label="Age"></material-textfield>
+      <material-textfield id="date" type="date" label="Birthday"></material-textfield>
+    `);
+    const floats = (id: string) => page.$eval(id, (el) => !!el.shadowRoot!.querySelector('.floated'));
+    expect(await floats('#date')).toBe(true);
+    expect(await floats('#number')).toBe(false);
+    await page.focus('#number');
+    await page.keyboard.type('-');
+    await page.waitForChanges();
+    expect(await floats('#number')).toBe(true);
+    await page.keyboard.press('Backspace');
+    await page.waitForChanges();
+    expect(await floats('#number')).toBe(false);
   });
 
   it('type=email reflects to the inner input', async () => {
@@ -74,8 +96,7 @@ describe('material-textfield', () => {
     `);
     const input = await page.find('material-textfield >>> input');
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    const description = await page.find('material-textfield >>> #description');
-    expect(description.getAttribute('role')).toBe('alert');
+    const description = await page.find('material-textfield >>> [role="alert"] #description');
     // errorText wins over helpText while in error.
     expect(description).toEqualText('Bad value');
   });
@@ -222,8 +243,7 @@ describe('material-textfield', () => {
 
     const input = await page.find('material-textfield >>> input');
     expect(input.getAttribute('aria-invalid')).toBe('true');
-    const description = await page.find('material-textfield >>> #description');
-    expect(description.getAttribute('role')).toBe('alert');
+    expect(await page.find('material-textfield >>> [role="alert"] #description')).not.toBeNull();
   });
 
   it('setCustomValidity() forces invalid until cleared with an empty string', async () => {

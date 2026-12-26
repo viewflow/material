@@ -23,7 +23,8 @@ import {
   h,
 } from '@stencil/core';
 import { controlName } from '../../utils/form-events';
-import { Live } from '../../utils/live';
+import { rowMark } from '../../utils/field';
+import { Live, resultCount } from '../../utils/live';
 import { gettext } from '../../utils/i18n';
 import { positionAnchored, trackAnchored, AnchorPositionOptions } from '../../utils/anchor-position';
 import { reducedMotion, SPATIAL } from '../../utils/motion';
@@ -566,16 +567,17 @@ export class MaterialSearch {
             <div
               class={[
                 'row',
-                i === this.highlightedIndex ? 'highlighted' : '',
+                i === this.highlightedIndex ? rowMark() : '',
                 item.disabled ? 'disabled' : '',
               ].filter(Boolean).join(' ')}
               role="option"
               id={`opt-${i}`}
               aria-selected={i === this.highlightedIndex ? 'true' : 'false'}
+              aria-posinset={i + 1}
+              aria-setsize={displayed.length}
               aria-disabled={item.disabled ? 'true' : null}
               data-ripple
               onClick={() => this.pick(item)}
-              onMouseEnter={() => (this.highlightedIndex = i)}
             >
               <Ripple />
               {item.avatar || item.avatarName ? (
@@ -690,13 +692,15 @@ export class MaterialSearch {
           {bar}
           {/* Fullscreen results render inline below the bar inside the fixed
               overlay; docked results live in the top-layer popover instead. */}
-          {fullscreen && viewOpen && <div class="sheet" key="sheet">{this.renderList()}</div>}
+          {fullscreen && viewOpen && <div class="sheet" key="sheet" tabindex="-1">{this.renderList()}</div>}
         </div>
 
-        <Live text={viewOpen ? this.statusText() : ''} />
+        <Live text={viewOpen ? this.statusText() || resultCount(this.displayedItems().length) : ''} />
+        {/* What scrolls is a stop for Tab by itself; here the arrows do it */}
         <div
           class="popup md-popup"
           popover="manual"
+          tabindex="-1"
           ref={(el) => (this.popupEl = el)}
           onMouseDown={(e: MouseEvent) => e.preventDefault()}
         >

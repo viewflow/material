@@ -20,9 +20,14 @@
 }
 
 /* The expanded header is keyed, so its title mounts fresh on every expand. */
-.shell .moved .title { animation: md-rail-title var(--md-motion-effects) 100ms backwards; }
+.shell .moved .title {
+  animation:
+    md-rail-title var(--md-motion-effects) 100ms backwards,
+    md-rail-line var(--md-motion-panel);
+}
 
 @keyframes md-rail-title { from { opacity: 0; } }
+@keyframes md-rail-line { from, to { white-space: nowrap; } }
 
 /* ---------- Modal ----------
    A native <dialog> gives us top layer, ::backdrop scrim, focus trap, Esc
@@ -139,9 +144,7 @@
 .title {
   flex: 1 1 0%;
   min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
   font-size: 1rem;
   font-weight: 500;
 }

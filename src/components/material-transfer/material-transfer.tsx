@@ -380,6 +380,7 @@ export class MaterialTransfer {
             >
               <Ripple />
               <span class="row-label">{o.label}</span>
+              {this.highlighted[side].has(o.value) && <span class="search-icon" aria-hidden="true">check</span>}
             </div>
           ))}
           {/* a listbox must own at least one option — the empty state is a

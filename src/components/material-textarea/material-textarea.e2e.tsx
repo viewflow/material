@@ -74,8 +74,7 @@ describe('material-textarea', () => {
     `);
     const textarea = await page.find('material-textarea >>> textarea');
     expect(textarea.getAttribute('aria-invalid')).toBe('true');
-    const description = await page.find('material-textarea >>> #description');
-    expect(description.getAttribute('role')).toBe('alert');
+    const description = await page.find('material-textarea >>> [role="alert"] #description');
     expect(description).toEqualText('Too long');
   });
 
@@ -186,8 +185,7 @@ describe('material-textarea', () => {
 
     const textarea = await page.find('material-textarea >>> textarea');
     expect(textarea.getAttribute('aria-invalid')).toBe('true');
-    const description = await page.find('material-textarea >>> #description');
-    expect(description.getAttribute('role')).toBe('alert');
+    expect(await page.find('material-textarea >>> [role="alert"] #description')).not.toBeNull();
   });
 
   it('setCustomValidity() forces invalid until cleared with an empty string', async () => {

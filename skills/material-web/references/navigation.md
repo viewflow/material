@@ -56,7 +56,7 @@ Tab bar; `material-tab` children carry the labels. Selection is event-driven —
 ```
 
 - Tabs: `variant` (`primary` default | `secondary`), `scrollable` (many tabs → horizontal scroll). Event: `materialTabSelect` (`{value}`).
-- Tab: `value`, `label`, `icon`, `selected`; put a `material-badge` in `slot="badge"`.
+- Tab: `value`, `label`, `icon`, `selected`; put a `material-badge` in `slot="badge"`. `panel` is the id of the element that the tab shows: it gets the role and the name that a screen reader needs.
 
 ## material-navigation-bar / -rail / -item / -group
 

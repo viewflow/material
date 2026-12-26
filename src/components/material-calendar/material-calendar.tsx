@@ -509,7 +509,7 @@ export class MaterialCalendar {
     const caretGlyph = (state: string) =>
       state === 'active' ? 'arrow_drop_up' : 'arrow_drop_down';
     return (
-      <header class="cal__header">
+      <div class="cal__header">
         <div class="cal__title" aria-live="polite">
           <button
             type="button"
@@ -565,7 +565,7 @@ export class MaterialCalendar {
             onClick={this.nextMonth}
           />
         </div>
-      </header>
+      </div>
     );
   }
 

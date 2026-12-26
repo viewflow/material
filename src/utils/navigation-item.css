@@ -70,7 +70,7 @@
   align-items: center;
   width: 3.5rem;
   max-width: 100%;
-  height: 2rem;
+  min-height: 2rem;
   padding: 0 1rem;
   interpolate-size: allow-keywords;
 }
@@ -149,9 +149,7 @@
   align-self: auto;
   min-width: 0;
   padding: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-align: start;
 }
 
 :host([active]) .item .label { color: var(--md-sys-color-on-secondary-container); }
@@ -174,7 +172,7 @@
 :host([variant="rail-expanded"]) .item {
   gap: 0.5rem;
   width: var(--material-rail-indicator-width, fit-content);
-  height: 3.5rem;
+  min-height: 3.5rem;
 }
 
 :host([variant="rail-expanded"]) .label {
@@ -195,10 +193,14 @@
 .moved .item {
   transition:
     width var(--md-motion-panel),
-    height var(--md-motion-panel);
+    min-height var(--md-motion-panel);
 }
 
-.moved .label { animation: md-navigation-label var(--md-motion-effects) 100ms backwards; }
+.moved .label {
+  animation:
+    md-navigation-label var(--md-motion-effects) 100ms backwards,
+    md-navigation-line var(--md-motion-panel);
+}
 
 :host([variant="rail-collapsed"]) .moved .item { animation: md-navigation-mark var(--md-motion-panel); }
 
@@ -208,9 +210,7 @@
     md-navigation-room var(--md-motion-panel);
 }
 
-@keyframes md-navigation-label {
-  from { opacity: 0; }
-  from, to { overflow: visible; }
-}
+@keyframes md-navigation-label { from { opacity: 0; } }
+@keyframes md-navigation-line { from, to { white-space: nowrap; } }
 @keyframes md-navigation-mark { from { width: var(--_from); } }
 @keyframes md-navigation-room { from { margin-bottom: -1.25rem; } }

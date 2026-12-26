@@ -220,7 +220,7 @@ export class MaterialSideSheet {
 
   private renderContent(headlineId: string | undefined) {
     return [
-      <header class="header" part="header">
+      <div class="header" part="header">
         <slot name="leading" />
         <h2 id={headlineId} class="headline" role={headlineId ? undefined : 'none'}>
           <slot name="headline">{this.headline}</slot>
@@ -234,7 +234,7 @@ export class MaterialSideSheet {
             onClick={() => this.close()}
           />
         )}
-      </header>,
+      </div>,
       <div class="body" part="body">
         <slot />
       </div>,

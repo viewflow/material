@@ -29,6 +29,10 @@
               class="bg-surface-container text-on-surface border border-outline-variant rounded px-3 py-1.5 text-sm">
         <option value="light">Light</option>
         <option value="dark">Dark</option>
+        <option value="light-medium-contrast">Light · medium contrast</option>
+        <option value="dark-medium-contrast">Dark · medium contrast</option>
+        <option value="light-high-contrast">Light · high contrast</option>
+        <option value="dark-high-contrast">Dark · high contrast</option>
       </select>
     </label>
     <label class="flex items-center gap-2 text-sm shrink-0">
@@ -120,10 +124,7 @@
       const data = Object.fromEntries(new FormData(e.target));
       document.getElementById('form-output').textContent = JSON.stringify(data, null, 2);
     });
-    const picker = document.getElementById('theme-picker');
-    picker.addEventListener('change', () => {
-      document.documentElement.className = picker.value;
-    });
   </script>
+  <script src="/demos/_shared.js"></script>
 </body>
 </html>

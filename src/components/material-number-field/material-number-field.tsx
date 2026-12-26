@@ -28,6 +28,7 @@ import {
   gettext,
   rangeText,
 } from '../../utils/i18n';
+import { Live } from '../../utils/live';
 
 export type MaterialNumberFieldVariant = 'filled' | 'outlined';
 
@@ -98,6 +99,8 @@ export class MaterialNumberField {
 
   @State() display = '';
   @State() liveError = '';
+  /** A value that came by the buttons or the arrow keys. */
+  @State() private announced = '';
 
   @Event() valueChange!: EventEmitter<{ value: string; number: number | null }>;
 
@@ -224,6 +227,7 @@ export class MaterialNumberField {
 
   private handleTextChange = (e: Event) => {
     e.stopPropagation();
+    this.announced = '';
     const detail = (e as CustomEvent<{ value: string }>).detail;
     const raw = (detail?.value ?? '').trim();
     if (raw === '') {
@@ -255,6 +259,7 @@ export class MaterialNumberField {
     if (this.min !== undefined) next = Math.max(this.min, next);
     if (this.max !== undefined) next = Math.min(this.max, next);
     this.commit(next);
+    this.announced = this.display;
   }
 
   private handleKeyDown = (e: KeyboardEvent) => {
@@ -314,6 +319,7 @@ export class MaterialNumberField {
             onMouseDown={this.suppressFocus}
           />
         </material-textfield>
+        <Live text={this.announced} />
 
         <input
           ref={(el) => {

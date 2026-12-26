@@ -64,8 +64,8 @@ For thousands of server-rendered rows: `virtual` display:none's off-screen rows 
 
 ## Resize & reorder columns
 
-- `resizable` — drag a header cell's trailing edge to resize. Event: `materialColumnResize` → `{column, width}`.
-- `reorderable` — drag a header cell sideways to reorder. Event: `materialColumnReorder` → `{column, from, to}`.
+- `resizable` — drag a header cell's trailing edge to resize, or press it for a menu that does the same without dragging. Event: `materialColumnResize` → `{column, width}`.
+- `reorderable` — drag a header cell sideways to reorder, or use the menu at its trailing edge. Event: `materialColumnReorder` → `{column, from, to}`.
 - `column` is the `<th>`'s `data-column` / `data-sort`, else its index as a string. Persist width/order server-side from these events; the component moves the DOM but doesn't remember across loads.
 
 ## Pinned columns

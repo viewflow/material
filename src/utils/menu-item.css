@@ -53,6 +53,13 @@
 }
 
 .row:hover { --layer: 8%; }
+.row.highlighted { --layer: 10%; }
+.row.ringed::before {
+  --md-focus-ring-offset: -3px;
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
+}
 
 .row.selected {
   --corner: 0.75rem;
@@ -77,12 +84,7 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
-}
-
-.row-label, .row-supporting {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: break-word;
 }
 
 .row-label { color: var(--text); }
@@ -96,7 +98,7 @@
 /* Windows High Contrast: containers and state layers collapse to Canvas there,
    so a selected row gets a double border instead. */
 @media (forced-colors: active) {
-  .row:hover::before { border: 1px solid Highlight; }
+  .row:is(:hover, .highlighted)::before { border: 1px solid Highlight; }
   .row.selected::before { border: 3px double CanvasText; }
   .row.disabled {
     color: GrayText;

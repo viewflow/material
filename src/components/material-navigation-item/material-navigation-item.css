@@ -19,7 +19,7 @@
 :host([variant="bar-horizontal"]) .item {
   gap: 0.25rem;
   width: fit-content;
-  height: 2.5rem;
+  min-height: 2.5rem;
 }
 
 /* ---------- Badge ----------

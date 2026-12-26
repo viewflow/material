@@ -24,6 +24,7 @@ import {
   h,
 } from '@stencil/core';
 import { trackAnchored } from '../../utils/anchor-position';
+import { passFocus } from '../../utils/focus';
 import { gettext } from '../../utils/i18n';
 import { Ripple } from '../../utils/ripple';
 
@@ -63,6 +64,10 @@ export class MaterialFabMenu {
   // When the menu closes we normally return focus to the FAB; on Tab we let the
   // browser move focus onward instead (spec: Tab moves on, not back).
   private returnFocusToFab = true;
+
+  componentWillLoad() {
+    passFocus(this.el);
+  }
 
   connectedCallback() {
     this.rendered = true;

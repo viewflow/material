@@ -64,23 +64,21 @@
   flex: 1;
   flex-direction: column;
   min-width: 0;
+  overflow-wrap: break-word;
 }
 
 .label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   color: var(--text);
   font-size: 1rem;
   line-height: 1.5rem;
 }
 
+/* Google limits it to a few lines: the item opens the rest. */
 .supporting-text {
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  overflow-wrap: anywhere;
   font-size: 0.875rem;
   line-height: 1.25rem;
 }

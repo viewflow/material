@@ -117,14 +117,18 @@ describe('material-number-field', () => {
     });
     const add = page.root!.querySelector('material-icon-button[icon="add"]') as HTMLElement;
     const remove = page.root!.querySelector('material-icon-button[icon="remove"]') as HTMLElement;
+    const said = page.root!.querySelector('[role="status"]')!;
+    expect(said.textContent).toBe('');
 
     add.click();
     await page.waitForChanges();
     expect(page.rootInstance.value).toBe('1.5');
+    expect(said.textContent).toBe('1.5');
 
     page.root!.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true }));
     await page.waitForChanges();
     expect(page.rootInstance.value).toBe('2');
+    expect(said.textContent).toBe('2.0');
 
     remove.click();
     await page.waitForChanges();

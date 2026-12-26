@@ -39,16 +39,10 @@ const tableMarkup = `
 `;
 
 describe('material-data-table', () => {
-  it('reflects loading/sticky-header state into public host attributes', async () => {
+  it('says that it is loading', async () => {
     const page = await newE2EPage();
-    await page.setContent(`
-      <material-data-table loading sticky-header>
-        <table><thead><tr><th>Name</th></tr></thead><tbody><tr><td>A</td></tr></tbody></table>
-      </material-data-table>
-    `);
-    const el = await page.find('material-data-table');
-    expect(el.getAttribute('aria-busy')).toBe('true');
-    expect(el.getAttribute('tabindex')).toBe('0');
+    await page.setContent('<material-data-table loading><table></table></material-data-table>');
+    expect((await page.find('material-data-table')).getAttribute('aria-busy')).toBe('true');
   });
 
   it('row checkbox changes emit selected values/count and update select-all indeterminate state', async () => {
@@ -199,6 +193,123 @@ describe('material-data-table', () => {
         ['4 0 0 16', '0 0 0 0', '0 4 16 0'],
         ['16 0 0 16', '0 0 0 0', '0 16 16 0'],
       ]);
+    });
+
+    it('is a stop for the keyboard while it scrolls, called like its table', async () => {
+      const page = await open(`
+        <material-data-table sticky-header style="max-height: 150px">
+          <table><caption>Stock</caption><thead><tr><th>Name</th></tr></thead>
+            <tbody>${'<tr><td>A</td></tr>'.repeat(5)}</tbody></table>
+        </material-data-table>
+      `);
+      const look = () => page.$eval('material-data-table', (el) => {
+        const { ariaLabelledByElements } = el as unknown as { ariaLabelledByElements: Element[] | null };
+        return [el.getAttribute('role'), (el as HTMLElement).tabIndex, ariaLabelledByElements?.map((title) => title.textContent)];
+      });
+      expect(await look()).toEqual(['group', 0, ['Stock']]);
+
+      await page.$eval('material-data-table', (el) => { (el as HTMLElement).style.maxHeight = 'none'; });
+      await page.waitForFunction(() => !document.querySelector('material-data-table')!.hasAttribute('role'));
+      expect((await look()).filter(Boolean)).toEqual([-1]);
+    });
+
+    describe('columns', () => {
+      const table = (attributes: string) => open(`
+        <material-data-table ${attributes} style="width: 600px">
+          <table><thead><tr><th data-sort="a">Id</th><th data-sort="b">Name</th><th data-sort="c">Total</th></tr></thead>
+            <tbody><tr><td>1</td><td>A</td><td>5</td></tr></tbody></table>
+        </material-data-table>
+      `);
+      type Page = Awaited<ReturnType<typeof table>>;
+      const columns = (page: Page) => page.$$eval('th', (cells) => cells.map((th) => `${th.dataset.sort} ${th.offsetWidth}`));
+      const focused = (page: Page) => page.evaluate(() => {
+        const el = document.activeElement!;
+        return el.getAttribute('aria-label') ?? (el as HTMLMaterialMenuItemElement).label;
+      });
+      const middle = async (page: Page, selector: string) => {
+        const { x, y, width, height } = (await (await page.$(selector))!.boundingBox())!;
+        expect(width).toBeGreaterThanOrEqual(24);
+        return [x + width / 2, y + height / 2] as const;
+      };
+
+      it('get wider and move by a menu, without dragging', async () => {
+        const page = await table('resizable reorderable');
+        const resized = await page.spyOnEvent('materialColumnResize');
+        const reordered = await page.spyOnEvent('materialColumnReorder');
+        const before = await columns(page);
+
+        await page.focus('th:nth-child(2) .col-resize');
+        expect(await focused(page)).toBe('Name: More options');
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => document.activeElement!.matches('material-menu-item'));
+        await page.keyboard.press('ArrowDown');
+        expect(await focused(page)).toBe('Wider');
+        await page.keyboard.press('Enter');
+        await page.waitForChanges();
+        expect(resized).toHaveReceivedEventTimes(1);
+        expect(parseInt((await columns(page))[1].slice(2))).toBe(parseInt(before[1].slice(2)) + 48);
+
+        await page.keyboard.press('ArrowDown');
+        await page.keyboard.press('ArrowDown');
+        expect(await focused(page)).toBe('Move right');
+        await page.keyboard.press('Enter');
+        await page.waitForFunction(() => !document.querySelector('material-menu'));
+        expect(reordered).toHaveReceivedEventDetail({ column: 'b', from: 1, to: 2 });
+        expect((await columns(page)).map((column) => column[0])).toEqual(['a', 'c', 'b']);
+        expect(await focused(page)).toBe('Name: More options');
+      });
+
+      it('a press opens the menu and closes it, a drag does not', async () => {
+        const page = await table('resizable reorderable');
+        const sorted = await page.spyOnEvent('materialSort');
+        const [x, y] = await middle(page, 'th:nth-child(2) .col-resize');
+        await page.mouse.click(x, y);
+        await page.waitForSelector('material-menu:popover-open');
+        await page.mouse.click(x, y);
+        await page.waitForFunction(() => !document.querySelector('material-menu'));
+
+        const before = await columns(page);
+        await page.mouse.move(x, y);
+        await page.mouse.down();
+        await page.mouse.move(x + 30, y, { steps: 3 });
+        await page.mouse.up();
+        await page.waitForChanges();
+        expect(parseInt((await columns(page))[1].slice(2))).toBe(parseInt(before[1].slice(2)) + 30);
+        expect(await page.$('material-menu')).toBeNull();
+        expect(sorted).not.toHaveReceivedEvent();
+      });
+
+      it('a header is read without its button, and none is left when they are fixed', async () => {
+        const page = await table('reorderable');
+        expect(await page.$$eval('th', (cells) => cells.map((th) => th.ariaLabel))).toEqual(['Id', 'Name', 'Total']);
+        await page.$eval('material-data-table', (el) => { (el as HTMLMaterialDataTableElement).reorderable = false; });
+        await page.waitForFunction(() => !document.querySelector('.col-resize'));
+      });
+    });
+
+    it('what gets the focus comes out from under the pinned cells', async () => {
+      const cells = (row: number) => Array.from({ length: 9 }, (_, i) => `<td><a href="#${row}-${i}">Cell${row}.${i}</a></td>`).join('');
+      const page = await open(`
+        <material-data-table sticky-header sticky-start="1" style="width: 400px; max-height: 200px">
+          <table><thead><tr>${'<th>Column</th>'.repeat(9)}</tr></thead>
+            <tbody>${Array.from({ length: 12 }, (_, i) => `<tr>${cells(i)}</tr>`).join('')}</tbody></table>
+        </material-data-table>
+      `);
+      await page.focus('a[href="#11-8"]');
+      const hidden: string[] = [];
+      for (let i = 0; i < 100; i++) {
+        await page.keyboard.down('Shift');
+        await page.keyboard.press('Tab');
+        await page.keyboard.up('Shift');
+        const covered = await page.evaluate(() => {
+          const link = document.activeElement!;
+          const { left, right, top, bottom } = link.getBoundingClientRect();
+          return [left + 1, (left + right) / 2, right - 1].every((x) =>
+            document.elementFromPoint(x, (top + bottom) / 2) !== link) && link.textContent;
+        });
+        if (covered) hidden.push(covered);
+      }
+      expect(hidden).toEqual([]);
     });
 
     it('a virtual row is where it would be with all rows shown', async () => {

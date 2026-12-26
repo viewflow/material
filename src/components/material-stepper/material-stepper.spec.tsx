@@ -260,6 +260,22 @@ describe('material-stepper', () => {
     expect((steps[2] as any).active).toBe(true);
   });
 
+  it('says which steps are done or wrong, not with an icon alone', async () => {
+    const page = await newSpecPage({
+      components: [MaterialStepper, MaterialStep],
+      html: `
+        <material-stepper>
+          <material-step label="One" completed></material-step>
+          <material-step label="Two" error></material-step>
+          <material-step label="Three" active></material-step>
+        </material-stepper>
+      `,
+    });
+    const marks = Array.from(page.root!.shadowRoot!.querySelectorAll('.circle > *'));
+    expect(marks.map((mark) => mark.getAttribute('aria-label'))).toEqual(['Completed', 'Error', null]);
+    expect(marks.map((mark) => mark.getAttribute('aria-hidden'))).toEqual([null, null, 'true']);
+  });
+
   it('a disabled step header is never clickable, even in non-linear mode', async () => {
     const page = await newSpecPage({
       components: [MaterialStepper, MaterialStep],

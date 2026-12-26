@@ -96,6 +96,10 @@ describe('material-command-palette', () => {
     let rows = Array.from(page.root!.shadowRoot!.querySelectorAll('.row-label')).map((el) => el.textContent);
     expect(rows).toEqual(['New order', 'Vendors']);
     expect(page.root!.shadowRoot!.querySelector('.section')!.textContent).toBe('Actions');
+    // The headers between the options are not among the "1 of 2"
+    const places = Array.from(page.root!.shadowRoot!.querySelectorAll('[role="option"]'))
+      .map((el) => `${el.getAttribute('aria-posinset')} of ${el.getAttribute('aria-setsize')}`);
+    expect(places).toEqual(['1 of 2', '2 of 2']);
 
     const input = page.root!.shadowRoot!.querySelector('input.search') as HTMLInputElement;
     input.value = 'supplier';

@@ -48,16 +48,8 @@
   box-shadow: var(--md-sys-elevation-2);
 }
 
-@media (forced-colors: active) {
-  .row.highlighted::before {
-    outline: 3px solid Highlight;
-    outline-offset: -3px;
-  }
-}
-
 .row:first-child { --row-top: 0.75rem; }
 .row:last-child { --row-bottom: 0.75rem; }
-.row.highlighted { --layer: 10%; }
 
 .match {
   color: var(--md-sys-color-primary);

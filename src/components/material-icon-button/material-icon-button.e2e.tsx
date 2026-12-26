@@ -100,6 +100,17 @@ describe('material-icon-button', () => {
     expect(iconAfterOff).toEqualText('favorite_border');
   });
 
+  it('toggle: the icon is filled while the button is on', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<material-icon-button toggle icon="favorite"></material-icon-button>`);
+    const fill = () => page.evaluate(() => getComputedStyle(
+      document.querySelector('material-icon-button')!.shadowRoot!.querySelector('.icon')!).fontVariationSettings);
+    expect(await fill()).toBe('normal');
+    await (await page.find('material-icon-button >>> button')).click();
+    await page.waitForChanges();
+    expect(await fill()).toBe('"FILL" 1');
+  });
+
   it('toggle: Space and Enter keyboard activation flip selected same as a click', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-icon-button toggle icon="favorite"></material-icon-button>`);

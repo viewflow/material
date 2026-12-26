@@ -47,6 +47,15 @@ describe('material-menu-item', () => {
     expect(page.root!.getAttribute('aria-current')).toBe('true');
   });
 
+  it.each(['', 'leading-icon="bolt"'])('selected: has a tick, not only another color (%s)', async (icon) => {
+    const page = await newSpecPage({
+      components: [MaterialMenuItem],
+      html: `<material-menu-item label="Cut" selected ${icon}></material-menu-item>`,
+    });
+    const icons = Array.from(page.root!.shadowRoot!.querySelectorAll('.row-icon'), (el) => el.textContent);
+    expect(icons).toEqual(icon ? ['bolt', 'check'] : ['check']);
+  });
+
   it('divider prop reflects to the host attribute', async () => {
     const page = await newSpecPage({
       components: [MaterialMenuItem],

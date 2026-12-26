@@ -30,6 +30,9 @@ interface FieldProps {
   onClick?: (e: MouseEvent) => void;
 }
 
+/** The star is for the eyes: that a control is required, it says itself. */
+export const requiredMark = (required?: boolean) => required && <span aria-hidden="true"> *</span>;
+
 /** The box with its label and icons around the control, which carries
  *  `id="input"` and `onFocus={markTabbed}`. */
 export const Field: FunctionalComponent<FieldProps> = (props, children) => (
@@ -43,7 +46,7 @@ export const Field: FunctionalComponent<FieldProps> = (props, children) => (
     <div class={props.floated ? 'body floated' : 'body'}>
       {props.label && (
         <label id="label" class="label" htmlFor="input">
-          {props.label}{props.required ? ' *' : ''}
+          {props.label}{requiredMark(props.required)}
         </label>
       )}
       {children}
@@ -63,7 +66,11 @@ interface SupportingProps {
 export const Supporting: FunctionalComponent<SupportingProps> = ({ tone, text, counter, alert }) =>
   text || counter ? (
     <div class={`supporting ${tone}`}>
-      <span id="description" role={alert ? 'alert' : undefined}>{text}</span>
+      {/* A new element for an error, or VoiceOver doesn't say it. The text is one
+          inside of it: Safari takes no description from an alert itself. */}
+      <span key={alert ? 'alert' : 'help'} role={alert ? 'alert' : undefined}>
+        <span id="description">{text}</span>
+      </span>
       {counter && <span class="counter">{counter}</span>}
     </div>
   ) : [];
@@ -102,12 +109,17 @@ function focusControl(e: MouseEvent) {
 // tell: a text input always matches it, and Google rings a field only for the
 // keyboard.
 let tabbed = false;
+let typed = false;
 if (typeof document !== 'undefined') {
-  document.addEventListener('keydown', (e) => { if (e.key === 'Tab') tabbed = true; }, true);
-  document.addEventListener('pointerdown', () => { tabbed = false; }, true);
+  document.addEventListener('keydown', (e) => { typed = true; tabbed ||= e.key === 'Tab'; }, true);
+  document.addEventListener('pointerdown', () => { tabbed = typed = false; }, true);
 }
 
 /** `onFocus` of the control in a Field. */
 export const markTabbed = (e: FocusEvent) => {
   (e.currentTarget as Element).classList.toggle('tabbed', tabbed);
 };
+
+/** The class of the row that Enter takes while the focus stays in the field. For
+ *  the keyboard it has the ring of a focused row. */
+export const rowMark = () => (typed ? 'highlighted ringed' : 'highlighted');

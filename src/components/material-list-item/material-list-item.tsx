@@ -279,6 +279,7 @@ export class MaterialListItem {
       <Host
         role={role}
         aria-selected={ariaSelected}
+        aria-current={this.active ? 'true' : null}
         aria-disabled={this.disabled ? 'true' : null}
         tabindex={this.disabled ? -1 : this.tabbable ? 0 : -1}
         onClick={this.handleClick}

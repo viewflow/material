@@ -79,6 +79,9 @@ export class MaterialMenuItem {
   private handleClick = (e: MouseEvent) => this.activate(e);
 
   render() {
+    const icon = (name?: string) => name && <span class="row-icon" aria-hidden="true">{name}</span>;
+    // At the other end when there is an icon in its place.
+    const check = this.selected && icon('check');
     return (
       <Host
         role="menuitem"
@@ -94,17 +97,16 @@ export class MaterialMenuItem {
           aria-disabled={this.disabled ? 'true' : null}
         >
           <Ripple />
-          <slot name="leading">
-            {this.leadingIcon && <span class="row-icon" aria-hidden="true">{this.leadingIcon}</span>}
-          </slot>
+          <slot name="leading">{icon(this.leadingIcon) || check}</slot>
           <span class="row-text">
             <span class="row-label"><slot>{this.label}</slot></span>
             {this.supportingText && <span class="row-supporting">{this.supportingText}</span>}
           </span>
           <slot name="trailing">
             {this.trailingText && <span>{this.trailingText}</span>}
-            {this.trailingIcon && <span class="row-icon" aria-hidden="true">{this.trailingIcon}</span>}
+            {icon(this.trailingIcon)}
           </slot>
+          {this.leadingIcon && check}
         </div>
       </Host>
     );

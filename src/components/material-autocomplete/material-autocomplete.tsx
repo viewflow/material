@@ -23,9 +23,9 @@ import {
   h,
 } from '@stencil/core';
 import { activateOnLabelClick, controlName } from '../../utils/form-events';
-import { Field, FieldTone, Supporting, keepFocus, markTabbed } from '../../utils/field';
+import { Field, FieldTone, Supporting, keepFocus, markTabbed, rowMark } from '../../utils/field';
 import { FieldChip } from '../../utils/field-chips';
-import { Live } from '../../utils/live';
+import { Live, resultCount } from '../../utils/live';
 import { gettext } from '../../utils/i18n';
 import { trackAnchored } from '../../utils/anchor-position';
 import { Ripple } from '../../utils/ripple';
@@ -647,6 +647,7 @@ export class MaterialAutocomplete {
         popover="manual"
         role="listbox"
         id="listbox"
+        tabindex="-1"
         aria-multiselectable={this.multiple ? 'true' : null}
         aria-label={controlName(this) ?? this.label}
         ref={(el) => (this.popupEl = el)}
@@ -658,7 +659,7 @@ export class MaterialAutocomplete {
             <div
               class={{
                 row: true,
-                highlighted: i === this.highlightedIndex,
+                [rowMark()]: i === this.highlightedIndex,
                 selected,
                 disabled: !!o.disabled,
               }}
@@ -669,21 +670,17 @@ export class MaterialAutocomplete {
               aria-disabled={o.disabled ? 'true' : null}
               data-ripple
               onClick={() => this.pick(o)}
-              onMouseEnter={() => (this.highlightedIndex = i)}
             >
               <Ripple />
-              {this.multiple && (
+              {(this.multiple || selected) && (
                 <span class="row-icon" aria-hidden="true">
-                  {selected ? 'check_box' : 'check_box_outline_blank'}
+                  {!this.multiple ? 'check' : selected ? 'check_box' : 'check_box_outline_blank'}
                 </span>
               )}
               <span class="row-text">
                 <span class="row-label">{this.renderMatch(o.label)}</span>
                 {o.supportingText && <span class="row-supporting">{o.supportingText}</span>}
               </span>
-              {!this.multiple && selected && (
-                <span class="row-icon" aria-hidden="true">check</span>
-              )}
             </div>
           );
         })}
@@ -717,7 +714,7 @@ export class MaterialAutocomplete {
         autocomplete="off"
         spellcheck={false}
         value={this.inputText}
-        placeholder={placeholder || ' '}
+        placeholder={placeholder}
         disabled={this.disabled}
         readOnly={this.readOnly}
         aria-label={controlName(this) ?? this.label}
@@ -726,7 +723,7 @@ export class MaterialAutocomplete {
         aria-expanded={this.open ? 'true' : 'false'}
         aria-controls="listbox"
         aria-activedescendant={this.open && this.highlightedIndex >= 0 ? `opt-${this.highlightedIndex}` : undefined}
-        aria-invalid={this.error ? 'true' : null}
+        aria-invalid={this.error ? 'true' : 'false'}
         aria-describedby={subText ? 'description' : null}
         aria-required={this.required ? 'true' : null}
         onInput={this.handleInput}
@@ -787,7 +784,7 @@ export class MaterialAutocomplete {
         </Field>
         <Supporting tone={tone} text={subText} alert={this.error} />
 
-        <Live text={this.open ? this.statusText() : ''} />
+        <Live text={this.open ? this.statusText() || resultCount(this.displayedOptions().length) : ''} />
         {this.renderPopup()}
 
         {/* Slotted material-options are data only — never displayed. */}

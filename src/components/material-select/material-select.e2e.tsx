@@ -289,6 +289,8 @@ describe('material-select (multiple)', () => {
     expect(chips.length).toBe(1);
     const label = await page.find('material-select >>> .chip-label');
     expect(label).toEqualText('Cheese');
+    // Safari reads all the text in the combobox as its value, icons included
+    expect(await page.find('material-select >>> [role="combobox"]')).toEqualText('Cheese');
   });
 
   it('clicking two options toggles them into `values`/`value` and keeps the menu open', async () => {

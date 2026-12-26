@@ -48,6 +48,7 @@ describe('material-transfer', () => {
     const anna = await page.find('material-transfer >>> .listbox[aria-label="Available users"] .row');
     await anna.click();
     await page.waitForChanges();
+    expect(anna.textContent).toContain('check');
     const choose = await page.find('material-transfer >>> .controls material-icon-button:nth-child(2) >>> button');
     await choose.click();
     await page.waitForChanges();

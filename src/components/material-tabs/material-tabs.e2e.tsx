@@ -37,6 +37,22 @@ describe('material-tabs', () => {
     expect(tabs.length).toBe(2);
   });
 
+  it('a tab makes a tab panel of its panel, and focus() goes to its button', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-tabs><material-tab label="One" panel="p1"></material-tab><material-tab label="Two" panel="p2"></material-tab></material-tabs>
+      <div id="p1">First</div><div id="p2" hidden>Second</div>
+    `);
+    const panels = await page.$$eval('div', (all) => all.map((el) => [el.getAttribute('role'), el.getAttribute('aria-label')]));
+    expect(panels).toEqual([['tabpanel', 'One'], ['tabpanel', 'Two']]);
+    const controls = await page.evaluate(() => {
+      const tab = document.querySelector<HTMLElement>('material-tab')!;
+      tab.focus();
+      return (tab.shadowRoot!.activeElement as unknown as { ariaControlsElements: Element[] }).ariaControlsElements.map(({ id }) => id);
+    });
+    expect(controls).toEqual(['p1']);
+  });
+
   it('clicking a tab selects it and emits materialTabSelect', async () => {
     const page = await newE2EPage();
     await page.setContent(`

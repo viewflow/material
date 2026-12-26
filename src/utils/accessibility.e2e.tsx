@@ -108,6 +108,27 @@ describe('names', () => {
     expect(await named()).not.toContain('button Filter');
   });
 
+  it('the help text and the error text of a control are its description', async () => {
+    const page = await open(['textfield', 'textarea', 'number-field', 'date-field', 'select', 'autocomplete', 'checkbox', 'switch', 'slider', 'radio-group']
+      .map((name) => `<material-${name} label="${name}" help-text="Help for ${name}"></material-${name}>`).join(''));
+    const described = async (word: string) => (await tree(page))
+      .map((node) => node.description?.value ?? '')
+      .filter((text) => text.startsWith(word)).length;
+    expect(await described('Help')).toBe(10);
+
+    // VoiceOver reads out an alert that is a new element, and Safari takes no
+    // description from one that is an alert itself
+    const newAlerts = () => page.$$eval('*', (all) => all
+      .flatMap((el) => el.shadowRoot?.querySelector('#description') ?? [])
+      .filter((text) => !text.matches('.seen'))
+      .filter((text) => { text.classList.add('seen'); return text.parentElement!.closest('[role=alert]'); }).length);
+    expect(await newAlerts()).toBe(0);
+    await page.$$eval('body > *', (all) => all.forEach((el) => Object.assign(el, { error: true, errorText: 'Wrong' })));
+    await page.waitForChanges();
+    expect(await described('Wrong')).toBe(10);
+    expect(await newAlerts()).toBe(6);
+  });
+
   it('a badge is read after the label', async () => {
     const page = await open(`
       <material-navigation-item label="Inbox" icon="inbox"><material-badge slot="badge" value="3"></material-badge></material-navigation-item>
@@ -186,6 +207,44 @@ describe('keyboard and focus', () => {
     expect(await focused(page)).toBe('button Saturday, December 26, 2026');
     await press(page, 'Escape');
     expect(await focused(page)).toBe('button Open calendar');
+  });
+
+  it('the list under a field is no stop on the way to the next control', async () => {
+    const many = Array.from({ length: 40 }, (_, i) => `<material-option value="${i}">Town ${i}</material-option>`).join('');
+    const page = await open(`<material-search aria-label="Towns">${many}</material-search>
+      <material-autocomplete label="Town">${many}</material-autocomplete><button>Next</button>`);
+    const stops = [];
+    for (let i = 0; i < 4; i += 1) {
+      await page.keyboard.press('Tab');
+      await page.waitForChanges();
+      stops.push(await focused(page));
+      await page.keyboard.press('ArrowDown'); // the list is open and scrolls
+      await page.waitForChanges();
+    }
+    expect(stops).toEqual(['combobox Towns', 'combobox Town', 'button Open list', 'button Next']);
+  });
+
+  it('the row that the arrows have reached has the ring of the focus, a pointer sees none', async () => {
+    const options = '<material-option value="1">Bern</material-option><material-option value="2">Basel</material-option>';
+    const tags = ['material-search', 'material-autocomplete', 'material-command-palette'];
+    const page = await open(tags.map((tag) => `<${tag}>${options}</${tag}>`).join(''));
+    const ring = (tag: string) => page.evaluate((name) => document.querySelector(name)!.shadowRoot!
+      .querySelector(':is(.label, .row-label):is(.ringed *)')?.textContent, tag);
+    const seen = [];
+    for (const tag of tags.slice(0, 2)) {
+      await (await page.find(`${tag} >>> input`)).click();
+      await page.waitForChanges();
+      seen.push(await ring(tag));
+      await page.keyboard.press('ArrowDown');
+      await page.waitForChanges();
+      seen.push(await ring(tag));
+      await page.keyboard.press('Escape');
+      await page.waitForChanges();
+    }
+    await page.evaluate(() => (document.querySelector('material-command-palette') as any).show());
+    await page.waitForChanges();
+    seen.push(await ring(tags[2]));
+    expect(seen).toEqual([undefined, 'Bern', undefined, 'Basel', 'Bern']);
   });
 
   it('a snackbar waits while the focus is on its action, Escape closes it and gives the focus back', async () => {
@@ -290,6 +349,38 @@ describe('text and markup of the page', () => {
       return [input.autocomplete, input.inputMode, input.spellcheck];
     })).toEqual(['email', 'email', false]);
     expect(await page.$eval('material-number-field material-textfield', (el) => el.shadowRoot!.querySelector('input')!.autocomplete)).toBe('postal-code');
+  });
+
+  it('a long text takes another line, nothing is cut in a narrow window', async () => {
+    const text = 'Refrigeration maintenance and compressor inspection';
+    const page = await open(`
+      <material-list><material-list-item overline="${text}" label="${text}"></material-list-item></material-list>
+      <material-tree><material-tree-item label="${text}"></material-tree-item></material-tree>
+      <material-tabs><material-tab label="${text}"></material-tab><material-tab label="${text}"></material-tab></material-tabs>
+      <material-chip label="${text}"></material-chip>
+      <material-navigation-rail expanded label="${text}" breakpoint="0"><material-navigation-item label="${text}"></material-navigation-item></material-navigation-rail>
+      <material-select><material-option value="1" supporting-text="${text}">${text}</material-option></material-select>`);
+    await page.setViewport({ width: 320, height: 800 });
+    await (await page.find('material-select')).click();
+    await page.waitForChanges();
+    // Every text of a component, slotted ones too, stays inside of its element.
+    const texts = await page.evaluate((long) => {
+      const found: string[] = [];
+      const visit = (root: ParentNode, host?: Element) => root.querySelectorAll('*').forEach((el) => {
+        el.childNodes.forEach((node) => {
+          if (node.nodeType !== Node.TEXT_NODE || node.textContent!.trim() !== long) return;
+          const range = document.createRange();
+          range.selectNodeContents(node);
+          const [box, out] = [range.getBoundingClientRect(), (host ?? el).getBoundingClientRect()];
+          if (box.width) found.push(`${(host ?? el).localName} ${box.left >= out.left - 1 && box.right <= out.right + 1}`);
+        });
+        if (el.shadowRoot) visit(el.shadowRoot, el);
+      });
+      visit(document);
+      return found;
+    }, text);
+    expect(texts.length).toBeGreaterThanOrEqual(9);
+    expect(texts.filter((line) => line.endsWith('false'))).toEqual([]);
   });
 
   it('formatted text from outside can not run anything', async () => {

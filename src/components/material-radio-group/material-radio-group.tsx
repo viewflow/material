@@ -24,6 +24,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { requiredMark } from '../../utils/field';
 import { dispatchNativeEvents } from '../../utils/form-events';
 import { watchChildren } from '../../utils/light-dom';
 import {
@@ -287,13 +288,12 @@ export class MaterialRadioGroup {
     // Not with ids: the host can't point into its own shadow root. An
     // `aria-label` of the page still wins.
     this.internals.ariaLabel = this.label ?? null;
-    this.internals.ariaDescription = subText ?? null;
 
     return (
-      <Host role="radiogroup" aria-orientation={this.orientation}>
+      <Host role="radiogroup" aria-orientation={this.orientation} aria-description={subText}>
         {this.label && (
           <div class="group-label">
-            {this.label}{this.required ? ' *' : ''}
+            {this.label}{requiredMark(this.required)}
           </div>
         )}
         <div class={this.orientation === 'horizontal' ? 'items horizontal' : 'items'}>

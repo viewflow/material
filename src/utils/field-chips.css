@@ -86,9 +86,13 @@
   animation: var(--md-focus-ring-animation);
 }
 .chip-remove:disabled { pointer-events: none; }
-.chip-remove .icon {
+/* Not a text: Safari would take it for a part of what is selected. */
+.chip-remove::before {
+  content: 'close';
+  content: 'close' / '';
   width: 1.125rem;
-  font-size: 1.125rem;
+  overflow: hidden;
+  font: 400 1.125rem / 1 'Material Symbols Outlined';
 }
 
 @media (forced-colors: active) {

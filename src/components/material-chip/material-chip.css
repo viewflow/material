@@ -15,6 +15,7 @@
 
 :host {
   display: inline-flex;
+  max-width: 100%;
   vertical-align: middle;
 }
 
@@ -32,8 +33,10 @@
   justify-content: center;
   gap: 0.25rem;
   box-sizing: border-box;
-  height: 2rem;
+  min-width: 0;
+  min-height: 2rem;
   /* Google measures from the outer edge of the outline. */
+  padding-block: 0;
   padding-inline: calc(var(--chip-start) - 1px) calc(var(--chip-end) - 1px);
   border: 1px solid var(--chip-line);
   border-radius: 0.75rem;
@@ -114,7 +117,7 @@
   display: inline-flex;
   align-items: center;
   gap: inherit;
-  height: 100%;
+  min-width: 0;
   padding: 0;
   border: 0;
   border-radius: inherit;
@@ -166,8 +169,10 @@
 }
 
 .label {
-  display: inline-flex;
-  align-items: center;
+  min-width: 0;
+  padding-block: 0.25rem;
+  overflow-wrap: break-word;
+  text-align: start;
 }
 
 .icon {

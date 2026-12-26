@@ -77,10 +77,34 @@ what is left for the page.
 - **Messages.** Date, time and number fields say which values are allowed and give
   an example. `material-dropzone` says why it doesn't take a file. A snackbar stays
   while the pointer or the focus is on it, and Escape closes it.
+- **VoiceOver in Safari.** It reads the help text and the error text of a field, and
+  no longer calls a required field wrong before the user has filled it in. A step
+  of `material-stepper` says that it is completed or has an error, a number field
+  says its new value after a press on "+", and a list of suggestions says how many
+  there are.
+- **Columns without dragging.** With `resizable` or `reorderable`, the edge of a
+  header cell of `material-data-table` is a button. It opens a menu that makes the
+  column wider or narrower and moves it.
+- The rows and columns that a `material-data-table` has pinned don't cover what has
+  the focus. The table is a stop for the Tab key only while it scrolls, and has the
+  name of its caption then.
+- `panel` of `material-tab` works: the element with this id is a tab panel for a
+  screen reader, called like the tab.
+- **More than a color.** A chosen option of `material-select`, a chosen row of
+  `material-transfer` and a `selected` item of a `material-menu` have a tick; the
+  one of `material-autocomplete` is in front of the text now. The icon of a toggle
+  button is filled while the button is on, as Google asks for, so `favorite` needs
+  no `selected-icon`. The `active` item of a `material-list` is the current one for
+  a screen reader too.
+- **The suggestion that Enter takes** has the focus ring when you go to it with the
+  arrow keys: in `material-autocomplete`, `material-search` and
+  `material-command-palette`. In high contrast mode, nothing showed it before in
+  the last two. The pointer doesn't move it any more.
 - **Focus.** It goes into a calendar that a key has opened, and back after a window
   or a side sheet has closed or a chip or a file has been removed. The items of a
   `material-carousel` come into view with the focus. `focus()` of a field or a
-  button works, so a page can lead the user to a wrong field.
+  button works, so a page can lead the user to a wrong field. Tab goes from an open
+  `material-search` straight to the next control.
 - A badge is read after the name of its button: "Inbox 8". A dot says "New
   notification", an `aria-label` on `material-badge` says it better.
 - `material-app-bar` and `material-search-app-bar` are the banner of the page only
@@ -88,6 +112,10 @@ what is left for the page.
 - `material-textfield`, `material-textarea` and the fields made of them pass
   `autocomplete`, `inputmode`, `maxlength` and other attributes on to the native
   control.
+- **Long texts take another line** instead of ending in "…": in lists, menus, trees,
+  chips and tabs, in the options of `material-select` and `material-autocomplete`, in
+  an expanded `material-navigation-rail` and in the title of a side sheet. In a
+  window of 320 pixels, the labels of `material-tabs` ran into each other.
 - In a narrow window, the buttons of a `material-button-group` get narrower, and
   `material-pagination` takes a second line.
 - High contrast mode of Windows: menus, dialogs, sheets, cards and toolbars have an

@@ -120,7 +120,8 @@ export class MaterialOption {
   render() {
     const icon = (name?: string) => name && <span class="row-icon" aria-hidden="true">{name}</span>;
     // At the other end when there is an icon in its place.
-    const check = this.multi && icon(this.selected ? 'check_box' : 'check_box_outline_blank');
+    const box = this.selected ? 'check_box' : 'check_box_outline_blank';
+    const check = icon(this.multi ? box : this.selected ? 'check' : undefined);
     return (
       <Host
         role="option"

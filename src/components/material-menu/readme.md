@@ -73,12 +73,14 @@ Type: `Promise<void>`
 
 ### Used by
 
+ - [material-data-table](../material-data-table)
  - [material-select](../material-select)
  - [material-split-button](../material-split-button)
 
 ### Graph
 ```mermaid
 graph TD;
+  material-data-table --> material-menu
   material-select --> material-menu
   material-split-button --> material-menu
   style material-menu fill:#f9f,stroke:#333,stroke-width:4px

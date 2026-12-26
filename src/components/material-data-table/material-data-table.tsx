@@ -19,6 +19,7 @@ import {
   Listen,
   Method,
   Prop,
+  State,
   Watch,
   h,
 } from '@stencil/core';
@@ -80,6 +81,8 @@ import { watchChildren } from '../../utils/light-dom';
 //   reorderable      — drag a header cell sideways; every row's cells move,
 //                      `materialColumnReorder` reports {column, from, to}.
 //                      Colspan rows (group headers, empty state) are skipped.
+//                      With both, a press on the edge of a header cell opens a
+//                      menu that does the same without dragging.
 //   sticky-start="N" — pin the first N columns during horizontal scroll.
 //   tr.row-group     — server-rendered group header row (aggregates included);
 //                      click/Enter folds its member rows (until the next
@@ -139,6 +142,9 @@ interface CheckboxLike extends HTMLElement {
   value: string;
 }
 
+/** Not in TypeScript's DOM yet. */
+type Labelled = HTMLElement & { ariaLabelledByElements?: readonly Element[] | null };
+
 const CHECKBOX_SELECTOR = 'material-checkbox, input[type="checkbox"]';
 
 @Component({
@@ -163,10 +169,10 @@ export class MaterialDataTable {
    *  on the host and uniform row heights. */
   @Prop({ reflect: true }) virtual = false;
 
-  /** Drag a header cell's edge to resize its column. */
+  /** Drag a header cell's edge to resize its column, or press it for a menu. */
   @Prop({ reflect: true }) resizable = false;
 
-  /** Drag a header cell sideways to reorder columns. */
+  /** Drag a header cell sideways to reorder columns, or press its edge for a menu. */
   @Prop({ reflect: true }) reorderable = false;
 
   /** Pin the first N columns while the table scrolls horizontally. */
@@ -182,10 +188,10 @@ export class MaterialDataTable {
    *  reorders rows itself. */
   @Event() materialSort!: EventEmitter<DataTableSortDetail>;
 
-  /** Emitted on pointerup after a column-resize drag. */
+  /** Emitted after a column got another width. */
   @Event() materialColumnResize!: EventEmitter<DataTableColumnResizeDetail>;
 
-  /** Emitted after a column-reorder drop actually moved a column. */
+  /** Emitted after a column got another place. */
   @Event() materialColumnReorder!: EventEmitter<DataTableColumnReorderDetail>;
 
   /** Emitted when a `tr.row-group` is folded/unfolded. */
@@ -202,6 +208,9 @@ export class MaterialDataTable {
   private spacerTop?: HTMLTableRowElement;
   private spacerBottom?: HTMLTableRowElement;
   private scrollRaf = 0;
+
+  /** The table is larger than its place. */
+  @State() private scrolls = false;
 
   connectedCallback() {
     this.observer = watchChildren(this.el, () => this.queueSync());
@@ -226,6 +235,8 @@ export class MaterialDataTable {
 
   @Watch('virtual')
   @Watch('resizable')
+  @Watch('reorderable')
+  @Watch('stickyHeader')
   @Watch('stickyStart')
   optionsChanged() {
     this.queueSync();
@@ -274,6 +285,13 @@ export class MaterialDataTable {
     const more = target.closest?.('button.row-more') as HTMLElement | null;
     if (more && this.el.contains(more)) {
       this.toggleRowDetail(more, more.closest('tr') as HTMLTableRowElement);
+      return;
+    }
+
+    const grip = target.closest?.('.col-resize') as HTMLButtonElement | null;
+    if (grip && this.el.contains(grip)) {
+      // While its menu is open, the browser closes it
+      if (!grip.popoverTargetElement) this.openColumnMenu(grip);
       return;
     }
 
@@ -401,9 +419,20 @@ export class MaterialDataTable {
     this.syncSelection(emit);
     this.updateGroups();
     this.applyResponsive();
-    this.injectResizeHandles();
+    this.syncGrips();
     this.applySticky();
     this.virtualize();
+    this.syncScroller();
+  }
+
+  /** A place to scroll is there for the keyboard too, called like its table. */
+  private syncScroller() {
+    const el: Labelled = this.el;
+    const table = el.querySelector<HTMLTableElement & Labelled>('table');
+    this.scrolls = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+    if (el.matches('[aria-label], [aria-labelledby]:not([aria-labelledby=""])')) return;
+    const title = table?.ariaLabel ? table : table?.caption;
+    el.ariaLabelledByElements = this.scrolls ? table?.ariaLabelledByElements ?? (title ? [title] : null) : null;
   }
 
   /** Data columns — the injected "…" column is not one of them. */
@@ -439,49 +468,113 @@ export class MaterialDataTable {
     table.style.width = `${widths.reduce((a, b) => a + b, 0)}px`;
   }
 
-  // --- column resize --------------------------------------------------------
+  // --- column grips ---------------------------------------------------------
 
-  private injectResizeHandles() {
-    if (!this.resizable) {
-      this.el.querySelectorAll(':scope .col-resize').forEach((g) => g.remove());
+  /** A button at the edge of every header cell. */
+  private syncGrips() {
+    if (!this.resizable && !this.reorderable) {
+      this.el.querySelectorAll('.col-resize').forEach((g) => g.remove());
       return;
     }
     for (const th of this.headerCells()) {
       if (th.classList.contains('cell-select') || th.querySelector(':scope > .col-resize')) continue;
-      const grip = document.createElement('span');
+      const name = th.ariaLabel || th.textContent!.trim();
+      const grip = document.createElement('button');
+      grip.type = 'button';
       grip.className = 'col-resize';
-      grip.setAttribute('aria-hidden', 'true');
+      grip.ariaHasPopup = 'menu';
+      grip.ariaLabel = [name, gettext('More options')].filter(Boolean).join(': ');
+      // The header is read out with every cell, its button isn't a part of that
+      if (name) th.ariaLabel = name;
       th.appendChild(grip);
     }
   }
 
-  private startResize(e: PointerEvent, grip: HTMLElement) {
-    e.preventDefault();
+  /** The same as with dragging, in steps. */
+  private openColumnMenu(grip: HTMLButtonElement) {
     const th = grip.closest('th') as HTMLTableCellElement;
-    const table = this.el.querySelector('table');
-    if (!th || !table) return;
+    const menu = document.createElement('material-menu');
+    const add = (label: string, onSelect: () => void, options: { keepOpen?: boolean; disabled?: boolean }) => {
+      const item = Object.assign(document.createElement('material-menu-item'), { label, ...options });
+      item.addEventListener('materialMenuSelect', onSelect);
+      menu.append(item);
+    };
+    if (this.resizable) {
+      const resize = (by: number) => () => {
+        this.widener(th)(by);
+        this.resized(th);
+      };
+      add(gettext('Narrower'), resize(-48), { keepOpen: true });
+      add(gettext('Wider'), resize(48), { keepOpen: true });
+    }
+    if (this.reorderable) {
+      const ths = this.headerCells().filter((cell) => !cell.matches('.cell-select, .col-hidden'));
+      if (getComputedStyle(this.el).direction === 'rtl') ths.reverse();
+      const at = ths.indexOf(th);
+      const move = (label: string, to?: HTMLTableCellElement) =>
+        add(label, () => this.moveColumn(th.cellIndex, to!.cellIndex), { disabled: !to });
+      move(gettext('Move left'), ths[at - 1]);
+      move(gettext('Move right'), ths[at + 1]);
+    }
+    // From then on a press on the grip closes it, the browser does that
+    menu.addEventListener('materialMenuOpen', () => { grip.popoverTargetElement = menu; });
+    menu.addEventListener('materialMenuClose', () => menu.remove());
+    this.el.append(menu);
+    menu.show(grip);
+  }
+
+  /** The click that comes after a drag is not one for a sort link or a grip. */
+  private skipClick() {
+    const skip = (e: MouseEvent) => { e.preventDefault(); e.stopPropagation(); };
+    window.addEventListener('click', skip, { capture: true, once: true });
+    setTimeout(() => window.removeEventListener('click', skip, { capture: true }));
+  }
+
+  // --- column resize --------------------------------------------------------
+
+  /** Makes a column wider than it is now, or narrower. */
+  private widener(th: HTMLTableCellElement) {
     this.freezeColumns();
-    const dir = getComputedStyle(this.el).direction === 'rtl' ? -1 : 1;
-    const x0 = e.clientX;
+    const table = this.el.querySelector('table')!;
     const w0 = th.offsetWidth;
     const tw0 = table.offsetWidth;
+    return (by: number) => {
+      const w = Math.max(48, w0 + by);
+      th.style.width = `${w}px`;
+      table.style.width = `${tw0 + (w - w0)}px`;
+    };
+  }
+
+  private resized(th: HTMLTableCellElement) {
+    this.applySticky();
+    this.syncScroller();
+    this.materialColumnResize.emit({ column: this.colName(th), width: th.offsetWidth });
+  }
+
+  private startResize(e: PointerEvent, grip: HTMLElement) {
+    const th = grip.closest('th') as HTMLTableCellElement;
+    const dir = getComputedStyle(this.el).direction === 'rtl' ? -1 : 1;
+    let widen: ((by: number) => void) | undefined;
     grip.classList.add('active');
     // Capture keeps the drag alive outside the host; the listeners live on
     // window, so the drag still works when capture is unavailable (synthetic
     // pointers throw here).
     try { grip.setPointerCapture(e.pointerId); } catch { /* noop */ }
     const move = (ev: PointerEvent) => {
-      const w = Math.max(48, w0 + (ev.clientX - x0) * dir);
-      th.style.width = `${w}px`;
-      table.style.width = `${tw0 + (w - w0)}px`;
+      const by = (ev.clientX - e.clientX) * dir;
+      // A hand that shakes a little still presses
+      if (!widen && Math.abs(by) < 3) return;
+      widen ??= this.widener(th);
+      widen(by);
     };
     const up = () => {
       grip.classList.remove('active');
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
-      this.applySticky();
-      this.materialColumnResize.emit({ column: this.colName(th), width: th.offsetWidth });
+      if (!widen) return;
+      this.skipClick();
+      this.resized(th);
     };
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
@@ -535,16 +628,11 @@ export class MaterialDataTable {
       th.classList.remove('drag-col');
       this.el.removeAttribute('data-reordering');
       this.headerCells().forEach((c) => c.classList.remove('drop-before', 'drop-after'));
-      // The compatibility click that follows the drop would hit a sort control.
-      th.addEventListener('click', (ce) => { ce.preventDefault(); ce.stopPropagation(); },
-        { capture: true, once: true });
+      this.skipClick();
       if (!target) return;
       let to = target.cellIndex + (before ? 0 : 1);
       if (from < to) to -= 1;
-      if (to === from) return;
-      this.moveColumn(from, to);
-      this.applySticky();
-      this.materialColumnReorder.emit({ column: this.colName(this.headerCells()[to]), from, to });
+      if (to !== from) this.moveColumn(from, to);
     };
 
     window.addEventListener('pointermove', move);
@@ -559,6 +647,8 @@ export class MaterialDataTable {
       if (!this.isFullRow(row)) continue; // colspan rows: groups, empty, spacers
       row.insertBefore(row.cells[from], row.cells[from < to ? to + 1 : to] ?? null);
     }
+    this.applySticky();
+    this.materialColumnReorder.emit({ column: this.colName(this.headerCells()[to]), from, to });
   }
 
   // --- sticky columns -------------------------------------------------------
@@ -572,27 +662,30 @@ export class MaterialDataTable {
       c.classList.remove('pinned', 'pinned-last');
       (c as HTMLElement).style.insetInlineStart = '';
     });
-    const n = this.stickyStart;
-    if (!n) return;
-    const ths = this.headerCells();
     const offsets: number[] = [];
-    for (let i = 0, acc = 0; i < n; i++) {
-      offsets[i] = acc;
-      acc += ths[i]?.offsetWidth ?? 0;
+    let width = 0;
+    for (const th of this.headerCells().slice(0, this.stickyStart)) {
+      offsets.push(width);
+      width += th.offsetWidth;
       // the widths can change later, for example when the icon font arrives
-      if (ths[i] && !this.measured.has(ths[i])) {
-        this.measured.add(ths[i]);
-        this.resizeObs?.observe(ths[i]);
+      if (!this.measured.has(th)) {
+        this.measured.add(th);
+        this.resizeObs?.observe(th);
       }
     }
+    // What gets the focus comes out from under the pinned cells. Sideways the
+    // browser is content with a visible pixel, so 24 more
+    this.el.style.scrollPaddingInlineStart = width ? `${width + 24}px` : '';
+    this.el.style.scrollPaddingTop = this.stickyHeader && table.tHead ? `${table.tHead.offsetHeight}px` : '';
+    if (!width) return;
     for (const row of Array.from(table.rows)) {
       if (!this.isFullRow(row)) continue;
-      for (let i = 0; i < n; i++) {
+      offsets.forEach((offset, i) => {
         const cell = row.cells[i];
         cell.classList.add('pinned');
-        cell.classList.toggle('pinned-last', i === n - 1);
-        cell.style.insetInlineStart = `${offsets[i]}px`;
-      }
+        cell.classList.toggle('pinned-last', i === offsets.length - 1);
+        cell.style.insetInlineStart = `${offset}px`;
+      });
     }
   }
 
@@ -729,7 +822,7 @@ export class MaterialDataTable {
           btn = document.createElement('button');
           btn.type = 'button';
           btn.className = 'group-toggle';
-          btn.setAttribute('aria-label', gettext('Toggle group'));
+          btn.setAttribute('aria-label', cell.textContent!.trim() || gettext('Toggle group'));
           btn.textContent = 'keyboard_arrow_down';
           cell.prepend(btn);
         }
@@ -845,11 +938,12 @@ export class MaterialDataTable {
   }
 
   render() {
-    // The host is the scroll container in sticky-header/virtual modes —
-    // a scrollable region must be keyboard-reachable.
-    const scrollable = this.stickyHeader || this.virtual;
     return (
-      <Host aria-busy={this.loading ? 'true' : undefined} tabindex={scrollable ? '0' : undefined}>
+      <Host
+        role={this.scrolls ? 'group' : undefined}
+        tabindex={this.scrolls ? '0' : undefined}
+        aria-busy={this.loading ? 'true' : undefined}
+      >
         <slot />
       </Host>
     );

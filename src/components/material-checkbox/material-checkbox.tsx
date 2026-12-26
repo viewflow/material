@@ -30,6 +30,7 @@ import {
   nativeValidationMessage,
   defineValiditySurface,
 } from '../../utils/native-validation';
+import { requiredMark } from '../../utils/field';
 import { gettext } from '../../utils/i18n';
 import { passFocus } from '../../utils/focus';
 
@@ -328,7 +329,7 @@ export class MaterialCheckbox {
       <label class={this.disabled ? 'row disabled' : 'row'}>
         {button}
         <span class="text-col">
-          <span id="label" class="primary-label">{this.label}{this.required ? ' *' : ''}</span>
+          <span id="label" class="primary-label">{this.label}{requiredMark(this.required)}</span>
           {subText && (
             <span id={descId} class={inError ? 'sub-text error' : 'sub-text normal'}>
               {subText}

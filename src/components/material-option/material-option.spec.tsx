@@ -52,6 +52,7 @@ describe('material-option', () => {
     });
     expect(page.root!.getAttribute('selected')).toBe('');
     expect(page.root!.getAttribute('aria-selected')).toBe('true');
+    expect(page.root!.shadowRoot!.querySelector('.row-icon')!.textContent).toBe('check');
   });
 
   it('click emits materialOptionSelect with the value in single-select mode', async () => {

@@ -486,7 +486,7 @@ export class MaterialDialog {
   private renderFullscreen(headlineId: string | undefined) {
     const showHeadline = this.hasHeadlineSlot || !!this.headline;
     return [
-      <header class="dlg__header">
+      <div class="dlg__header">
         <div class="dlg__leading">
           <slot name="leading" onSlotchange={this.onLeadingSlotChange}>
             {!this.hasLeadingSlot ? (
@@ -507,7 +507,7 @@ export class MaterialDialog {
         <div class="dlg__actions dlg__actions--header">
           <slot name="actions" />
         </div>
-      </header>,
+      </div>,
       <div class="dlg__body" id="dlg-body"><slot /></div>,
     ];
   }

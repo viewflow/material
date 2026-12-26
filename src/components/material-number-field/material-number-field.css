@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import '../../utils/live.css';
+
 /* Light-DOM container — visual look comes from material-textfield. */
 
 :where(material-number-field) { display: block; }

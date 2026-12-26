@@ -89,6 +89,7 @@
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
+  min-width: 0;
 }
 :host([variant="primary"]) .content:has(.icon) {
   flex-direction: column;
@@ -112,8 +113,13 @@
   font-weight: 500;
   letter-spacing: 0.00625rem;
   line-height: 1.25rem;
-  white-space: nowrap;
+  max-width: 100%;
+  hyphens: auto;
+  hyphenate-limit-chars: 10;
+  overflow-wrap: break-word;
+  text-align: center;
 }
+:host([scrollable-host]) .label { white-space: nowrap; }
 :host([variant="secondary"]) .icon + .label { margin-inline-start: 0.25rem; }
 
 /* From the top of the icon, 6px over its trailing edge. */

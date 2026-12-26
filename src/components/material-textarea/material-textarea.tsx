@@ -265,13 +265,14 @@ export class MaterialTextarea {
           class="input"
           name={this.name}
           rows={this.rows}
-          placeholder={this.placeholder || ' '}
+          placeholder={this.placeholder}
           disabled={this.disabled}
           required={this.required}
           readonly={this.readOnly}
           maxLength={this.maxLength}
           aria-label={controlName(this)}
-          aria-invalid={error ? 'true' : null}
+          // Said in any case: for Safari an empty required input is a wrong one.
+          aria-invalid={error ? 'true' : 'false'}
           aria-describedby={subText ? 'description' : null}
           onFocus={markTabbed}
           onInput={this.handleInput}

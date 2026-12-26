@@ -86,6 +86,8 @@ export class MaterialTextfield {
   // frame, so an unchanged error message still gets re-announced (reference
   // field.ts:170-176).
   @State() private refreshErrorAlert = false;
+  /** There is text that `value` doesn't have: a number that does not parse. */
+  @State() private unread = false;
   @Prop() leadingText?: string;
   @Prop() trailingText?: string;
   @Prop() maxLength?: number;
@@ -112,14 +114,11 @@ export class MaterialTextfield {
   @Watch('disabled')
   syncFormValue() {
     this.internals.setFormValue(this.disabled ? null : (this.value ?? ''));
-    // Safari (and some older WebKit builds) don't re-evaluate
-    // :placeholder-shown when the input's value is changed via the JSX
-    // value= prop alone — which leaves the floating label stuck "down"
-    // after a programmatic value update. Sync the property explicitly.
     const next = this.value ?? '';
     if (this.inputEl && this.inputEl.value !== next) {
       this.inputEl.value = next;
     }
+    this.unread = false;
     // Mirror validity now, not on the render this write schedules: renders are
     // async, so `field.value = ''; form.checkValidity()` — or a submit in the
     // same tick — would otherwise ask the form about a value that has already
@@ -309,6 +308,7 @@ export class MaterialTextfield {
   formResetCallback() {
     this.value = this.defaultValue;
     if (this.inputEl) this.inputEl.value = this.defaultValue;
+    this.unread = false;
     // A native input's reported-invalid state doesn't survive a form reset
     // either (reference text-field.ts's reset()) — setCustomValidity()
     // deliberately isn't cleared here, matching native setCustomValidity().
@@ -323,6 +323,7 @@ export class MaterialTextfield {
   private handleInput = (e: Event) => {
     const target = e.target as HTMLInputElement;
     this.value = target.value;
+    this.unread = !!target.validity?.badInput;
     this.valueInput.emit({ value: this.value });
   };
 
@@ -399,7 +400,7 @@ export class MaterialTextfield {
         tone={tone}
         label={this.label}
         required={this.required}
-        floated={!!(this.value || this.placeholder)}
+        floated={!!(this.value || this.placeholder || this.unread || /date|time|month|week/.test(this.type))}
         leading={hasSlot('leading') ? <slot name="leading" /> : icon(this.leadingIcon)}
         trailing={
           showPwdToggle ? passwordToggle()
@@ -416,15 +417,14 @@ export class MaterialTextfield {
           type={showPwdToggle && this.passwordVisible ? 'text' : this.type}
           name={this.name}
           value={this.value}
-          // Never empty: :placeholder-shown is how the stylesheet sees text
-          // that `value` does not have, like a number that does not parse.
-          placeholder={this.placeholder || ' '}
+          placeholder={this.placeholder}
           disabled={this.disabled}
           required={this.required}
           readonly={this.readOnly}
           maxLength={this.maxLength}
           aria-label={controlName(this)}
-          aria-invalid={error ? 'true' : null}
+          // Said in any case: for Safari an empty required input is a wrong one.
+          aria-invalid={error ? 'true' : 'false'}
           aria-describedby={subText ? 'description' : null}
           onFocus={markTabbed}
           onInput={this.handleInput}

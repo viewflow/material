@@ -11,6 +11,7 @@
  */
 
 import { Component, Element, Event, EventEmitter, Host, Prop, h } from '@stencil/core';
+import { passFocus } from '../../utils/focus';
 import { Ripple } from '../../utils/ripple';
 
 // MD3 tab — child of <material-tabs>. The parent owns selection coordination,
@@ -37,7 +38,8 @@ export class MaterialTab {
   @Prop() icon?: string;
   @Prop() value?: string;
   @Prop() href?: string;
-  /** id of the tabpanel this tab controls (ARIA tab↔panel association). */
+  /** id of the element that this tab shows. A screen reader is told that it is a
+   *  tab panel, and called like the tab. */
   @Prop() panel?: string;
   @Prop({ reflect: true, mutable: true }) selected = false;
   @Prop({ reflect: true }) disabled = false;
@@ -49,6 +51,22 @@ export class MaterialTab {
   /** Internal: parent listens to coordinate selection. */
   @Event({ bubbles: true, composed: true })
   materialTabActivate!: EventEmitter<{ value?: string }>;
+
+  private control?: HTMLElement;
+
+  componentWillLoad() {
+    passFocus(this.el);
+  }
+
+  /** With elements, for an id means nothing outside of its own tree. */
+  componentDidRender() {
+    const panel = this.panel && document.getElementById(this.panel);
+    const name = this.ariaLabel ?? this.label;
+    if (!panel) return;
+    panel.setAttribute('role', 'tabpanel');
+    if (name && !panel.hasAttribute('aria-labelledby')) panel.setAttribute('aria-label', name);
+    Object.assign(this.control!, { ariaControlsElements: [panel] });
+  }
 
   private activate = () => {
     if (this.disabled) return;
@@ -100,12 +118,12 @@ export class MaterialTab {
     const Tag: any = isLink ? 'a' : 'button';
 
     const props: Record<string, unknown> = {
+      ref: (el: HTMLElement) => (this.control = el),
       class: 'root',
       role: 'tab',
       'aria-selected': this.selected ? 'true' : 'false',
       'aria-disabled': this.disabled ? 'true' : null,
       'aria-label': this.ariaLabel,
-      'aria-controls': this.panel,
       tabindex: this.tabbable && !this.disabled ? 0 : -1,
       'data-ripple': true,
       onClick: this.handleClick,

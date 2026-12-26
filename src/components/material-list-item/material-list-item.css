@@ -61,11 +61,6 @@
   letter-spacing: 0.00625rem;
   line-height: 1rem;
 }
-.overline {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 .trailing-text { line-height: 1.75rem; }
 
 :host([divider="top"])::before,

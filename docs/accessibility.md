@@ -13,17 +13,20 @@ and what the page has to do.
   reader reads it once. In a selector write `[data-aria-label]`.
 - **Keyboard.** Tab goes from one component to the next, arrows move inside one, Enter and Space press.
   Escape closes what has opened, and the focus goes back to where it was. The focus has a visible ring.
+  Nothing needs dragging: the columns of a table, for example, also have a menu.
 - **Messages.** A screen reader hears errors, snackbars, the number of suggestions and the result of a
   drop, though the focus is elsewhere. An error says which values are allowed and gives an example. A
   snackbar waits while the pointer or the focus is on it.
 - **Size.** Texts and spaces are in `rem` and follow the font size of the browser. The components fit
-  into a window 320 pixels wide. The smallest target is 24 by 24 pixels, most take 48.
+  into a window 320 pixels wide, and a long text takes another line. The smallest target is 24 by 24
+  pixels, most take 48.
 - **Colors.** With the palettes in `theme.css`, text has a contrast of at least 4.5:1, and a mark such
   as a tick or the focus ring 3:1. The thin edges of fields and outlined buttons are as light as in
   Google's specification; the label inside shows where the control is. If the user asks the system for
   more contrast, `light` and `dark` take the colors of `light-high-contrast` and `dark-high-contrast`,
   and these edges get dark too. In the high contrast mode of Windows, the components take the user's
-  colors.
+  colors. What is chosen or switched on differs in more than its color: it has a tick, a filled icon
+  or another shape.
 - **Motion.** With `prefers-reduced-motion`, nothing slides or bounces.
 - **Direction.** Layout and arrow keys follow `dir="rtl"`.
 - **Paper.** A page is printed in the light colors, also when its theme is dark. What the user has
@@ -36,7 +39,17 @@ You don't have to switch anything on.
 - Set `<html lang>` and a `<title>`, and use headings and landmarks such as `<main>`.
 - Give each field a `label`. An icon button needs an `aria-label`, or a `material-tooltip` around it.
 - If the server refuses a form, call `focus()` on the first wrong field.
+- Give a `material-tab` the id of the element that it shows as its `panel`.
+- Give a table a `<caption>` or an `aria-label`. While a `material-data-table` scrolls, it is a stop for
+  the Tab key and has this name too.
 - Give pictures an `alt`. `material-avatar` takes the `name`, `material-carousel` an `aria-label`.
+- Keep the texts short that have one line only: the label of a field, of a `material-split-button` and
+  of an extended `material-fab`. The supporting text of a `material-list-item` ends after two lines, so
+  let the item open the rest.
+- If you mark a `material-list-item` as `selected`, put a checkbox, a radio button or an icon next to
+  the text. The color alone doesn't tell enough.
+- Put only so many buttons into a `material-toolbar` as fit into a narrow window, the rest into a
+  `material-menu`.
 - If you load your own palette, check its contrast.
 - If your rules ask for dark edges for everybody, set the class `light-medium-contrast` on `<html>`
   instead of `light`.

@@ -1,8 +1,8 @@
-// Mobile fixes for the demo-page header (duplicated across ~60 pages, so
-// patched centrally): below 720px the header wraps — title block takes the
-// full first row with the description clamped to 2 lines, the theme /
-// density / direction controls flow onto their own row instead of
-// squeezing the title or overlapping.
+// Mobile fixes for the demo pages (duplicated across ~60 pages, so patched
+// centrally): below 720px the header wraps — title block takes the full first
+// row, the theme / density / direction controls flow onto their own row
+// instead of squeezing the title or overlapping. The samples stand under
+// their names, so that a page fits into 320px (WCAG 1.4.10).
 (function () {
   const style = document.createElement('style');
   style.textContent = `
@@ -12,6 +12,7 @@
       min-width: 1.75rem;
       min-height: 1.75rem;
     }
+    main .grid > * { min-width: 0; }
     @media (max-width: 719px) {
       body > header.bg-surface-container-low {
         flex-wrap: wrap;
@@ -22,15 +23,12 @@
       body > header.bg-surface-container-low > div.min-w-0 {
         flex-basis: 100%;
       }
-      body > header.bg-surface-container-low > div.min-w-0 p {
-        display: -webkit-box;
-        -webkit-line-clamp: 2;
-        -webkit-box-orient: vertical;
-        overflow: hidden;
-      }
       body > header.bg-surface-container-low h1 {
         font-size: 1.125rem;
       }
+      main { padding-inline: 1rem !important; }
+      main .grid { grid-template-columns: minmax(0, 1fr); }
+      :is(main, body > header) .flex.items-center { flex-wrap: wrap; }
     }`;
   document.head.appendChild(style);
 })();

@@ -26,12 +26,11 @@ Icon-only; `icon` and `aria-label` are both required.
 
 ```html
 <material-icon-button icon="delete" variant="standard" aria-label="Delete"></material-icon-button>
-<material-icon-button toggle icon="favorite_border" selected-icon="favorite"
-                      aria-label="Favorite"></material-icon-button>
+<material-icon-button toggle icon="favorite" aria-label="Favorite"></material-icon-button>
 ```
 
 - `variant` — `standard` | `filled` (default) | `tonal` | `outlined`.
-- `toggle` + `selected` + `selected-icon` — two-state button; `selectedChange` (`{selected}`).
+- `toggle` + `selected` — two-state button; `selectedChange` (`{selected}`). The icon is filled while it is on; `selected-icon` takes another one.
 - `size` (`xs`–`xl`), `width` (`narrow` | `default` | `wide`), `href` link mode, `type`/`name`/`value` for forms.
 
 ## material-button-group
