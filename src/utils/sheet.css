@@ -20,6 +20,7 @@
   --sheet-elevation: var(--md-sys-elevation-1);
   position: fixed;
   border: 0;
+  outline: 1px solid transparent; /* the edge in forced colors */
   padding: 0;
   background: var(--sheet-color);
   color: var(--md-sys-color-on-surface);

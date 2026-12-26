@@ -33,25 +33,30 @@ describe('material-tooltip', () => {
     expect(surface.textContent).toBe('Save');
   });
 
-  it('sets aria-describedby on the trigger, pointing at the host id', async () => {
-    const page = await newSpecPage({
-      components: [MaterialTooltip],
-      html: `<material-tooltip text="Save"><button id="btn">Save</button></material-tooltip>`,
-    });
+  const buttonIn = async (html: string) => {
+    const page = await newSpecPage({ components: [MaterialTooltip], html });
     await page.waitForChanges();
-    const button = page.root!.querySelector('button')!;
-    expect(button.getAttribute('aria-describedby')).toBe(page.root!.id);
+    return page.root!.querySelector('button')!;
+  };
+
+  it('describes the trigger with its words, those of the slots included', async () => {
+    const plain = await buttonIn(`<material-tooltip text="Ctrl+S"><button>Save</button></material-tooltip>`);
+    expect(plain.getAttribute('aria-description')).toBe('Ctrl+S');
+
+    const rich = await buttonIn(`<material-tooltip variant="rich"><button>Save</button>
+      <span slot="subhead">Draft</span><span slot="body">Nobody sees it yet</span></material-tooltip>`);
+    expect(rich.getAttribute('aria-description')).toBe('Draft. Nobody sees it yet');
   });
 
-  it('variant="rich" uses aria-details instead of aria-describedby', async () => {
-    const page = await newSpecPage({
-      components: [MaterialTooltip],
-      html: `<material-tooltip variant="rich" text="Details"><button>btn</button></material-tooltip>`,
-    });
-    await page.waitForChanges();
-    const button = page.root!.querySelector('button')!;
-    expect(button.getAttribute('aria-details')).toBe(page.root!.id);
-    expect(button.hasAttribute('aria-describedby')).toBe(false);
+  it('says nothing twice', async () => {
+    const button = await buttonIn(`<material-tooltip text="Save"><button>Save</button></material-tooltip>`);
+    expect(button.hasAttribute('aria-description')).toBe(false);
+  });
+
+  it('is the name of a button that has no other', async () => {
+    const button = await buttonIn(`<material-tooltip text="Save"><button></button></material-tooltip>`);
+    expect(button.getAttribute('aria-label')).toBe('Save');
+    expect(button.hasAttribute('aria-description')).toBe(false);
   });
 
   it('variant reflects to the host attribute, defaulting to plain', async () => {

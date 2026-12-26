@@ -10,6 +10,7 @@
 | Property            | Attribute      | Description                                                          | Type                  | Default     |
 | ------------------- | -------------- | -------------------------------------------------------------------- | --------------------- | ----------- |
 | `accept`            | `accept`       | Same syntax as the native attribute: "image/*,.pdf,application/zip". | `string \| undefined` | `undefined` |
+| `ariaLabel`         | `aria-label`   | What the files are for; read before the text of the area.            | `string \| undefined` | `undefined` |
 | `browseLabel`       | `browse-label` |                                                                      | `string`              | `''`        |
 | `disabled`          | `disabled`     |                                                                      | `boolean`             | `false`     |
 | `dropLabel`         | `drop-label`   | Localized copy (defaults resolve through gettext / Django jsi18n).   | `string`              | `''`        |

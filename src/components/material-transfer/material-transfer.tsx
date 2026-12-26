@@ -23,8 +23,11 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { controlName } from '../../utils/form-events';
 import { gettext } from '../../utils/i18n';
+import { Live } from '../../utils/live';
 import { Ripple } from '../../utils/ripple';
+import { passFocus } from '../../utils/focus';
 
 // Dual listbox — the web-component analog of Django admin's
 // `filter_horizontal` for M2M fields. Two panels (available / chosen) with
@@ -72,6 +75,8 @@ export class MaterialTransfer {
   @AttachInternals() internals!: ElementInternals;
 
   @Prop() name?: string;
+  /** Accessible name of the whole control. A `<label for>` gives one too. */
+  @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
   @Prop({ attribute: 'available-label' }) availableLabel = '';
   @Prop({ attribute: 'chosen-label' }) chosenLabel = '';
   @Prop({ mutable: true, reflect: true }) disabled = false;
@@ -93,6 +98,7 @@ export class MaterialTransfer {
   @State() queries: Record<Side, string> = { available: '', chosen: '' };
   @State() active: Record<Side, number> = { available: -1, chosen: -1 };
   @State() slotRevision = 0;
+  @State() private announced = '';
 
   @Event() valueChange!: EventEmitter<{ values: string[] }>;
 
@@ -103,6 +109,7 @@ export class MaterialTransfer {
   // --- lifecycle ------------------------------------------------------------
 
   componentWillLoad() {
+    passFocus(this.el);
     this.readSlottedOptions(true);
     this.defaultValues = [...this.values];
   }
@@ -217,6 +224,7 @@ export class MaterialTransfer {
       [from]: new Set([...this.highlighted[from]].filter((v) => !movable.has(v))),
       [to]: new Set(movable),
     } as Record<Side, Set<string>>;
+    this.announced = `${this.title('chosen')}: ${this.values.length}`;
     this.valueChange.emit({ values: this.values });
   }
 
@@ -294,10 +302,14 @@ export class MaterialTransfer {
 
   // --- render -----------------------------------------------------------------------------
 
+  private title(side: Side): string {
+    return side === 'available'
+      ? this.availableLabel || gettext('Available')
+      : this.chosenLabel || gettext('Chosen');
+  }
+
   private renderPanel(side: Side) {
-    const title = side === 'available'
-      ? (this.availableLabel || gettext('Available'))
-      : (this.chosenLabel || gettext('Chosen'));
+    const title = this.title(side);
     const visible = this.visibleOptions(side);
     const total = this.sideOptions(side).length;
     const activeIdx = this.active[side];
@@ -400,14 +412,16 @@ export class MaterialTransfer {
         icon={icon}
         class="move-btn"
         aria-label={label}
-        disabled={this.disabled || !enabled}
+        disabled={this.disabled}
+        // Not `disabled`, which would take the focus from the button that has just moved the last item
+        softDisabled={!enabled}
         onClick={onClick}
       />
     );
 
     return (
       <Host>
-        <div class="grid">
+        <div class="grid" role="group" aria-label={controlName(this)}>
           {this.renderPanel('available')}
 
           <div class="controls" role="group" aria-label={gettext('Move items')}>
@@ -419,6 +433,7 @@ export class MaterialTransfer {
 
           {this.renderPanel('chosen')}
         </div>
+        <Live text={this.announced} />
 
         {/* Slotted material-options are data only — never displayed. */}
         <div class="option-source" hidden>

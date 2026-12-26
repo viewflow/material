@@ -22,7 +22,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
-import { ensureDialogTriggersInstalled } from '../../utils/dialog-triggers';
+import { ensureDialogTriggersInstalled, openDialog } from '../../utils/dialog-triggers';
 import { gettext } from '../../utils/i18n';
 import { forgetAttributes, hasSlotted } from '../../utils/light-dom';
 
@@ -60,6 +60,9 @@ export class MaterialSideSheet {
   /** Headline text. Overridden by `slot="headline"` if provided. */
   @Prop() headline?: string;
 
+  /** Names it for a screen reader when there is no headline. */
+  @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
+
   /** Show the close icon button in the header. */
   @Prop({ attribute: 'show-close' }) showClose = true;
 
@@ -79,6 +82,7 @@ export class MaterialSideSheet {
   @Event({ cancelable: true }) materialSheetCancel!: EventEmitter<void>;
 
   private dialog?: HTMLDialogElement;
+  private opener?: HTMLElement;
   private mql?: MediaQueryList;
   private mqlHandler?: (e: MediaQueryListEvent) => void;
 
@@ -104,15 +108,21 @@ export class MaterialSideSheet {
   @Watch('open')
   syncOpen(open: boolean) {
     if (this.effectiveVariant() !== 'modal') {
-      // Standard surface: visibility is pure CSS off the reflected attr.
-      if (open) this.materialSheetOpen.emit();
-      else this.materialSheetClose.emit({ returnValue: this.returnValue });
+      // Standard surface: visibility is pure CSS off the reflected attr. The
+      // focus goes back to where it was, a dialog does that by itself.
+      if (open) {
+        this.opener = document.activeElement as HTMLElement;
+        this.materialSheetOpen.emit();
+      } else {
+        if (this.el.contains(document.activeElement)) this.opener?.focus();
+        this.materialSheetClose.emit({ returnValue: this.returnValue });
+      }
       return;
     }
     const dlg = this.dialog;
     if (!dlg) return;
     if (open && !dlg.open) {
-      dlg.showModal();
+      openDialog(this.el, dlg);
       this.materialSheetOpen.emit();
     } else if (!open && dlg.open) {
       dlg.close(this.returnValue);
@@ -188,7 +198,7 @@ export class MaterialSideSheet {
       requestAnimationFrame(() => {
         if (this.open && this.dialog && !this.dialog.open
             && this.effectiveVariant() === 'modal') {
-          this.dialog.showModal();
+          openDialog(this.el, this.dialog);
           this.materialSheetOpen.emit();
         }
       });
@@ -212,7 +222,7 @@ export class MaterialSideSheet {
     return [
       <header class="header" part="header">
         <slot name="leading" />
-        <h2 id={headlineId} class="headline">
+        <h2 id={headlineId} class="headline" role={headlineId ? undefined : 'none'}>
           <slot name="headline">{this.headline}</slot>
         </h2>
         {this.showClose && (
@@ -236,7 +246,7 @@ export class MaterialSideSheet {
 
   render() {
     const v = this.effectiveVariant();
-    const headlineId = 'sheet-headline';
+    const headlineId = this.headline || hasSlotted(this.el, 'headline') ? 'sheet-headline' : undefined;
 
     if (v === 'modal') {
       return (
@@ -268,6 +278,7 @@ export class MaterialSideSheet {
           part="sheet"
           class={{ sheet: true, 'sheet--standard': true, 'sheet--open': this.open }}
           aria-labelledby={headlineId}
+          aria-label={headlineId ? undefined : this.ariaLabel ?? undefined}
           aria-hidden={this.open ? undefined : 'true'}
           inert={this.open ? undefined : true}
         >

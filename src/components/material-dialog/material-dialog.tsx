@@ -22,8 +22,9 @@ import {
   Watch,
   h,
 } from '@stencil/core';
-import { ensureDialogTriggersInstalled } from '../../utils/dialog-triggers';
+import { ensureDialogTriggersInstalled, openDialog } from '../../utils/dialog-triggers';
 import { hasSlotted, isServerRendered } from '../../utils/light-dom';
+import { gettext } from '../../utils/i18n';
 
 export type MaterialDialogVariant = 'basic' | 'full-screen' | 'adaptive';
 export type MaterialDialogPosition =
@@ -69,6 +70,9 @@ export class MaterialDialog {
 
   /** Headline text. Overridden by `slot="headline"` if provided. */
   @Prop() headline?: string;
+
+  /** Names it for a screen reader when there is no headline. */
+  @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
 
   /** Material Symbols icon name for the basic variant. Overridden by
    *  `slot="icon"` if provided. */
@@ -153,7 +157,7 @@ export class MaterialDialog {
     const dlg = this.dialog;
     if (!dlg) return;
     if (open && !dlg.open) {
-      dlg.showModal();
+      openDialog(this.el, dlg);
       this.materialDialogOpen.emit();
       this.animateOpen();
     } else if (!open && dlg.open) {
@@ -257,7 +261,7 @@ export class MaterialDialog {
     if (el && this.open && !el.open) {
       requestAnimationFrame(() => {
         if (this.open && this.dialog && !this.dialog.open) {
-          this.dialog.showModal();
+          openDialog(this.el, this.dialog);
           this.materialDialogOpen.emit();
           this.animateOpen();
         }
@@ -442,7 +446,7 @@ export class MaterialDialog {
           ref={this.setDialogRef}
           role={role}
           aria-labelledby={headlineId}
-          aria-label={!headlineId ? (this.el.getAttribute('aria-label') ?? undefined) : undefined}
+          aria-describedby={this.alert ? 'dlg-body' : undefined}
           aria-modal="true"
           part="dialog"
           class={`dlg dlg--${v}`}
@@ -472,7 +476,7 @@ export class MaterialDialog {
           {this.headline}
         </slot>
       </h2>,
-      <div class="dlg__body" ref={this.setBodyRef}><slot /></div>,
+      <div class="dlg__body" id="dlg-body" ref={this.setBodyRef}><slot /></div>,
       <div class="dlg__actions" hidden={!this.hasActionsSlot} ref={this.setActionsRef}>
         <slot name="actions" onSlotchange={this.onActionsSlotChange} />
       </div>,
@@ -489,7 +493,7 @@ export class MaterialDialog {
               <material-icon-button
                 icon="close"
                 variant="standard"
-                aria-label="Close"
+                aria-label={gettext('Close')}
                 onClick={() => this.close()}
               />
             ) : null}
@@ -504,7 +508,7 @@ export class MaterialDialog {
           <slot name="actions" />
         </div>
       </header>,
-      <div class="dlg__body"><slot /></div>,
+      <div class="dlg__body" id="dlg-body"><slot /></div>,
     ];
   }
 }

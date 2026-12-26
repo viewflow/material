@@ -25,6 +25,7 @@ import {
 } from '@stencil/core';
 import { EFFECTS, PANEL, reducedMotion } from '../../utils/motion';
 import { Ripple } from '../../utils/ripple';
+import { gettext } from '../../utils/i18n';
 
 // MD3 Expressive navigation rail — collapsed (96dp) and expanded (220–360dp)
 // variants in a single component. Items are slotted (<material-navigation-item>);
@@ -91,14 +92,14 @@ export class MaterialNavigationRail {
   @Prop() label?: string;
 
   /** aria-label of the built-in toggle button. */
-  @Prop() toggleLabel = 'Toggle navigation';
+  @Prop() toggleLabel = '';
 
   /** Viewport width (px) below which `modality="auto"` switches to
    *  hidden-when-collapsed + modal. Default 600 = MD3 compact boundary. */
   @Prop() breakpoint = 600;
 
   /** aria-label of the nav landmark. */
-  @Prop({ attribute: 'aria-label' }) ariaLabel = 'Primary';
+  @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
 
   /** `auto` — clicking an item makes it the single active one (and closes the
    *  modal panel). `manual` — the host app drives `active` itself. */
@@ -415,7 +416,7 @@ export class MaterialNavigationRail {
         class="toggle"
         part="toggle"
         aria-expanded={expanded ? 'true' : 'false'}
-        aria-label={this.toggleLabel}
+        aria-label={this.toggleLabel || gettext('Toggle navigation')}
         data-ripple
         onClick={this.handleToggleClick}
       >
@@ -494,13 +495,14 @@ export class MaterialNavigationRail {
         ? 'var(--material-rail-expanded-width, 13.75rem)'
         : collapsedWidth;
     const shellGone = shellWidth === '0px';
+    const label = this.ariaLabel ?? gettext('Main menu');
 
     return (
       <Host data-modal={modal}>
         <nav
           class={shellGone ? 'shell gone' : 'shell'}
           style={{ width: shellWidth }}
-          aria-label={this.ariaLabel}
+          aria-label={label}
           aria-hidden={shellGone || this.inPanel ? 'true' : undefined}
         >
           {!this.inPanel && this.renderContent(!modal && this.expanded)}
@@ -509,12 +511,12 @@ export class MaterialNavigationRail {
           class="md-sheet rail-dialog"
           part="sheet"
           ref={this.setDialogRef}
-          aria-label={this.ariaLabel}
+          aria-label={label}
           onClose={this.handleDialogClose}
           onClick={this.handleDialogClick}
         >
           {this.inPanel && (
-            <nav class="modal-nav" aria-label={this.ariaLabel}>
+            <nav class="modal-nav" aria-label={label}>
               {this.renderContent(true)}
             </nav>
           )}

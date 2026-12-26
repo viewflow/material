@@ -65,6 +65,17 @@ describe('material-radio-group', () => {
     expect(r2Button.getAttribute('tabindex')).toBe('0');
   });
 
+  it('value selects the radio in a group that a script has inserted', async () => {
+    const page = await newE2EPage();
+    await page.setContent(THREE_RADIOS); // the components are ready
+    await page.$eval('#group', (el) => {
+      el.insertAdjacentHTML('afterend', `
+        <material-radio-group value="b"><material-radio value="a"></material-radio><material-radio value="b"></material-radio></material-radio-group>`);
+    });
+    await page.waitForChanges();
+    expect(await page.$$eval('#group + * material-radio', (all) => all.map((el) => (el as any).checked))).toEqual([false, true]);
+  });
+
   it('disabled propagates group-disabled to every child radio', async () => {
     const page = await newE2EPage();
     await page.setContent(`
@@ -88,7 +99,7 @@ describe('material-radio-group', () => {
     `);
     const groupLabel = await page.find('material-radio-group >>> .group-label');
     expect(groupLabel).toEqualText('Pick one');
-    const sub = await page.find('material-radio-group >>> #description');
+    const sub = await page.find('material-radio-group >>> .sub-text');
     expect(sub).toEqualText('You must pick one');
   });
 
@@ -203,12 +214,12 @@ describe('material-radio-group', () => {
 
     expect(await group.callMethod('checkValidity')).toBe(false);
     await page.waitForChanges();
-    let sub = await page.find('material-radio-group >>> #description');
+    let sub = await page.find('material-radio-group >>> .sub-text');
     expect(sub).toBeNull();
 
     expect(await group.callMethod('reportValidity')).toBe(false);
     await page.waitForChanges();
-    sub = await page.find('material-radio-group >>> #description');
+    sub = await page.find('material-radio-group >>> .sub-text');
     expect((await sub.getProperty('textContent'))?.length).toBeGreaterThan(0);
   });
 

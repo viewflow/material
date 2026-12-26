@@ -59,6 +59,7 @@
   height: var(--fab-size);
   border-radius: var(--fab-r);
   border: 0;
+  outline: 1px solid transparent; /* the edge in forced colors */
   padding: 0;
   margin: 0;
   background: var(--fab-menu-item-bg);

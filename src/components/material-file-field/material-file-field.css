@@ -10,29 +10,20 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-/* Preflight normally provides this; restore it now that the component no
-   longer adopts the shared Tailwind stylesheet. */
-*, *::before, *::after {
-  box-sizing: border-box;
-}
-
-:host {
+:where(material-file-field) {
   display: block;
   width: 100%;
 }
 
-.download {
+:where(material-file-field)[hidden] {
+  display: none;
+}
+
+:where(material-file-field) .download {
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
   font-weight: normal;
   line-height: 1;
-  font-size: 24px;
+  font-size: 1.5rem;
   color: var(--md-sys-color-on-surface-variant);
   text-decoration: none;
-}
-
-/* `hidden` is a global attribute, but a :host display declaration outranks the
-   UA's [hidden] rule, so it has to be restated here or hiding the element from
-   markup silently does nothing. */
-:host([hidden]) {
-  display: none !important;
 }

@@ -87,7 +87,7 @@ describe('a component that has been moved in the document', () => {
     await page.click('material-rich-text >>> [contenteditable] b');
     await page.waitForChanges();
     const pressed = await page.$eval('material-rich-text', (el) =>
-      Array.from(el.shadowRoot!.querySelectorAll('[aria-pressed="true"]'), (b) => b.getAttribute('aria-label')));
+      Array.from(el.shadowRoot!.querySelectorAll('[aria-pressed="true"]'), (b) => b.getAttribute('title')));
     expect(pressed).toEqual(['Bold']);
   });
 });

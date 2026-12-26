@@ -10,14 +10,16 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { join } from 'node:path';
 import { newE2EPage } from '@stencil/core/testing';
 
 // The e2e page always loads the lazy loader. The framework wrappers and the CDN
 // file are made of the other build, dist/components, where the element on the
 // page is the component itself and starts at once. What shows there only is
-// tested here, on a page of its own.
+// tested here, on a page of its own, which has the strictest policy a site can
+// have: only what bears the nonce, and no HTML from strings.
+const policy = "default-src 'none'; script-src 'self' 'nonce-page'; style-src 'nonce-page'; require-trusted-types-for 'script'; trusted-types test";
 const theme = ['system', 'light'].map((name) => readFileSync(`src/theme/${name}.css`, 'utf8')).join('');
 const open = async (body: string, ...modules: string[]) => {
   const page = await (await newE2EPage() as any).browser().newPage();
@@ -31,8 +33,9 @@ const open = async (body: string, ...modules: string[]) => {
       const imports = modules.map((name) => `import './${name}.js';`).join('');
       request.respond({
         contentType: 'text/html',
-        body: `<html class="light"><head><style>${theme}</style></head>` +
-          `<body>${body}<script type="module">${imports}</script></body></html>`,
+        headers: { 'Content-Security-Policy': policy },
+        body: `<html class="light"><head><style nonce="page">${theme}</style></head>` +
+          `<body>${body}<script type="module" nonce="page">${imports}</script></body></html>`,
       });
     } else if (existsSync(file)) {
       request.respond({ contentType: 'text/javascript', body: readFileSync(file, 'utf8') });
@@ -54,6 +57,17 @@ const open = async (body: string, ...modules: string[]) => {
 };
 
 describe('custom-elements build', () => {
+  it('needs nothing that a strict Content Security Policy forbids', async () => {
+    const tags = readdirSync('dist/components').filter((file) => /^material-[\w-]+\.js$/.test(file)).map((file) => file.slice(0, -3));
+    // The masked field can't do without a mask, the others don't mind it
+    const page = await open(tags.map((tag) => `<${tag} mask="#"></${tag}>`).join(''), ...tags);
+    await page.waitForFunction(() => document.querySelector('.dz-area'));
+    expect(tags.length).toBeGreaterThan(60);
+    expect(page.errors).toEqual([]);
+    // Without a shadow root the styles are the document's
+    expect(await page.$eval('.dz-area', (el: Element) => getComputedStyle(el).borderTopStyle)).toBe('dashed');
+  });
+
   it('starts a component after the properties a framework sets right behind it', async () => {
     const cases: Record<string, object> = {
       'material-autocomplete': {},
@@ -146,7 +160,8 @@ describe('custom-elements build', () => {
     const onLoad = await moves();
 
     await page.evaluate(async (html: string) => {
-      document.body.insertAdjacentHTML('beforeend', html);
+      const own = (window as any).trustedTypes.createPolicy('test', { createHTML: (text: string) => text });
+      document.body.insertAdjacentHTML('beforeend', own.createHTML(html));
       // Scripts ask for a size at any time, and the browser takes what it
       // computes for it as the look to start from.
       for (let i = 0; i < 20; i++) {

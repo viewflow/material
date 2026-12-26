@@ -11,7 +11,7 @@
  */
 
 import { Component, Element, Host, Prop, h } from '@stencil/core';
-import { gettext } from '../../utils/i18n';
+import { gettext, ownName } from '../../utils/i18n';
 
 // Breadcrumbs — light-DOM progressive enhancement like material-data-table:
 // the server renders plain links (Unpoly follows them), this component only
@@ -51,7 +51,7 @@ export class MaterialBreadcrumbs {
   }
 
   render() {
-    const label = this.navigationLabel ?? this.el.getAttribute('aria-label') ?? gettext('Breadcrumbs');
+    const label = this.navigationLabel ?? this.el.getAttribute('aria-label') ?? ownName(gettext('Breadcrumbs'));
     return (
       <Host role="navigation" aria-label={label}>
         <slot onSlotchange={this.markCurrent} />

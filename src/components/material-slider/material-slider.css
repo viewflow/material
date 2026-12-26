@@ -15,6 +15,7 @@
 /* Measurements per m3.material.io/components/sliders/specs. */
 
 :host {
+  print-color-adjust: exact; /* paper shows the state too */
   display: inline-block;
   vertical-align: middle;
   width: 100%;

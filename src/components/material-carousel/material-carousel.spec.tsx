@@ -40,12 +40,11 @@ describe('material-carousel', () => {
       components: [MaterialCarousel],
       html: `<material-carousel></material-carousel>`,
     });
-    expect(page.root!.getAttribute('role')).toBe('group');
-    expect(page.root!.getAttribute('aria-roledescription')).toBe('carousel');
     expect(page.root!.getAttribute('layout')).toBe('uncontained');
     expect(page.root!.getAttribute('snap')).toBe('proximity');
     const scroller = page.root!.shadowRoot!.querySelector('[part="scroller"]')!;
-    expect(scroller).not.toBeNull();
+    expect(scroller.getAttribute('role')).toBe('group');
+    expect(scroller.getAttribute('aria-roledescription')).toBe('carousel');
     expect(scroller.querySelector('slot')).not.toBeNull();
   });
 
@@ -58,12 +57,13 @@ describe('material-carousel', () => {
     expect(page.root!.getAttribute('snap')).toBe('mandatory');
   });
 
-  it('sets the aria-label prop on the host', async () => {
+  it('takes its name from aria-label', async () => {
     const page = await newSpecPage({
       components: [MaterialCarousel],
       html: `<material-carousel aria-label="Featured products"></material-carousel>`,
     });
-    expect(page.root!.getAttribute('aria-label')).toBe('Featured products');
+    const scroller = page.root!.shadowRoot!.querySelector('[part="scroller"]')!;
+    expect(scroller.getAttribute('aria-label')).toBe('Featured products');
   });
 
   it('sets --carousel-large-width from largeWidth, default and overridden', async () => {
@@ -80,7 +80,7 @@ describe('material-carousel', () => {
     expect(customPage.root!.style.getPropertyValue('--carousel-large-width')).toBe('480px');
   });
 
-  it('auto-assigns "Item N of M" aria-labels to slotted items lacking one', async () => {
+  it('tells the items where they stand, and calls them so if they have no label', async () => {
     const page = await newSpecPage({
       components: [MaterialCarousel, MaterialCarouselItem],
       html: `<material-carousel>
@@ -90,11 +90,9 @@ describe('material-carousel', () => {
       </material-carousel>`,
     });
     await settle(page);
-    const items = page.root!.querySelectorAll('material-carousel-item');
-    expect(items[0].getAttribute('aria-label')).toBe('Item 1 of 3');
-    // Already-labeled items are left alone.
-    expect(items[1].getAttribute('aria-label')).toBe('Custom label');
-    expect(items[2].getAttribute('aria-label')).toBe('Item 3 of 3');
+    const labels = Array.from(page.root!.querySelectorAll('material-carousel-item'))
+      .map((item) => item.shadowRoot!.querySelector('[part="surface"]')!.getAttribute('aria-label'));
+    expect(labels).toEqual(['Item 1 of 3', 'Custom label', 'Item 3 of 3']);
   });
 
   it('parallax prop: sets a --parallax custom property on items when true, removes it when false', async () => {

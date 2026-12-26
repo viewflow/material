@@ -12,11 +12,11 @@
 
 /* Light-DOM container — visual look comes from material-textfield. */
 
-material-time-field { display: block; }
-material-time-field[hidden] { display: none; }
+:where(material-time-field) { display: block; }
+:where(material-time-field)[hidden] { display: none; }
 
 /* The picker is the container. */
-material-time-field material-dialog::part(dialog) {
+:where(material-time-field) material-dialog::part(dialog) {
   min-width: 0;
   max-width: none;
   max-height: 100dvh;

@@ -11,17 +11,18 @@
  */
 
 @import "../../utils/focus-ring.css";
+@import "../../utils/live.css";
 
-material-dropzone {
+:where(material-dropzone) {
   display: block;
   width: 100%;
 }
 
-material-dropzone[hidden] {
+:where(material-dropzone)[hidden] {
   display: none;
 }
 
-material-dropzone .dz-area {
+:where(material-dropzone) .dz-area {
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -38,33 +39,33 @@ material-dropzone .dz-area {
   transition: border-color var(--md-motion-effects), background-color var(--md-motion-effects);
 }
 
-material-dropzone .dz-area:hover {
+:where(material-dropzone) .dz-area:hover {
   background: var(--md-sys-color-surface-container);
 }
 
-material-dropzone .dz-area:focus-visible {
+:where(material-dropzone) .dz-area:focus-visible {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
   animation: var(--md-focus-ring-animation);
 }
 
-material-dropzone .dz-area.drag-over {
+:where(material-dropzone) .dz-area.drag-over {
   border-color: var(--md-sys-color-primary);
   background: color-mix(in srgb, var(--md-sys-color-primary) 8%, var(--md-sys-color-surface-container-low));
   color: var(--md-sys-color-primary);
 }
 
-material-dropzone .dz-area.has-error {
+:where(material-dropzone) .dz-area.has-error {
   border-color: var(--md-sys-color-error);
 }
 
-material-dropzone .dz-area.disabled {
+:where(material-dropzone) .dz-area.disabled {
   opacity: 0.38;
   cursor: default;
   pointer-events: none;
 }
 
-material-dropzone .dz-icon {
+:where(material-dropzone) .dz-icon {
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
   font-weight: normal;
   font-size: 2rem;
@@ -72,17 +73,17 @@ material-dropzone .dz-icon {
   direction: ltr;
 }
 
-material-dropzone .dz-text {
+:where(material-dropzone) .dz-text {
   font-size: 0.875rem;
 }
 
-material-dropzone .dz-browse {
+:where(material-dropzone) .dz-browse {
   color: var(--md-sys-color-primary);
   font-weight: 500;
   text-decoration: underline;
 }
 
-material-dropzone .dz-help {
+:where(material-dropzone) .dz-help {
   margin-top: 0.25rem;
   padding: 0 1rem;
   font-size: 0.75rem;
@@ -90,20 +91,20 @@ material-dropzone .dz-help {
   color: var(--md-sys-color-on-surface-variant);
 }
 
-material-dropzone .dz-help.is-error {
+:where(material-dropzone) .dz-help.is-error {
   color: var(--md-sys-color-error);
 }
 
 /* --- file rows ---------------------------------------------------------- */
 
-material-dropzone .dz-list {
+:where(material-dropzone) .dz-list {
   display: flex;
   flex-direction: column;
   gap: 0.375rem;
   margin-top: 0.625rem;
 }
 
-material-dropzone .dz-row {
+:where(material-dropzone) .dz-row {
   display: flex;
   align-items: center;
   gap: 0.75rem;
@@ -113,11 +114,11 @@ material-dropzone .dz-row {
   background: var(--md-sys-color-surface);
 }
 
-material-dropzone .dz-row.is-error {
+:where(material-dropzone) .dz-row.is-error {
   border-color: var(--md-sys-color-error);
 }
 
-material-dropzone .dz-thumb {
+:where(material-dropzone) .dz-thumb {
   width: 2.5rem;
   height: 2.5rem;
   flex: none;
@@ -126,7 +127,7 @@ material-dropzone .dz-thumb {
   background: var(--md-sys-color-surface-container-high);
 }
 
-material-dropzone .dz-file-icon {
+:where(material-dropzone) .dz-file-icon {
   width: 2.5rem;
   height: 2.5rem;
   flex: none;
@@ -143,7 +144,7 @@ material-dropzone .dz-file-icon {
   direction: ltr;
 }
 
-material-dropzone .dz-meta {
+:where(material-dropzone) .dz-meta {
   display: flex;
   flex-direction: column;
   gap: 0.125rem;
@@ -151,7 +152,7 @@ material-dropzone .dz-meta {
   flex: 1 1 auto;
 }
 
-material-dropzone .dz-name {
+:where(material-dropzone) .dz-name {
   font-size: 0.875rem;
   color: var(--md-sys-color-on-surface);
   overflow: hidden;
@@ -159,21 +160,21 @@ material-dropzone .dz-name {
   white-space: nowrap;
 }
 
-material-dropzone .dz-sub {
+:where(material-dropzone) .dz-sub {
   font-size: 0.75rem;
   color: var(--md-sys-color-on-surface-variant);
   font-variant-numeric: tabular-nums;
 }
 
-material-dropzone .dz-row.is-error .dz-sub {
+:where(material-dropzone) .dz-row.is-error .dz-sub {
   color: var(--md-sys-color-error);
 }
 
-material-dropzone .dz-progress {
+:where(material-dropzone) .dz-progress {
   margin-top: 0.25rem;
 }
 
-material-dropzone .dz-status {
+:where(material-dropzone) .dz-status {
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
   font-weight: normal;
   font-size: 1.25rem;
@@ -182,10 +183,10 @@ material-dropzone .dz-status {
   direction: ltr;
 }
 
-material-dropzone .dz-status.done {
+:where(material-dropzone) .dz-status.done {
   color: var(--md-sys-color-primary);
 }
 
-material-dropzone .dz-status.error {
+:where(material-dropzone) .dz-status.error {
   color: var(--md-sys-color-error);
 }

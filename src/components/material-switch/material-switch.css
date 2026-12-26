@@ -14,6 +14,7 @@
 @import "../../utils/ripple.css";
 
 :host {
+  print-color-adjust: exact; /* paper shows the state too */
   display: inline-block;
   vertical-align: middle;
   /* default off, no icon.
@@ -324,13 +325,10 @@
     outline-offset: -1px;
   }
 
-  /* Icon glyph (icon / icon-unchecked attrs) must contrast its own handle
-     fill, not the themed --icon-color it'd otherwise keep — paired with
-     the handle backgrounds above (Canvas/CanvasText unselected,
-     Highlight/HighlightText selected). Doesn't cover the disabled+icon
-     combo — deemed a narrow enough edge to skip here. */
-  .icon-off { color: Canvas; }
-  .icon-on { color: Highlight; }
+  /* On the handle, without the plate of the page's color that the browser
+     would put under them. */
+  .icon-off { color: Canvas; forced-color-adjust: none; }
+  .icon-on { color: Highlight; forced-color-adjust: none; }
 
   :host([disabled]) .track {
     background: Canvas;

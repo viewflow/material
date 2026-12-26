@@ -49,7 +49,7 @@
 .item:hover { box-shadow: var(--md-sys-elevation-4); }
 .item:active, .item:focus-visible { box-shadow: var(--md-sys-elevation-3); }
 
-.item:focus { outline: none; }
+.item { outline: 1px solid transparent; } /* the edge in forced colors */
 
 .item:focus-visible {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);

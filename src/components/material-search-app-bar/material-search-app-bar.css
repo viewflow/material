@@ -59,6 +59,7 @@
   margin: 0 auto;
   padding-inline: 0.5rem 0.25rem;
   border-radius: 9999px;
+  outline: 1px solid transparent; /* the edge in forced colors */
   background-color: var(--md-sys-color-surface-container);
   color: var(--md-sys-color-on-surface-variant);
   transition: background-color 200ms ease;
@@ -122,7 +123,7 @@
   display: none;
 }
 
-.search-container:focus-within {
+.search-container:not(.custom):focus-within {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
   animation: var(--md-focus-ring-animation);
@@ -132,6 +133,7 @@
    own pill chrome (the search component draws its own bar, focus ring and
    scroll-independent surface) and give the suggestions some room. */
 .search-container.custom {
+  outline: none;
   background: transparent;
   padding: 0;
   height: auto;
@@ -144,10 +146,6 @@
      slotted <material-search>'s shadow DOM. */
   --search-focus-expand: 0;
   --md-focus-ring-offset: -1px;
-}
-
-.search-container.custom:focus-within {
-  outline: none;
 }
 
 ::slotted([slot='search']) {

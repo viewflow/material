@@ -16,13 +16,16 @@ import {
   Event,
   EventEmitter,
   Host,
+  Listen,
   Method,
   Prop,
   State,
   Watch,
   h,
 } from '@stencil/core';
+import { Live, withAction } from '../../utils/live';
 import { Ripple } from '../../utils/ripple';
+import { gettext } from '../../utils/i18n';
 
 export type MaterialSnackbarCloseReason =
   | 'timeout'
@@ -34,7 +37,8 @@ export type MaterialSnackbarCloseReason =
 // MD3 snackbar. Single-line by default, two-line when content wraps.
 // Auto-dismisses after `duration` ms unless duration === 0 (sticky) or an
 // action button is present (per a11y guidelines, actionable snackbars
-// remain until the user acts).
+// remain until the user acts). Never while the pointer is over it or the focus
+// is on one of its buttons. Escape dismisses it too.
 //
 // Most apps should not place this element directly — use
 // <material-snackbar-host> which owns positioning and the queue.
@@ -64,9 +68,8 @@ export class MaterialSnackbar {
   /** Reflects open state. Toggling drives the enter/exit animation. */
   @Prop({ mutable: true, reflect: true }) open = false;
 
-  /** Set by `material-snackbar-host`, which owns its own ARIA live region and
-   *  Escape handling. When hosted, this element skips both to avoid a double
-   *  announcement. Standalone (default) it provides them itself. */
+  /** Set by `material-snackbar-host`, which has a live region of its own: this
+   *  element then skips its one, to avoid a double announcement. */
   @Prop() hosted = false;
 
   @State() private hasSlotted = false;
@@ -76,6 +79,7 @@ export class MaterialSnackbar {
   @Event() materialSnackbarClose!: EventEmitter<{ reason: MaterialSnackbarCloseReason }>;
 
   private timer?: number;
+  private cameFrom?: HTMLElement;
   private closeReason: MaterialSnackbarCloseReason = 'programmatic';
 
   disconnectedCallback() {
@@ -88,14 +92,20 @@ export class MaterialSnackbar {
     if (open) {
       this.materialSnackbarOpen.emit();
       this.scheduleAutoDismiss();
-      // Standalone Escape dismiss (the host handles this when hosted).
-      if (!this.hosted) document.addEventListener('keydown', this.onDocKeyDown, true);
+      document.addEventListener('keydown', this.onDocKeyDown, true);
     } else {
       this.clearTimer();
+      if (this.el.shadowRoot?.activeElement) this.cameFrom?.focus();
       document.removeEventListener('keydown', this.onDocKeyDown, true);
       this.materialSnackbarClose.emit({ reason: this.closeReason });
       this.closeReason = 'programmatic';
     }
+  }
+
+  /** Where the focus goes back to: the buttons are about to disappear. */
+  @Listen('focusin')
+  onFocusIn(e: FocusEvent) {
+    if (e.relatedTarget) this.cameFrom = e.relatedTarget as HTMLElement;
   }
 
   private onDocKeyDown = (e: KeyboardEvent) => {
@@ -135,7 +145,8 @@ export class MaterialSnackbar {
     if (this.actionLabel) return;
     if (!this.duration || this.duration <= 0) return;
     this.timer = window.setTimeout(() => {
-      this.close('timeout');
+      if (this.el.matches(':hover, :focus-within')) this.scheduleAutoDismiss();
+      else this.close('timeout');
     }, this.duration);
   }
 
@@ -164,14 +175,10 @@ export class MaterialSnackbar {
 
   render() {
     // Standalone announcement: the host owns its own live region when hosted.
-    const liveMsg = this.message || this.el.textContent?.trim() || '';
+    const message = this.message || this.el.textContent?.trim();
     return (
       <Host>
-        {!this.hosted && (
-          <div class="sb-live" role="status" aria-live="polite" aria-atomic="true">
-            {this.open ? liveMsg : ''}
-          </div>
-        )}
+        {!this.hosted && <Live text={this.open ? withAction(message, this.actionLabel) : ''} />}
         <div class="sb" part="container" role="presentation">
           <div class="sb__label">
             <slot onSlotchange={this.onSlotChange}>{!this.hasSlotted && this.message}</slot>
@@ -195,7 +202,7 @@ export class MaterialSnackbar {
                   type="button"
                   class="sb__close"
                   part="close"
-                  aria-label="Dismiss"
+                  aria-label={gettext('Close')}
                   data-ripple
                   onClick={this.handleClose}
                 >

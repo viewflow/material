@@ -24,6 +24,7 @@ import {
   h,
 } from '@stencil/core';
 import { trackAnchored } from '../../utils/anchor-position';
+import { gettext } from '../../utils/i18n';
 import { Ripple } from '../../utils/ripple';
 
 export type MaterialFabMenuSize = 'small' | 'medium' | 'large';
@@ -165,8 +166,7 @@ export class MaterialFabMenu {
     if (!this.panelEl?.matches(':popover-open')) return;
     const items = this.getItems();
     if (!items.length) return;
-    const active = document.activeElement as HTMLElement | null;
-    const idx = active ? items.indexOf(active.closest('material-fab-menu-item') as HTMLElement) : -1;
+    const idx = items.findIndex((item) => item.matches(':focus-within'));
 
     const focusItem = (i: number) => {
       const n = items.length;
@@ -206,6 +206,7 @@ export class MaterialFabMenu {
   }
 
   render() {
+    const label = this.ariaLabel ?? gettext('Toggle menu');
     return (
       <Host>
         <div
@@ -216,6 +217,7 @@ export class MaterialFabMenu {
           ref={(el) => (this.panelEl = el)}
           onToggle={this.handlePanelToggle}
           role="menu"
+          aria-label={label}
           aria-orientation="vertical"
         >
           <slot />
@@ -227,7 +229,7 @@ export class MaterialFabMenu {
           aria-haspopup="menu"
           aria-expanded={String(this.open)}
           aria-controls={this.panelId}
-          aria-label={this.ariaLabel ?? 'Toggle menu'}
+          aria-label={label}
           ref={(el) => (this.fabEl = el)}
           data-ripple
           onClick={this.handleFabClick}

@@ -384,7 +384,7 @@ describe('states of the text fields', () => {
     if (state.endsWith('tab')) await page.keyboard.press('Tab');
     const [x, y] = await page.evaluate((i, focused) => {
       const host = document.querySelectorAll('[label]')[i];
-      const root = host.shadowRoot!.querySelector('material-textfield')?.shadowRoot ?? host.shadowRoot!;
+      const root = host.shadowRoot!;
       const control = root.querySelector<HTMLElement>('#input')!;
       if (focused) control.focus();
       else control.blur();
@@ -395,9 +395,8 @@ describe('states of the text fields', () => {
     await page.waitForChanges();
 
     return page.evaluate((i) => {
-      const host = document.querySelectorAll('[label]')[i].shadowRoot!;
-      const root = host.querySelector('material-textfield')?.shadowRoot ?? host;
-      const button = host.querySelector('material-icon-button')?.shadowRoot;
+      const root = document.querySelectorAll('[label]')[i].shadowRoot!;
+      const button = root.querySelector('material-icon-button')?.shadowRoot;
       root.getAnimations().forEach((animation) => animation.finish());
       button?.getAnimations().forEach((animation) => animation.finish());
 

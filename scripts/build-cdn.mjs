@@ -40,9 +40,16 @@ await build({
   minify: true,
   outfile: join(root, 'cdn/material.min.js'),
   // The per-file headers are dropped and the notice is re-added once, at the
-  // top: 70-odd copies of it inside a CDN bundle is bloat, not notice.
+  // top: 70-odd copies of it inside a CDN bundle is bloat, not notice. Stencil's
+  // own licence asks to be named too.
   legalComments: 'none',
-  banner: { js: BUNDLE_BANNER },
+  banner: {
+    js: BUNDLE_BANNER.replace(/\n \*\/$/, `
+ *
+ * Contains the runtime of Stencil, Copyright (c) 2019-present Drifty Co., under
+ * the MIT License: https://github.com/stenciljs/core/blob/main/LICENSE
+ */`),
+  },
 });
 
 console.log(`cdn/material.min.js — bundled ${modules.length} components`);

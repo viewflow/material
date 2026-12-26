@@ -10,6 +10,7 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/live.css";
 @import "../../utils/field.css";
 @import "../../utils/field-chips.css";
 @import "../../utils/menu-item.css";
@@ -48,7 +49,6 @@
 }
 
 @media (forced-colors: active) {
-  .popup { border: 1px solid CanvasText; }
   .row.highlighted::before {
     outline: 3px solid Highlight;
     outline-offset: -3px;

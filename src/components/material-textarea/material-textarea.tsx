@@ -23,8 +23,9 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { Field, FieldTone, Supporting, countOf, markTabbed } from '../../utils/field';
-import { dispatchNativeEvents, activateOnLabelClick } from '../../utils/form-events';
+import { Field, FieldTone, Supporting, countOf, markTabbed, nativeHints } from '../../utils/field';
+import { passFocus } from '../../utils/focus';
+import { activateOnLabelClick, controlName, dispatchNativeEvents } from '../../utils/form-events';
 import { hasSlotted } from '../../utils/light-dom';
 import { handleInvalidEvent, defineValiditySurface } from '../../utils/native-validation';
 
@@ -73,6 +74,7 @@ export class MaterialTextarea {
   private textareaEl?: HTMLTextAreaElement;
 
   componentWillLoad() {
+    passFocus(this.el);
     this.defaultValue = this.value;
   }
 
@@ -257,6 +259,7 @@ export class MaterialTextarea {
         )}
       >
         <textarea
+          {...nativeHints(this.el)}
           ref={el => (this.textareaEl = el)}
           id="input"
           class="input"
@@ -267,7 +270,7 @@ export class MaterialTextarea {
           required={this.required}
           readonly={this.readOnly}
           maxLength={this.maxLength}
-          aria-label={this.ariaLabel}
+          aria-label={controlName(this)}
           aria-invalid={error ? 'true' : null}
           aria-describedby={subText ? 'description' : null}
           onFocus={markTabbed}

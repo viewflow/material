@@ -14,17 +14,18 @@
 
 /* Light-DOM component — selectors are document-global (date-field pattern). */
 
-material-pagination {
+:where(material-pagination) {
   display: inline-flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 0.25rem;
 }
 
-material-pagination[hidden] {
+:where(material-pagination)[hidden] {
   display: none;
 }
 
-material-pagination .item {
+:where(material-pagination) .item {
   position: relative;
   display: inline-flex;
   align-items: center;
@@ -43,38 +44,38 @@ material-pagination .item {
   transition: background-color 15ms linear;
 }
 
-material-pagination .item:hover {
+:where(material-pagination) .item:hover {
   background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent);
 }
 
-material-pagination .item:focus-visible {
+:where(material-pagination) .item:focus-visible {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
   animation: var(--md-focus-ring-animation);
 }
 
-material-pagination .item.current {
+:where(material-pagination) .item.current {
   background: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
 }
 
-material-pagination .item.current:hover {
+:where(material-pagination) .item.current:hover {
   background: color-mix(in srgb, var(--md-sys-color-on-primary) 8%, var(--md-sys-color-primary));
 }
 
-material-pagination .item:disabled {
+:where(material-pagination) .item:disabled {
   color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
   pointer-events: none;
 }
 
-material-pagination .gap {
+:where(material-pagination) .gap {
   min-width: 2.5rem;
   text-align: center;
   color: var(--md-sys-color-on-surface-variant);
   user-select: none;
 }
 
-material-pagination .chevron {
+:where(material-pagination) .chevron {
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
   font-weight: normal;
   font-size: 1.25rem;
@@ -83,13 +84,13 @@ material-pagination .chevron {
 }
 
 /* Chevrons point along the reading direction. */
-material-pagination .chevron:dir(rtl) {
+:where(material-pagination) .chevron:dir(rtl) {
   scale: -1 1;
 }
 
 /* Windows High Contrast drops the fill, which tells the current page. */
 @media (forced-colors: active) {
-  material-pagination .item.current {
+  :where(material-pagination) .item.current {
     background: Highlight;
     color: HighlightText;
     forced-color-adjust: none;

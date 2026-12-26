@@ -19,8 +19,8 @@ describe('material-carousel-item', () => {
       components: [MaterialCarouselItem],
       html: `<material-carousel-item aria-label="Photo of a mountain">Content</material-carousel-item>`,
     });
-    expect(page.root!.getAttribute('tabindex')).toBe('0');
     const surface = page.root!.shadowRoot!.querySelector('[part="surface"]')!;
+    expect(surface.getAttribute('tabindex')).toBe('0');
     expect(surface.tagName).toBe('DIV');
     expect(surface.getAttribute('role')).toBe('group');
     expect(surface.getAttribute('aria-roledescription')).toBe('slide');
@@ -42,7 +42,7 @@ describe('material-carousel-item', () => {
       components: [MaterialCarouselItem],
       html: `<material-carousel-item disabled></material-carousel-item>`,
     });
-    expect(page.root!.getAttribute('tabindex')).toBe('-1');
+    expect(page.root!.shadowRoot!.querySelector('[part="surface"]')!.getAttribute('tabindex')).toBe('-1');
     expect(page.root!.getAttribute('disabled')).toBe('');
   });
 
@@ -78,6 +78,22 @@ describe('material-carousel-item', () => {
     // Default rel is derived from target=_blank when the caller doesn't set one.
     expect(a.getAttribute('rel')).toBe('noopener noreferrer');
     expect(a.getAttribute('tabindex')).toBe('0');
+  });
+
+  it('a link is called what stands on it, its position comes after', async () => {
+    const page = await newSpecPage({
+      components: [MaterialCarouselItem],
+      html: `<material-carousel-item href="/1" position="Item 1 of 2"><h3 slot="headline">Lake</h3></material-carousel-item>`,
+    });
+    const a = page.root!.shadowRoot!.querySelector('a[part="surface"]')!;
+    expect(a.hasAttribute('aria-label')).toBe(false);
+    expect(a.getAttribute('aria-description')).toBe('Item 1 of 2');
+
+    page.root!.innerHTML = '<img slot="media" alt="">';
+    page.root!.setAttribute('position', 'Item 1 of 1');
+    await page.waitForChanges();
+    expect(a.getAttribute('aria-label')).toBe('Item 1 of 1');
+    expect(a.hasAttribute('aria-description')).toBe(false);
   });
 
   it('an explicit rel overrides the target=_blank default', async () => {

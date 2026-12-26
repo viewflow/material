@@ -26,8 +26,10 @@ import {
 } from '@stencil/core';
 import { Field, FieldTone, Supporting, keepFocus, markTabbed } from '../../utils/field';
 import { FieldChip } from '../../utils/field-chips';
+import { passFocus } from '../../utils/focus';
 import { gettext } from '../../utils/i18n';
-import { dispatchNativeEvents, activateOnLabelClick } from '../../utils/form-events';
+import { Live } from '../../utils/live';
+import { activateOnLabelClick, controlName, dispatchNativeEvents } from '../../utils/form-events';
 import { createTypeahead, TypeaheadHandle } from '../../utils/typeahead';
 import { handleInvalidEvent, defineValiditySurface } from '../../utils/native-validation';
 
@@ -55,14 +57,13 @@ interface MaterialMenuLike extends HTMLElement {
   open: boolean;
 }
 
-// MD3 select. Single mode: textfield + chevron icon-button trigger that opens
-// a popover-anchored `material-menu`. Multi mode (`multiple` prop): a
-// custom textfield-styled shell hosts inline chips for each selection and
-// grows vertically as chips wrap; menu items render a checkbox glyph and
-// stay open on toggle. Form-associated via `attachInternals()` —
-// single mode posts the canonical option `value`, multi mode posts a
-// FormData with one entry per selection (compatible with Django's
-// `request.POST.getlist()`).
+// MD3 select: a box like that of a text field, which opens a popover-anchored
+// `material-menu`. It shows the label of the selected option, or with
+// `multiple` a chip for each selection, on as many lines as they need; the
+// menu items then have a checkbox glyph and the menu stays open on toggle.
+// Form-associated via `attachInternals()`: posts the canonical option `value`,
+// with `multiple` a FormData with one entry per selection (compatible with
+// Django's `request.POST.getlist()`).
 
 @Component({
   tag: 'material-select',
@@ -77,6 +78,7 @@ export class MaterialSelect {
   @Prop() variant: MaterialSelectVariant = 'outlined';
   @Prop({ reflect: true }) name?: string;
   @Prop() label?: string;
+  @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
   @Prop({ mutable: true, reflect: true }) value = '';
   @Prop() placeholder?: string;
   @Prop({ mutable: true, reflect: true }) disabled = false;
@@ -87,10 +89,9 @@ export class MaterialSelect {
   @Prop({ reflect: true }) error = false;
   @Prop() leadingIcon?: string;
   @Prop() clearable = false;
-  @Prop() openLabel = '';
   @Prop() clearLabel = '';
-  // Multi-select. Branches the trigger to a chip shell, keeps the menu open
-  // on option toggle, posts FormData multi-entries (Django getlist parity).
+  // Multi-select. Shows chips, keeps the menu open on option toggle, posts
+  // FormData multi-entries (Django getlist parity).
   @Prop({ reflect: true }) multiple = false;
   // Source of truth in multi mode. Mirrored to `value` (CSV) and
   // `data-values` (JSON) on every change. NOT reflected as an attribute —
@@ -99,12 +100,9 @@ export class MaterialSelect {
 
   @State() displayLabel = '';
   @State() open = false;
+  /** The value that has changed without the menu. */
+  @State() private announced = '';
   // Inline-validation state — see material-textfield for the rationale.
-  // `refreshErrorAlert` only drives the multi-shell's own `role="alert"`
-  // markup; the single-shell delegates errorText/error into a nested
-  // material-textfield, which owns its own role="alert" span but has no way
-  // to be told "the same message repeated, re-announce" from here without a
-  // larger cross-component API — skipped for that path (item 6, noted).
   @State() private nativeError = false;
   @State() private nativeErrorText = '';
   @State() private customValidityMessage = '';
@@ -117,9 +115,7 @@ export class MaterialSelect {
   private defaultValues: string[] = [];
   private seeded = false;
   private menuEl?: MaterialMenuLike;
-  private textfieldEl?: HTMLElement;
-  private shellEl?: HTMLElement;
-  private chevronEl?: HTMLElement;
+  private control?: HTMLElement;
   // Which option to focus once the menu finishes opening. Set by Home/End/
   // ArrowDown/ArrowUp on the closed trigger; cleared back to "focus the
   // selection" otherwise. 'selected-or-last' (ArrowUp) falls back to the last
@@ -141,7 +137,7 @@ export class MaterialSelect {
         });
       } else {
         this.commit(o.value, false);
-        this.announceValue();
+        this.announced = this.optionLabel(o);
       }
     },
   });
@@ -150,7 +146,7 @@ export class MaterialSelect {
   private readonly openTypeahead: TypeaheadHandle = createTypeahead<MaterialOptionLike>({
     getItems: () => this.getOptions(),
     getText: o => this.optionLabel(o),
-    isActive: o => o === document.activeElement,
+    isActive: o => o.matches(':focus-within'),
     onMatch: o => {
       o.focus();
       o.scrollIntoView({ block: 'nearest' });
@@ -158,6 +154,7 @@ export class MaterialSelect {
   });
 
   componentWillLoad() {
+    passFocus(this.el);
     // Seed initial state from declarative selected options when no explicit
     // value/values were supplied. This matches native <select> SSR behavior.
     const marked = this.selectedOptionValues();
@@ -189,19 +186,10 @@ export class MaterialSelect {
     this.refreshDisplay();
     this.applySelection();
     // External <label for="…"> / internals.labels click activation: focus
-    // the trigger (input or chip shell) without opening the menu.
+    // the control without opening the menu.
     activateOnLabelClick(this.el, () => {
-      this.focusTrigger();
+      this.control?.focus();
     });
-    // material-textfield's inner <input> may not exist in its shadow root
-    // yet on this same tick (it renders on its own schedule) — one rAF
-    // later it always does, matching the anchor-measuring rAF in
-    // handleMenuOpen below. componentDidRender covers every render after.
-    requestAnimationFrame(() => this.syncTriggerAria());
-  }
-
-  componentDidRender() {
-    this.syncTriggerAria();
   }
 
   disconnectedCallback() {
@@ -300,7 +288,7 @@ export class MaterialSelect {
         this.internals.setValidity(
           { customError: true },
           this.customValidityMessage,
-          (this.shellEl as HTMLElement | undefined) ?? this.el,
+          this.control ?? this.el,
         );
         return;
       }
@@ -309,7 +297,7 @@ export class MaterialSelect {
         this.internals.setValidity(
           { valueMissing: true },
           gettext('Please select at least one option'),
-          (this.shellEl as HTMLElement | undefined) ?? this.el,
+          this.control ?? this.el,
         );
       } else {
         this.internals.setValidity({});
@@ -322,7 +310,7 @@ export class MaterialSelect {
       this.internals.setValidity(
         { customError: true },
         this.customValidityMessage,
-        (this.textfieldEl as HTMLElement | undefined) ?? this.el,
+        this.control ?? this.el,
       );
       return;
     }
@@ -330,7 +318,7 @@ export class MaterialSelect {
       this.internals.setValidity(
         { valueMissing: true },
         gettext('Please select an option'),
-        (this.textfieldEl as HTMLElement | undefined) ?? this.el,
+        this.control ?? this.el,
       );
     } else {
       this.internals.setValidity({});
@@ -377,11 +365,11 @@ export class MaterialSelect {
     const prevText = this.errorText || this.nativeErrorText;
     this.nativeError = true;
     this.nativeErrorText = report.message;
-    if (this.multiple && prevText && prevText === (this.errorText || this.nativeErrorText)) {
+    if (prevText && prevText === (this.errorText || this.nativeErrorText)) {
       this.refreshErrorAlert = true;
       requestAnimationFrame(() => { this.refreshErrorAlert = false; });
     }
-    if (report.shouldFocus) this.focusTrigger();
+    if (report.shouldFocus) this.control?.focus();
   }
 
   private getOptions(includeDisabled = false): MaterialOptionLike[] {
@@ -405,13 +393,7 @@ export class MaterialSelect {
 
   private refreshDisplay() {
     const opts = this.getOptions(true);
-    if (this.multiple) {
-      // Field display in multi mode is driven by the chip row, not the
-      // input — leave displayLabel empty so the placeholder logic in the
-      // shell is solely controlled by `values.length`.
-      this.displayLabel = '';
-      return;
-    }
+    if (this.multiple) return;
     const match = opts.find(o => o.value === this.value);
     this.displayLabel = match ? this.optionLabel(match) : '';
   }
@@ -468,50 +450,14 @@ export class MaterialSelect {
     } else {
       this.commit('', false);
     }
-    this.focusTrigger();
+    this.control?.focus();
   };
-
-  // Single mode's actual focus/tab stop: the readonly <input> inside
-  // material-textfield's shadow root. material-textfield has no prop to
-  // plumb combobox ARIA through, so select reaches in directly here — same
-  // shadow-piercing already used by fieldRowEl()/focusTrigger() below.
-  private triggerInputEl(): HTMLInputElement | null {
-    return ((this.textfieldEl as HTMLElement | undefined)
-      ?.shadowRoot?.querySelector('input') as HTMLInputElement | null) ?? null;
-  }
-
-  private fieldRowEl(): HTMLElement | undefined {
-    if (this.multiple) return this.shellEl?.closest<HTMLElement>('.field') ?? undefined;
-    // The box alone, without the supporting text below it.
-    return this.triggerInputEl()?.closest<HTMLElement>('.field') ?? this.textfieldEl;
-  }
-
-  // Single mode: role=combobox + aria-haspopup/expanded/controls belong on
-  // the input, the element the user actually tabs to — not the trailing
-  // chevron icon-button, a separate tab stop (per m3 comparison notes /
-  // reference select.ts:398-410). Re-applied on every render since
-  // material-textfield's own vdom diffing doesn't know about these
-  // attributes and won't strip them, but a full input-node replacement
-  // would. The chevron stays mouse-clickable but is pulled out of the tab
-  // order and hidden from assistive tech, so there's exactly one combobox
-  // focus stop.
-  private syncTriggerAria() {
-    if (this.multiple) return;
-    const input = this.triggerInputEl();
-    if (input) {
-      input.setAttribute('role', 'combobox');
-      input.setAttribute('aria-haspopup', 'listbox');
-      input.setAttribute('aria-expanded', this.open ? 'true' : 'false');
-      input.setAttribute('aria-controls', 'listbox');
-    }
-    const chevronBtn = this.chevronEl?.shadowRoot?.querySelector('button');
-    if (chevronBtn) chevronBtn.setAttribute('tabindex', '-1');
-  }
 
   private openMenu = () => {
     if (this.disabled || this.readOnly) return;
     if (!this.menuEl) return;
-    const anchor = this.fieldRowEl();
+    // The box alone, without the supporting text below it.
+    const anchor = this.control?.closest<HTMLElement>('.field');
     if (!anchor) return;
     // Before it opens: the menu takes its place by the width it has then.
     this.menuEl.style.minWidth = `${Math.round(anchor.getBoundingClientRect().width)}px`;
@@ -519,8 +465,10 @@ export class MaterialSelect {
     this.menuEl.show(anchor);
   };
 
-  private toggleMenu = (e?: Event) => {
-    e?.stopPropagation();
+  private handleFieldClick = (e: MouseEvent) => {
+    // The clear button has a handler of its own.
+    if ((e.target as Element).closest('material-icon-button')) return;
+    e.stopPropagation();
     if (this.open) this.menuEl?.hide();
     else this.openMenu();
   };
@@ -574,14 +522,12 @@ export class MaterialSelect {
   private handleMenuOpen = () => {
     this.open = true;
     this.openChange.emit({ open: true });
-    // A closed-select typeahead commit may have left an announcement live;
-    // the menu opening supersedes it.
-    (this.textfieldEl as HTMLElement | undefined)?.removeAttribute('aria-live');
+    this.announced = '';
     requestAnimationFrame(() => {
       const opts = this.getOptions();
       // Single mode: focus selected to skip past it (or first/last, if the
-      // menu was opened via Home/End). Multi mode: leave focus on shell so
-      // removing chips / continued typing stays natural.
+      // menu was opened via Home/End). Multi mode: leave focus on the control
+      // so removing chips / continued typing stays natural.
       if (!this.multiple) {
         let target: MaterialOptionLike | undefined;
         if (this.pendingOpenFocus === 'first') target = opts[0];
@@ -602,22 +548,8 @@ export class MaterialSelect {
   private handleMenuClose = () => {
     this.open = false;
     this.openChange.emit({ open: false });
-    this.focusTrigger();
+    this.control?.focus();
   };
-
-  // Announces a closed-select typeahead commit (no visible focus change to
-  // signal it otherwise) — cleared again as soon as the menu opens.
-  private announceValue() {
-    (this.textfieldEl as HTMLElement | undefined)?.setAttribute('aria-live', 'polite');
-  }
-
-  private focusTrigger() {
-    if (this.multiple) {
-      this.shellEl?.focus();
-      return;
-    }
-    this.triggerInputEl()?.focus();
-  }
 
   private menuKeyHandler = (e: KeyboardEvent) => {
     if (!this.open) return;
@@ -682,7 +614,7 @@ export class MaterialSelect {
       return;
     }
 
-    // Multi: backspace removes last chip when shell is focused.
+    // Multi: backspace removes last chip when the control is focused.
     if (this.multiple && e.key === 'Backspace' && this.values.length) {
       e.preventDefault();
       this.removeValue(this.values[this.values.length - 1])();
@@ -713,26 +645,6 @@ export class MaterialSelect {
     else this.triggerKeyHandler(e);
   };
 
-  private handleTextfieldClick = (e: MouseEvent) => {
-    // Click on the readonly textfield surface toggles the menu.
-    // Skip when the click was on a trailing icon-button (it has its own handler).
-    const path = e.composedPath();
-    if (path.some(n => n instanceof HTMLElement && (n as HTMLElement).tagName === 'MATERIAL-ICON-BUTTON')) {
-      return;
-    }
-    e.stopPropagation();
-    this.toggleMenu();
-  };
-
-  private handleShellClick = (e: MouseEvent) => {
-    const path = e.composedPath();
-    if (path.some(n => n instanceof HTMLElement && (n as HTMLElement).tagName === 'MATERIAL-ICON-BUTTON')) {
-      return;
-    }
-    e.stopPropagation();
-    this.toggleMenu();
-  };
-
   private handleSlotChange = () => {
     this.refreshDisplay();
     this.applySelection();
@@ -742,19 +654,11 @@ export class MaterialSelect {
     this.menuEl = el as MaterialMenuLike | undefined;
   };
 
-  private setTextfieldRef = (el?: unknown) => {
-    this.textfieldEl = el as HTMLElement | undefined;
+  private setControlRef = (el?: HTMLElement) => {
+    this.control = el;
   };
 
-  private setShellRef = (el?: HTMLElement) => {
-    this.shellEl = el;
-  };
-
-  private setChevronRef = (el?: HTMLMaterialIconButtonElement) => {
-    this.chevronEl = el as HTMLElement | undefined;
-  };
-
-  private renderMultiShell() {
+  private renderField() {
     // See material-textfield's render() for the error/errorText fold-in and
     // empty-errorText-falls-back-to-helpText rationale.
     const error = this.error || this.nativeError;
@@ -762,6 +666,7 @@ export class MaterialSelect {
     const subText = (error && errorText) ? errorText : this.helpText;
     const tone: FieldTone = this.disabled ? 'disabled' : error ? 'error' : 'idle';
     const locked = this.disabled || this.readOnly;
+    const filled = !!(this.multiple ? this.values.length : this.displayLabel);
 
     return [
       <Field
@@ -769,31 +674,45 @@ export class MaterialSelect {
         tone={tone}
         label={this.label}
         required={this.required}
-        floated={!!(this.values.length || this.placeholder)}
+        floated={filled || !!this.placeholder}
         leading={this.leadingIcon && (
           <span class="icon" aria-hidden="true">{this.leadingIcon}</span>
         )}
-        trailing={this.renderButtons(!!this.values.length)}
-        onClick={this.handleShellClick}
+        trailing={[
+          this.clearable && this.value && !locked && (
+            <material-icon-button
+              size="s"
+              variant="standard"
+              icon="close"
+              aria-label={this.clearLabel || gettext('Clear selection')}
+              onClick={this.clear}
+              onMouseDown={keepFocus}
+            />
+          ),
+          <span class={this.open ? 'icon chevron open' : 'icon chevron'} aria-hidden="true">arrow_drop_down</span>,
+        ]}
+        onClick={this.handleFieldClick}
       >
         <div
-          ref={this.setShellRef}
+          ref={this.setControlRef}
           id="input"
-          class="chips"
+          class={this.multiple ? 'chips' : 'input'}
           role="combobox"
-          aria-labelledby={this.label ? 'label' : null}
-          aria-label={!this.label ? (this.el.getAttribute('aria-label') ?? null) : null}
+          aria-label={controlName(this)}
+          aria-labelledby={this.label && !this.ariaLabel ? 'label' : null}
           tabindex={this.disabled ? -1 : 0}
           aria-haspopup="listbox"
           aria-expanded={this.open ? 'true' : 'false'}
           // aria-multiselectable belongs on the listbox popup, not the combobox.
           aria-controls="listbox"
           aria-disabled={this.disabled ? 'true' : null}
+          aria-readonly={this.readOnly ? 'true' : null}
+          aria-required={this.required ? 'true' : null}
           aria-invalid={error ? 'true' : null}
           aria-describedby={subText ? 'description' : null}
           onFocus={markTabbed}
         >
-          {this.values.map(v => {
+          {!this.multiple ? this.displayLabel : this.values.map(v => {
             const o = this.findOption(v);
             return (
               <FieldChip
@@ -803,67 +722,11 @@ export class MaterialSelect {
               />
             );
           })}
-          {!this.values.length && this.placeholder && (
-            <span class="placeholder">{this.placeholder}</span>
-          )}
+          {!filled && this.placeholder && <span class="placeholder">{this.placeholder}</span>}
         </div>
       </Field>,
       <Supporting tone={tone} text={subText} alert={error && !this.refreshErrorAlert} />,
     ];
-  }
-
-  private renderButtons(hasValue: boolean, slot?: string) {
-    return [
-      this.clearable && hasValue && !this.disabled && !this.readOnly && (
-        <material-icon-button
-          slot={slot}
-          size="s"
-          variant="standard"
-          icon="close"
-          aria-label={this.clearLabel || gettext('Clear selection')}
-          onClick={this.clear}
-          onMouseDown={keepFocus}
-        />
-      ),
-      <material-icon-button
-        ref={this.setChevronRef}
-        slot={slot}
-        size="s"
-        variant="standard"
-        icon="arrow_drop_down"
-        aria-label={this.openLabel || gettext('Open list')}
-        aria-hidden={this.multiple ? null : 'true'}
-        disabled={this.disabled}
-        class={this.open ? 'chevron open' : 'chevron'}
-        onClick={this.toggleMenu}
-        onMouseDown={keepFocus}
-      />,
-    ];
-  }
-
-  private renderSingleShell() {
-    return (
-      <material-textfield
-        ref={this.setTextfieldRef}
-        variant={this.variant}
-        label={this.label}
-        value={this.displayLabel}
-        placeholder={this.placeholder}
-        disabled={this.disabled}
-        required={this.required}
-        readOnly={true}
-        // Delegates to the inner textfield's own error/errorText handling
-        // (including its empty-errorText-falls-back-to-helpText behavior) —
-        // so pass helpText unconditionally rather than suppressing it here.
-        helpText={this.helpText}
-        errorText={this.errorText || this.nativeErrorText}
-        error={this.error || this.nativeError}
-        leadingIcon={this.leadingIcon}
-        onClick={this.handleTextfieldClick as unknown as (e: MouseEvent) => void}
-      >
-        {this.renderButtons(!!this.value, 'trailing')}
-      </material-textfield>
-    );
   }
 
   render() {
@@ -875,12 +738,14 @@ export class MaterialSelect {
         onMaterialOptionRequestSelection={this.handleOptionRequestSelection}
         onMaterialOptionRequestDeselection={this.handleOptionRequestDeselection}
       >
-        {this.multiple ? this.renderMultiShell() : this.renderSingleShell()}
+        <Live text={this.announced} />
+        {this.renderField()}
 
         <material-menu
           ref={this.setMenuRef}
           id="listbox"
           menu-role="listbox"
+          aria-label={controlName(this) ?? this.label}
           aria-multiselectable={this.multiple ? 'true' : null}
           onMaterialMenuOpen={this.handleMenuOpen}
           onMaterialMenuClose={this.handleMenuClose}

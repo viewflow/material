@@ -101,7 +101,8 @@
 .chevron.open { rotate: 180deg; }
 
 /* The label rests on the line of the text and moves above it once there is
-   something to read there. */
+   something to read there. An input knows it itself, a select, whose .input is
+   a div, says it with .floated. */
 .label {
   position: absolute;
   top: 1rem;
@@ -113,7 +114,7 @@
   transition: 150ms var(--md-sys-motion-easing-standard);
   transition-property: top, font-size, line-height;
 }
-.body:is(.floated, :focus-within, :has(.input:is(:autofill, :not(:placeholder-shown)))) .label {
+.body:is(.floated, :focus-within, :has(.input:is(:autofill, :not(:placeholder-shown, div)))) .label {
   top: 0.5rem;
   font-size: 0.6875rem;
   font-weight: 500;
@@ -157,7 +158,7 @@
   transition: opacity var(--md-motion-effects);
 }
 .label ~ .affix { opacity: 0; }
-.body:is(.floated, :focus-within, :has(.input:is(:autofill, :not(:placeholder-shown)))) .affix { opacity: 1; }
+.body:is(.floated, :focus-within, :has(.input:is(:autofill, :not(:placeholder-shown, div)))) .affix { opacity: 1; }
 
 .leading,
 .trailing {

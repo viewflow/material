@@ -21,6 +21,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { nativeHints } from '../../utils/field';
 import { gettext } from '../../utils/i18n';
 
 export type MaterialMaskedFieldVariant = 'filled' | 'outlined';
@@ -59,6 +60,7 @@ export class MaterialMaskedField {
   @Prop() variant: MaterialMaskedFieldVariant = 'outlined';
   @Prop() name?: string;
   @Prop() label?: string;
+  @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
 
   /** The pattern: `#` digit, `A` letter, `*` alnum, others literal. */
   @Prop() mask!: string;
@@ -204,6 +206,7 @@ export class MaterialMaskedField {
     return (
       <Host class="block w-full">
         <material-textfield
+          {...nativeHints(this.el)}
           ref={(el) => {
             this.textfield = el as HTMLElement;
           }}

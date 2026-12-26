@@ -7,17 +7,18 @@
 
 ## Properties
 
-| Property         | Attribute         | Description                                                   | Type                            | Default     |
-| ---------------- | ----------------- | ------------------------------------------------------------- | ------------------------------- | ----------- |
-| `availableLabel` | `available-label` |                                                               | `string`                        | `''`        |
-| `chosenLabel`    | `chosen-label`    |                                                               | `string`                        | `''`        |
-| `disabled`       | `disabled`        |                                                               | `boolean`                       | `false`     |
-| `filter`         | `filter`          | Per-side search boxes.                                        | `boolean`                       | `true`      |
-| `name`           | `name`            |                                                               | `string \| undefined`           | `undefined` |
-| `options`        | --                | Options provided from JS instead of slotted material-options. | `TransferOption[] \| undefined` | `undefined` |
-| `required`       | `required`        |                                                               | `boolean`                       | `false`     |
-| `size`           | `size`            | Visible rows per panel (sets the panel height).               | `number`                        | `8`         |
-| `values`         | --                | Chosen values — source of truth.                              | `string[]`                      | `[]`        |
+| Property         | Attribute         | Description                                                          | Type                            | Default     |
+| ---------------- | ----------------- | -------------------------------------------------------------------- | ------------------------------- | ----------- |
+| `ariaLabel`      | `aria-label`      | Accessible name of the whole control. A `<label for>` gives one too. | `string \| undefined`           | `undefined` |
+| `availableLabel` | `available-label` |                                                                      | `string`                        | `''`        |
+| `chosenLabel`    | `chosen-label`    |                                                                      | `string`                        | `''`        |
+| `disabled`       | `disabled`        |                                                                      | `boolean`                       | `false`     |
+| `filter`         | `filter`          | Per-side search boxes.                                               | `boolean`                       | `true`      |
+| `name`           | `name`            |                                                                      | `string \| undefined`           | `undefined` |
+| `options`        | --                | Options provided from JS instead of slotted material-options.        | `TransferOption[] \| undefined` | `undefined` |
+| `required`       | `required`        |                                                                      | `boolean`                       | `false`     |
+| `size`           | `size`            | Visible rows per panel (sets the panel height).                      | `number`                        | `8`         |
+| `values`         | --                | Chosen values — source of truth.                                     | `string[]`                      | `[]`        |
 
 
 ## Events

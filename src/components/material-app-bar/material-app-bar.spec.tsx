@@ -19,19 +19,24 @@ describe('material-app-bar', () => {
       components: [MaterialAppBar],
       html: `<material-app-bar></material-app-bar>`,
     });
-    expect(page.root!.getAttribute('role')).toBe('banner');
     const bar = page.root!.shadowRoot!.querySelector('.bar')!;
+    expect(bar.getAttribute('role')).toBe('banner');
     expect(bar.getAttribute('data-variant')).toBe('small');
     expect(bar.getAttribute('data-align')).toBe('leading');
     expect(bar.getAttribute('part')).toBe('bar');
   });
 
-  it('sets aria-label on the host from the ariaLabel prop', async () => {
+  it('takes its name from aria-label, inside of a part of the page as a group', async () => {
     const page = await newSpecPage({
       components: [MaterialAppBar],
-      html: `<material-app-bar aria-label="Main"></material-app-bar>`,
+      html: `<material-app-bar aria-label="Main"></material-app-bar>
+        <main><material-app-bar aria-label="Orders"></material-app-bar><material-app-bar></material-app-bar></main>`,
     });
-    expect(page.root!.getAttribute('aria-label')).toBe('Main');
+    const bars = page.body.querySelectorAll('material-app-bar');
+    expect(Array.from(bars, (el) => {
+      const bar = el.shadowRoot!.querySelector('.bar')!;
+      return [bar.getAttribute('role'), bar.getAttribute('aria-label')];
+    })).toEqual([['banner', 'Main'], ['group', 'Orders'], [null, null]]);
   });
 
   it('reflects variant and align as data attributes', async () => {

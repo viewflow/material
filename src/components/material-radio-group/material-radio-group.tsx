@@ -31,6 +31,7 @@ import {
   nativeValidationMessage,
   defineValiditySurface,
 } from '../../utils/native-validation';
+import { gettext } from '../../utils/i18n';
 
 // MD3 radiogroup. Owns name/value/form-association and coordinates child
 // <material-radio> elements via property assignment. ARIA Authoring Practices
@@ -83,7 +84,10 @@ export class MaterialRadioGroup {
   private mo?: MutationObserver;
 
   componentWillLoad() {
+    this.el.focus = () => this.focusCurrent();
     this.defaultValue = this.value;
+    // `innerHTML` connects the group before its radios have a `value`.
+    this.syncChildren();
   }
 
   connectedCallback() {
@@ -138,7 +142,7 @@ export class MaterialRadioGroup {
     if (this.error) {
       this.internals.setValidity(
         { customError: true },
-        this.errorText || 'Invalid',
+        this.errorText || gettext('Invalid'),
       );
       return;
     }
@@ -149,7 +153,7 @@ export class MaterialRadioGroup {
       // text if the probe ever comes back empty.
       this.internals.setValidity(
         { valueMissing: true },
-        nativeValidationMessage('radio', { required: true, checked: false }) || 'Please select an option.',
+        nativeValidationMessage('radio', { required: true, checked: false }) || gettext('Please select an option'),
       );
       return;
     }
@@ -280,26 +284,23 @@ export class MaterialRadioGroup {
     const inError = this.error || this.nativeError;
     const errorText = this.errorText || this.nativeErrorText;
     const subText = (inError && errorText) ? errorText : this.helpText;
-    const subId = 'description';
-    const labelId = 'group-label';
+    // Not with ids: the host can't point into its own shadow root. An
+    // `aria-label` of the page still wins.
+    this.internals.ariaLabel = this.label ?? null;
+    this.internals.ariaDescription = subText ?? null;
 
     return (
-      <Host
-        role="radiogroup"
-        aria-orientation={this.orientation}
-        aria-labelledby={this.label ? labelId : null}
-        aria-describedby={subText ? subId : null}
-      >
+      <Host role="radiogroup" aria-orientation={this.orientation}>
         {this.label && (
-          <div id={labelId} class="group-label">
-            {this.label}
+          <div class="group-label">
+            {this.label}{this.required ? ' *' : ''}
           </div>
         )}
         <div class={this.orientation === 'horizontal' ? 'items horizontal' : 'items'}>
           <slot />
         </div>
         {subText && (
-          <div id={subId} class={inError ? 'sub-text error' : 'sub-text normal'}>
+          <div class={inError ? 'sub-text error' : 'sub-text normal'}>
             {subText}
           </div>
         )}

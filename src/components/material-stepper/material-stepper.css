@@ -15,6 +15,7 @@
 /* Stepper header — M2 anatomy, M3 tokens, rem-based for the density picker. */
 
 :host {
+  print-color-adjust: exact; /* paper shows the state too */
   display: block;
 }
 
@@ -58,7 +59,9 @@
   height: 1.5rem;
   flex-shrink: 0;
   border-radius: 9999px;
-  background: var(--md-sys-color-outline);
+  outline: 1px solid transparent; /* the edge in forced colors */
+  outline-offset: -1px;
+  background: var(--md-sys-color-on-surface-variant);
   color: var(--md-sys-color-surface);
 }
 
@@ -71,6 +74,14 @@
 .item.error .circle {
   background: var(--md-sys-color-error);
   color: var(--md-sys-color-on-error);
+}
+
+@media (forced-colors: active) {
+  .item.active .circle {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
 }
 
 .num {

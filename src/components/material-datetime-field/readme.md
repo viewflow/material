@@ -9,6 +9,7 @@
 
 | Property       | Attribute       | Description                                                                                                          | Type                        | Default      |
 | -------------- | --------------- | -------------------------------------------------------------------------------------------------------------------- | --------------------------- | ------------ |
+| `ariaLabel`    | `aria-label`    |                                                                                                                      | `null \| string`            | `null`       |
 | `cancelLabel`  | `cancel-label`  |                                                                                                                      | `string`                    | `''`         |
 | `dateLabel`    | `date-label`    |                                                                                                                      | `string`                    | `''`         |
 | `disabled`     | `disabled`      |                                                                                                                      | `boolean`                   | `false`      |

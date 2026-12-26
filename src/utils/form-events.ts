@@ -24,6 +24,14 @@
 // but the host has no listener wiring it to the control inside shadow DOM.
 // activateOnLabelClick fixes that half.
 
+/** What the control inside is called, when the component draws no label itself:
+ *  the `aria-label` of the page or the text of its `<label for>`. */
+export function controlName(host: { ariaLabel?: string; label?: string; internals: ElementInternals }) {
+  if (host.ariaLabel || host.label) return host.ariaLabel;
+  const labels = Array.from(host.internals.labels ?? []);
+  return labels.map((label) => label.textContent!.trim()).join(' ') || undefined;
+}
+
 /** Dispatch native-named form events from `host`. `input` is composed+bubbles
  *  (matches a real <input>'s input event, so it escapes the shadow root);
  *  `change` is bubbles-only, NOT composed — dispatched directly on the host

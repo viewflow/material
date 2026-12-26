@@ -6,8 +6,7 @@
   <title>material-card — advanced-material-web</title>
   <link rel="stylesheet" href="/static/material/theme.css" />
   <link rel="stylesheet" href="/static/material/material.css" />
-  <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" />
+  <link rel="stylesheet" href="/static/material/fonts/icons.css" />
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
 </head>
@@ -60,7 +59,7 @@
         <div class="grid sm:grid-cols-3 gap-4">
           <material-card variant="elevated">
             <img slot="media" src="https://picsum.photos/seed/elevated/400/220" alt="" />
-            <h3 slot="headline">Elevated</h3>
+            <h2 slot="headline">Elevated</h2>
             <span slot="subhead">Sept 14 · 5 min read</span>
             <p slot="supporting">
               Soft shadow over a low-tone surface. Good for grouping content
@@ -72,7 +71,7 @@
 
           <material-card variant="filled">
             <img slot="media" src="https://picsum.photos/seed/filled/400/220" alt="" />
-            <h3 slot="headline">Filled</h3>
+            <h2 slot="headline">Filled</h2>
             <span slot="subhead">Highest container tone</span>
             <p slot="supporting">
               Subtle separation from the background. Lower emphasis than
@@ -83,7 +82,7 @@
 
           <material-card variant="outlined">
             <img slot="media" src="https://picsum.photos/seed/outlined/400/220" alt="" />
-            <h3 slot="headline">Outlined</h3>
+            <h2 slot="headline">Outlined</h2>
             <span slot="subhead">Plain surface + border</span>
             <p slot="supporting">
               Highest emphasis of the three; the border draws a crisp visual
@@ -97,9 +96,9 @@
       <div class="space-y-3">
         <code class="text-sm text-on-surface-variant">actionable — link (<code>href</code>)</code>
         <div class="grid sm:grid-cols-2 gap-4">
-          <material-card variant="elevated" href="https://example.com" target="_blank" aria-label="Open destination article">
+          <material-card variant="elevated" href="https://example.com" target="_blank">
             <img slot="media" src="https://picsum.photos/seed/link/600/220" alt="" />
-            <h3 slot="headline">Trip to Iceland</h3>
+            <h2 slot="headline">Trip to Iceland</h2>
             <span slot="subhead">Hover or focus this card</span>
             <p slot="supporting">
               The whole surface is the click target. Notice the state-layer
@@ -107,8 +106,8 @@
             </p>
           </material-card>
 
-          <material-card variant="outlined" href="https://example.com" aria-label="Open recipe">
-            <h3 slot="headline">Sourdough recipe</h3>
+          <material-card variant="outlined" href="https://example.com">
+            <h2 slot="headline">Sourdough recipe</h2>
             <span slot="subhead">No media, just text</span>
             <p slot="supporting">
               Outlined actionable card. The outline stays; hover adds a
@@ -122,9 +121,8 @@
         <code class="text-sm text-on-surface-variant">actionable — button (<code>clickable</code>)</code>
         <div class="grid sm:grid-cols-2 gap-4">
           <material-card variant="filled" clickable
-                         onclick="console.log('card clicked')"
-                         aria-label="Open project">
-            <h3 slot="headline">Q3 roadmap</h3>
+                         onclick="console.log('card clicked')">
+            <h2 slot="headline">Q3 roadmap</h2>
             <span slot="subhead">Click to open · check console</span>
             <p slot="supporting">
               No <code>href</code> — renders as a <code>&lt;button&gt;</code>
@@ -132,8 +130,8 @@
             </p>
           </material-card>
 
-          <material-card variant="elevated" clickable disabled aria-label="Disabled card">
-            <h3 slot="headline">Disabled</h3>
+          <material-card variant="elevated" clickable disabled>
+            <h2 slot="headline">Disabled</h2>
             <span slot="subhead">0.38 opacity, no pointer effects</span>
             <p slot="supporting">
               <code>disabled</code> attribute. Hover, focus and click are
@@ -147,17 +145,17 @@
         <code class="text-sm text-on-surface-variant">minimal layouts</code>
         <div class="grid sm:grid-cols-3 gap-4">
           <material-card variant="outlined">
-            <h3 slot="headline">Headline only</h3>
+            <h2 slot="headline">Headline only</h2>
           </material-card>
 
           <material-card variant="filled">
-            <h3 slot="headline">Headline + actions</h3>
+            <h2 slot="headline">Headline + actions</h2>
             <material-button slot="actions" variant="text" label="OK"></material-button>
             <material-button slot="actions" variant="filled" label="Apply"></material-button>
           </material-card>
 
           <material-card variant="elevated">
-            <h3 slot="headline">No subhead</h3>
+            <h2 slot="headline">No subhead</h2>
             <p slot="supporting">
               Just headline plus supporting text — subhead slot is
               empty and contributes no extra spacing.
@@ -178,7 +176,7 @@
 &lt;/material-card&gt;
 
 &lt;!-- actionable as a link --&gt;
-&lt;material-card variant="outlined" href="/article/42" aria-label="Open article"&gt;
+&lt;material-card variant="outlined" href="/article/42"&gt;
   &lt;h3 slot="headline"&gt;Article title&lt;/h3&gt;
   &lt;p slot="supporting"&gt;Excerpt&hellip;&lt;/p&gt;
 &lt;/material-card&gt;

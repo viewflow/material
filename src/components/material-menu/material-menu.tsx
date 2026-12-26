@@ -73,7 +73,7 @@ export class MaterialMenu {
   private readonly typeahead: TypeaheadHandle = createTypeahead<HTMLElement>({
     getItems: () => this.getItems(),
     getText: it => this.itemText(it),
-    isActive: it => it === document.activeElement,
+    isActive: it => it.matches(':focus-within'),
     onMatch: it => {
       it.focus();
       it.scrollIntoView({ block: 'nearest' });
@@ -147,11 +147,19 @@ export class MaterialMenu {
     return this.invoker;
   }
 
+  /** The menu is called like the button that has opened it. */
+  private takeName() {
+    const el = this.el as HTMLElement & { ariaLabelledByElements?: unknown[] };
+    if (el.matches('[aria-label], [aria-labelledby]:not([aria-labelledby=""])')) return;
+    if (this.invoker instanceof HTMLElement) el.ariaLabelledByElements = [this.invoker];
+  }
+
   private handleToggle = (ev: Event) => {
     const e = ev as ToggleEvent & { source?: Element };
     const opening = e.newState === 'open';
     if (opening) {
       if (e.source) this.invoker = e.source;
+      this.takeName();
       const anchor = this.resolveAnchor();
       this.open = true;
       this.el.setAttribute('data-opened', '');
@@ -184,10 +192,13 @@ export class MaterialMenu {
     }
   };
 
+  // Children of the menu, or of the component around it: a split button passes
+  // on its own through a slot.
   private getItems(): HTMLElement[] {
-    return Array.from(
-      this.el.querySelectorAll<HTMLElement>('material-menu-item:not([disabled])'),
-    );
+    const selector = 'material-menu-item:not([disabled])';
+    const items = this.el.querySelector('slot')?.assignedElements({ flatten: true })
+      .filter((el) => el.matches(selector)) ?? Array.from(this.el.querySelectorAll(selector));
+    return items as HTMLElement[];
   }
 
   // Typeahead-matchable text for an item: prefer the `label` prop (rendered in
@@ -223,8 +234,7 @@ export class MaterialMenu {
   handleKeyDown(e: KeyboardEvent) {
     if (!this.el.matches(':popover-open')) return;
     const items = this.getItems();
-    const active = document.activeElement as HTMLElement | null;
-    const idx = active ? items.indexOf(active.closest('material-menu-item') as HTMLElement) : -1;
+    const idx = items.findIndex((item) => item.matches(':focus-within'));
 
     switch (e.key) {
       case 'ArrowDown':

@@ -32,8 +32,8 @@
 }
 
 .items.horizontal {
-  flex-direction: row;
-  gap: 1rem;
+  flex-flow: row wrap;
+  column-gap: 1rem;
 }
 
 .sub-text {

@@ -9,6 +9,7 @@
 
 | Property      | Attribute      | Description                                                        | Type                                  | Default     |
 | ------------- | -------------- | ------------------------------------------------------------------ | ------------------------------------- | ----------- |
+| `ariaLabel`   | `aria-label`   | Names it for a screen reader when there is no headline.            | `null \| string`                      | `null`      |
 | `closeLabel`  | `close-label`  |                                                                    | `string`                              | `''`        |
 | `dismissible` | `dismissible`  | Modal only: when false, Esc and scrim click do not close.          | `boolean`                             | `true`      |
 | `headline`    | `headline`     | Headline text. Overridden by `slot="headline"` if provided.        | `string \| undefined`                 | `undefined` |

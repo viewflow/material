@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+import { gettext, ownName } from './i18n';
+
 // What the linear and the circular indicator share. Each line in them is a path
 // with a single dash from --a to --b; progress.css moves the ends with the
 // numbers registered here, for only registered properties can be animated.
@@ -26,9 +28,12 @@ for (const name of ['head', 'tail', 'head-2', 'tail-2', 'wave']) {
 export const percent = (value?: number) =>
   value == null || Number.isNaN(value) ? undefined : Math.min(100, Math.max(0, value));
 
-export const progressAria = (label?: string, value?: number) => ({
+export const loadingLabel = (el: Element, label?: string) =>
+  label ?? el.getAttribute('aria-label') ?? ownName(gettext('Loading'));
+
+export const progressAria = (el: Element, label?: string, value?: number) => ({
   'role': 'progressbar',
-  'aria-label': label ?? 'Loading',
+  'aria-label': loadingLabel(el, label),
   'aria-valuemin': value === undefined ? null : '0',
   'aria-valuemax': value === undefined ? null : '100',
   'aria-valuenow': value === undefined ? null : String(value),

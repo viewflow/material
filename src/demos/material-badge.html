@@ -6,8 +6,7 @@
   <title>material-badge — advanced-material-web</title>
   <link rel="stylesheet" href="/static/material/theme.css" />
   <link rel="stylesheet" href="/static/material/material.css" />
-  <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" />
+  <link rel="stylesheet" href="/static/material/fonts/icons.css" />
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
 </head>
@@ -194,16 +193,16 @@
         <div class="rounded-xl bg-surface-container-low border border-outline-variant p-6 space-y-4">
           <p class="text-sm text-on-surface-variant"><code>material-icon-button</code></p>
           <div class="flex gap-4 items-center">
-            <material-icon-button variant="standard" icon="mail" aria-label="Mail, 3 unread">
+            <material-icon-button variant="standard" icon="mail" aria-label="Mail">
               <material-badge slot="badge" value="3"></material-badge>
             </material-icon-button>
-            <material-icon-button variant="standard" icon="notifications" aria-label="Notifications, new">
+            <material-icon-button variant="standard" icon="notifications" aria-label="Notifications">
               <material-badge slot="badge"></material-badge>
             </material-icon-button>
-            <material-icon-button variant="filled" size="m" icon="chat" aria-label="Chats, 12 unread">
+            <material-icon-button variant="filled" size="m" icon="chat" aria-label="Chats">
               <material-badge slot="badge" value="12"></material-badge>
             </material-icon-button>
-            <material-icon-button variant="tonal" size="m" icon="campaign" aria-label="Campaigns, 999+ pending">
+            <material-icon-button variant="tonal" size="m" icon="campaign" aria-label="Campaigns">
               <material-badge slot="badge" value="999+"></material-badge>
             </material-icon-button>
           </div>
@@ -212,13 +211,13 @@
         <div class="rounded-xl bg-surface-container-low border border-outline-variant p-6 space-y-4">
           <p class="text-sm text-on-surface-variant"><code>material-navigation-item</code> · expanded</p>
           <div class="bg-surface rounded-2xl p-2 max-w-xs">
-            <material-navigation-item variant="rail-expanded" icon="inbox" label="Inbox" active aria-label="Inbox, 8 unread">
+            <material-navigation-item variant="rail-expanded" icon="inbox" label="Inbox" active>
               <material-badge slot="badge" value="8"></material-badge>
             </material-navigation-item>
-            <material-navigation-item variant="rail-expanded" icon="send" label="Outbox" aria-label="Outbox, new">
+            <material-navigation-item variant="rail-expanded" icon="send" label="Outbox">
               <material-badge slot="badge"></material-badge>
             </material-navigation-item>
-            <material-navigation-item variant="rail-expanded" icon="campaign" label="Announcements" aria-label="Announcements, 999+ unread">
+            <material-navigation-item variant="rail-expanded" icon="campaign" label="Announcements">
               <material-badge slot="badge" value="999+"></material-badge>
             </material-navigation-item>
           </div>
@@ -227,13 +226,13 @@
         <div class="rounded-xl bg-surface-container-low border border-outline-variant p-6 space-y-4 sm:col-span-2">
           <p class="text-sm text-on-surface-variant"><code>material-list-item</code> · trailing slot</p>
           <material-list segmented>
-            <material-list-item label="All inboxes" leading-icon="inbox" aria-label="All inboxes, 24 unread">
+            <material-list-item label="All inboxes" leading-icon="inbox">
               <material-badge slot="trailing" value="24"></material-badge>
             </material-list-item>
-            <material-list-item label="Personal" leading-icon="person" aria-label="Personal, new">
+            <material-list-item label="Personal" leading-icon="person">
               <material-badge slot="trailing"></material-badge>
             </material-list-item>
-            <material-list-item label="Promotions" leading-icon="local_offer" aria-label="Promotions, 999+ unread">
+            <material-list-item label="Promotions" leading-icon="local_offer">
               <material-badge slot="trailing" value="999+"></material-badge>
             </material-list-item>
           </material-list>
@@ -244,17 +243,17 @@
     <details class="rounded-lg bg-surface-container-low border border-outline-variant">
       <summary class="cursor-pointer px-4 py-3 text-sm font-medium">Sample usage</summary>
 <pre class="px-4 pb-4 text-sm overflow-x-auto"><code>&lt;!-- Small dot — unread indicator --&gt;
-&lt;material-icon-button icon="mail" aria-label="Mail, new"&gt;
+&lt;material-icon-button icon="mail" aria-label="Mail"&gt;
   &lt;material-badge slot="badge"&gt;&lt;/material-badge&gt;
 &lt;/material-icon-button&gt;
 
 &lt;!-- Large pill — count, with caller-clamped value --&gt;
-&lt;material-icon-button icon="chat" aria-label="Chats, 12 unread"&gt;
+&lt;material-icon-button icon="chat" aria-label="Chats"&gt;
   &lt;material-badge slot="badge" value="12"&gt;&lt;/material-badge&gt;
 &lt;/material-icon-button&gt;
 
 &lt;!-- 4-char overflow — caller passes the final string --&gt;
-&lt;material-icon-button icon="campaign" aria-label="Campaigns, 999+"&gt;
+&lt;material-icon-button icon="campaign" aria-label="Campaigns"&gt;
   &lt;material-badge slot="badge" value="999+"&gt;&lt;/material-badge&gt;
 &lt;/material-icon-button&gt;
 
@@ -262,7 +261,7 @@
 &lt;material-badge color="primary" value="3"&gt;&lt;/material-badge&gt;
 
 &lt;!-- Navigation item — already exposes slot="badge" --&gt;
-&lt;material-navigation-item icon="inbox" label="Inbox" aria-label="Inbox, 8 unread"&gt;
+&lt;material-navigation-item icon="inbox" label="Inbox"&gt;
   &lt;material-badge slot="badge" value="8"&gt;&lt;/material-badge&gt;
 &lt;/material-navigation-item&gt;
 

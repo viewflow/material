@@ -41,6 +41,60 @@ year and the week of a release.
   page had loaded. Now they start with it.
 - Fixed: the label of an extended `material-fab` was visible in a hidden part of
   the page (`visibility: hidden`).
+- Fixed: a `material-radio-group` that a script had put into the page with
+  `innerHTML` didn't show its `value`.
+- Fixed: with `jquery.init.js` of Django's admin on the page, which many form
+  widgets bring along, the components lost their translations and date formats.
+- Fixed: with server rendering, `material-pagination` and `material-breadcrumbs`
+  kept their English names on a page in another language.
+- Paper gets the light palette, also from a page with the class `dark`, and shows
+  what is chosen in a radio button, a switch, a slider or a calendar.
+
+### Accessibility and security
+
+The components follow WCAG 2.2 AA, which the laws of many countries refer to, and
+work under a strict Content Security Policy.
+[docs/accessibility.md](docs/accessibility.md) says what they do by themselves and
+what is left for the page.
+
+| Before | Now |
+| --- | --- |
+| The icon font from Google's servers | It is in the package: link `fonts/icons.css`, or import `advanced-material-web/icons.css`. The link to Google works too. |
+| `undo-label` of `material-file-field` | Removed. The button has one name and is pressed or not. |
+| `open-label` of `material-select` | Removed. The select is one control now, not a text field with a button in it. |
+| `material-icon-button[aria-label="Edit"]` in a selector | `material-icon-button[data-aria-label="Edit"]`. Components move `aria-label`, `aria-expanded` and `aria-haspopup` to the control inside, as Google's do. A screen reader got the name twice. `getAttribute()` and `setAttribute()` work as before. |
+
+- **A strict Content Security Policy works**, without `unsafe-inline` for styles and
+  with trusted types. Nine components, among them the date and number fields, had
+  lost their styles.
+- **More contrast on request.** If the user asks the system for it
+  (`prefers-contrast: more`), `light` and `dark` take the high-contrast colors.
+- **Names.** A control without a `label` takes its `aria-label` or the text of a
+  `<label for>` on the page. A button without a name is called what its
+  `material-tooltip` says, and a dialog or a sheet without a headline like the
+  button that opened it. All names inside the components can be translated; see
+  the new ones in [docs/i18n.md](docs/i18n.md).
+- **Messages.** Date, time and number fields say which values are allowed and give
+  an example. `material-dropzone` says why it doesn't take a file. A snackbar stays
+  while the pointer or the focus is on it, and Escape closes it.
+- **Focus.** It goes into a calendar that a key has opened, and back after a window
+  or a side sheet has closed or a chip or a file has been removed. The items of a
+  `material-carousel` come into view with the focus. `focus()` of a field or a
+  button works, so a page can lead the user to a wrong field.
+- A badge is read after the name of its button: "Inbox 8". A dot says "New
+  notification", an `aria-label` on `material-badge` says it better.
+- `material-app-bar` and `material-search-app-bar` are the banner of the page only
+  if they aren't inside a `<main>` or another part of it.
+- `material-textfield`, `material-textarea` and the fields made of them pass
+  `autocomplete`, `inputmode`, `maxlength` and other attributes on to the native
+  control.
+- In a narrow window, the buttons of a `material-button-group` get narrower, and
+  `material-pagination` takes a second line.
+- High contrast mode of Windows: menus, dialogs, sheets, cards and toolbars have an
+  edge.
+- `material-rich-text` removes scripts from its `value`. Clean the text on the
+  server as well, because a browser can send anything.
+- Fixed: the arrow keys did nothing in the menu of a `material-split-button`.
 
 ## 26.52.0 — 2026-12-24
 

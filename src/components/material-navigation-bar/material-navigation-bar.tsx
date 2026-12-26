@@ -21,6 +21,7 @@ import {
   h,
 } from '@stencil/core';
 import { forgetAttributes } from '../../utils/light-dom';
+import { gettext } from '../../utils/i18n';
 
 // MD3 Expressive (flexible) navigation bar — 3–5 primary destinations at the
 // bottom edge of compact/medium windows. Items are the shared
@@ -56,7 +57,7 @@ export class MaterialNavigationBar {
   @Prop() breakpoint = 600;
 
   /** aria-label of the nav landmark. */
-  @Prop({ attribute: 'aria-label' }) ariaLabel = 'Primary';
+  @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
 
   /** `auto` — clicking an item makes it the single active one.
    *  `manual` — the host app drives `active` itself. */
@@ -169,7 +170,7 @@ export class MaterialNavigationBar {
       <Host data-orientation={horizontal ? 'horizontal' : 'vertical'}>
         <nav
           class={horizontal ? 'bar horizontal' : 'bar'}
-          aria-label={this.ariaLabel}
+          aria-label={this.ariaLabel ?? gettext('Main menu')}
         >
           <slot onSlotchange={this.handleSlotChange} />
         </nav>

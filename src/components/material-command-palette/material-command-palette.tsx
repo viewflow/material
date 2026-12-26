@@ -22,6 +22,7 @@ import {
   State,
   h,
 } from '@stencil/core';
+import { Live } from '../../utils/live';
 import { gettext } from '../../utils/i18n';
 
 // Command palette (⌘K / Ctrl+K) — modal quick-action search over the app's
@@ -260,6 +261,8 @@ export class MaterialCommandPalette {
 
   render() {
     const items = this.filtered();
+    const label = gettext('Command palette');
+    const empty = items.length ? '' : this.emptyLabel || gettext('No matching commands');
     let lastSection: string | undefined;
 
     return (
@@ -269,7 +272,7 @@ export class MaterialCommandPalette {
           ref={(el) => (this.dialogEl = el as HTMLDialogElement)}
           onClose={this.handleDialogClose}
           onClick={this.handleDialogClick}
-          aria-label={gettext('Command palette')}
+          aria-label={label}
         >
           <div class="panel">
             <div class="search-row">
@@ -292,7 +295,8 @@ export class MaterialCommandPalette {
               <kbd class="esc-hint" aria-hidden="true">esc</kbd>
             </div>
 
-            <div class="list" role="listbox" id="commands">
+            <Live text={this.open ? empty : ''} />
+            <div class="list" role="listbox" id="commands" aria-label={label}>
               {items.map((item, i) => {
                 const header = item.section !== lastSection ? item.section : undefined;
                 lastSection = item.section;
@@ -316,9 +320,7 @@ export class MaterialCommandPalette {
                   </div>,
                 ];
               })}
-              {!items.length && (
-                <div class="empty">{this.emptyLabel || gettext('No matching commands')}</div>
-              )}
+              {empty && <div class="empty" role="presentation">{empty}</div>}
             </div>
           </div>
         </dialog>

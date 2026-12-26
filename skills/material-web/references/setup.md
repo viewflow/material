@@ -8,7 +8,7 @@ One stylesheet, one script, one class on `<html>`. No bundler required; componen
 npm install advanced-material-web
 ```
 
-Ships components, TypeScript types, `theme.css`, and `material.css`. Serve `node_modules/advanced-material-web/css/theme.css` (importable as `advanced-material-web/theme.css`) and, on the no-bundler path, the ESM entry from your static assets.
+Ships components, TypeScript types, `theme.css`, `material.css`, and the icon font. Serve `node_modules/advanced-material-web/css/theme.css` (importable as `advanced-material-web/theme.css`) and, on the no-bundler path, the ESM entry from your static assets.
 
 ## CDN (no install, no build step)
 
@@ -18,8 +18,7 @@ One self-contained ESM file; every `<material-*>` registers on load:
 <html lang="en" class="light">
 <head>
   <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/css/theme.css">
-  <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0">
+  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/fonts/icons.css">
   <script type="module" src="https://unpkg.com/advanced-material-web@26.52"></script>
 </head>
 <body>
@@ -36,8 +35,7 @@ One self-contained ESM file; every `<material-*>` registers on load:
 <html lang="en" class="light">
 <head>
   <link rel="stylesheet" href="/static/material/theme.css">
-  <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0">
+  <link rel="stylesheet" href="/static/material/fonts/icons.css">
   <!-- one eager bundle … -->
   <script type="module" src="/static/material/material.min.js"></script>
   <!-- … or the lazy loader (chunks fetched on demand) -->
@@ -53,7 +51,7 @@ Three requirements, each load-bearing:
 
 - **`theme.css` in the host page (light DOM)** — ships the `--md-sys-color-*` custom properties. They cascade into every shadow tree; without it components render un-themed.
 - **A theme class on `<html>`** — one of `light`, `dark`, `light-medium-contrast`, `dark-medium-contrast`, `light-high-contrast`, `dark-high-contrast`. No class → the light palette. See `theming.md`.
-- **Material Symbols Outlined font** — every `icon="..."` attribute is a [Material Symbols](https://fonts.google.com/icons) ligature name (`search`, `arrow_back`, `delete`). Without the font, icons render as raw text.
+- **`icons.css`** — every `icon="..."` attribute is a [Material Symbols](https://fonts.google.com/icons) ligature name (`search`, `arrow_back`, `delete`). Without the font, icons render as raw text. Serve the folder `fonts/` of the package as it is: `icons.css` loads the font that lies next to it.
 
 ## The second stylesheet: material.css
 

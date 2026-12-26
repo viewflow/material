@@ -23,9 +23,10 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { Field, FieldTone, Supporting, countOf, markTabbed } from '../../utils/field';
-import { dispatchNativeEvents, activateOnLabelClick } from '../../utils/form-events';
+import { Field, FieldTone, Supporting, countOf, markTabbed, nativeHints } from '../../utils/field';
+import { activateOnLabelClick, controlName, dispatchNativeEvents } from '../../utils/form-events';
 import { handleImplicitSubmission } from '../../utils/form-submitter';
+import { gettext } from '../../utils/i18n';
 import { hasSlotted } from '../../utils/light-dom';
 import { handleInvalidEvent, defineValiditySurface } from '../../utils/native-validation';
 
@@ -382,7 +383,7 @@ export class MaterialTextfield {
         icon="visibility"
         selected-icon="visibility_off"
         disabled={this.disabled}
-        aria-label={this.passwordVisible ? 'Hide password' : 'Show password'}
+        aria-label={gettext('Show password')}
         onSelectedChange={this.togglePassword as any}
         // The toggle icon-button now dispatches its own native
         // input/change on selection — stop them here so a show/hide
@@ -408,6 +409,7 @@ export class MaterialTextfield {
       >
         {affix(this.leadingText)}
         <input
+          {...nativeHints(this.el)}
           ref={el => (this.inputEl = el)}
           id="input"
           class={this.dimmed ? 'input dimmed' : 'input'}
@@ -421,7 +423,7 @@ export class MaterialTextfield {
           required={this.required}
           readonly={this.readOnly}
           maxLength={this.maxLength}
-          aria-label={this.ariaLabel}
+          aria-label={controlName(this)}
           aria-invalid={error ? 'true' : null}
           aria-describedby={subText ? 'description' : null}
           onFocus={markTabbed}

@@ -10,7 +10,7 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-import { Component, Host, Prop, h } from '@stencil/core';
+import { Component, Element, Host, Prop, h } from '@stencil/core';
 import { percent, progressAria, progressHead, waveHeight } from '../../utils/progress';
 
 // MD3 Circular progress indicator — determinate / indeterminate × flat / wavy.
@@ -37,6 +37,8 @@ const ring = (radius: number, waves: number, height = 0) =>
   shadow: true,
 })
 export class MaterialCircularProgress {
+  @Element() el!: HTMLElement;
+
   @Prop() value?: number;
   @Prop({ reflect: true }) wavy = false;
   @Prop() thickness = 4;
@@ -55,7 +57,7 @@ export class MaterialCircularProgress {
     const line = ring(radius, waves, wavy ? waveHeight(WAVE, value) : 0);
     return (
       <Host
-        {...progressAria(this.label, value)}
+        {...progressAria(this.el, this.label, value)}
         style={{
           'width': `${size}px`,
           'height': `${size}px`,

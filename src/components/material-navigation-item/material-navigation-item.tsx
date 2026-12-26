@@ -12,6 +12,7 @@
 
 import { Component, Element, Event, EventEmitter, Method, Prop, Watch, h, Host } from '@stencil/core';
 import { NavigationItem, layoutChange, markWidth } from '../../utils/navigation-item';
+import { passFocus } from '../../utils/focus';
 
 // MD3 Expressive navigation item — shared by navigation-rail (collapsed/expanded)
 // and navigation-bar, which set `variant`.
@@ -71,6 +72,10 @@ export class MaterialNavigationItem {
     this.materialSelect.emit({ value: this.value });
   };
 
+  componentWillLoad() {
+    passFocus(this.el);
+  }
+
   render() {
     const isLink = !!this.href && !this.disabled;
     const Tag: any = isLink ? 'a' : 'button';
@@ -78,7 +83,7 @@ export class MaterialNavigationItem {
 
     const props: Record<string, unknown> = {
       ...layoutChange(this.oldWidth),
-      'aria-label': this.ariaLabel ?? this.label,
+      'aria-label': this.ariaLabel,
       'aria-current': this.active ? 'page' : undefined,
       'data-ripple': true,
       onClick: this.handleClick,

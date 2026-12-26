@@ -21,7 +21,13 @@ import {
   Watch,
   h,
 } from '@stencil/core';
-import { getFormat, gettext } from '../../utils/i18n';
+import { nativeHints } from '../../utils/field';
+import { passFocus } from '../../utils/focus';
+import {
+  getFormat,
+  gettext,
+  rangeText,
+} from '../../utils/i18n';
 
 export type MaterialNumberFieldVariant = 'filled' | 'outlined';
 
@@ -49,6 +55,7 @@ export class MaterialNumberField {
   @Prop() variant: MaterialNumberFieldVariant = 'outlined';
   @Prop() name?: string;
   @Prop() label?: string;
+  @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
   @Prop() placeholder?: string;
 
   /** Canonical value — dot-decimal string ("1234.5"), empty = no value. */
@@ -97,6 +104,7 @@ export class MaterialNumberField {
   private hiddenInput?: HTMLInputElement;
 
   componentWillLoad() {
+    passFocus(this.el);
     this.display = this.format(this.parseCanonical(this.value));
   }
 
@@ -230,7 +238,8 @@ export class MaterialNumberField {
     }
     if ((this.min !== undefined && n < this.min) || (this.max !== undefined && n > this.max)) {
       this.error = true;
-      this.liveError = this.invalidLabel || gettext('Value outside allowed range');
+      const range = rangeText(this.format(this.min ?? null), this.format(this.max ?? null));
+      this.liveError = this.invalidLabel || `${gettext('Value outside allowed range')}: ${range}`;
       return;
     }
     this.commit(n);
@@ -269,6 +278,7 @@ export class MaterialNumberField {
     return (
       <Host class="block w-full" onKeyDown={this.handleKeyDown}>
         <material-textfield
+          {...nativeHints(this.el)}
           variant={this.variant}
           label={this.label}
           value={this.display}

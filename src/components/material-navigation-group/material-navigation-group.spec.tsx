@@ -21,7 +21,7 @@ describe('material-navigation-group', () => {
     });
     const button = page.root!.shadowRoot!.querySelector('button')!;
     expect(button.getAttribute('aria-expanded')).toBe('false');
-    expect(button.getAttribute('aria-label')).toBe('Section');
+    expect(button.querySelector('.label')!.textContent).toBe('Section');
     expect(button.getAttribute('aria-controls')).toBe('group-items');
     expect(page.root!.shadowRoot!.querySelector('.chevron')).not.toBeNull();
     expect(page.root!.shadowRoot!.querySelector('.icon')!.textContent).toBe('folder');
@@ -82,7 +82,7 @@ describe('material-navigation-group', () => {
       components: [MaterialNavigationGroup],
       html: `<material-navigation-group label="Section" variant="rail-collapsed"></material-navigation-group>`,
     });
-    expect(page.root!.shadowRoot!.querySelector('.item + .label')).not.toBeNull();
+    expect(page.root!.shadowRoot!.querySelector('.label + .item')).not.toBeNull();
     expect(page.root!.shadowRoot!.querySelector('.chevron')).toBeNull();
     const button = page.root!.shadowRoot!.querySelector('button')!;
     expect(button.getAttribute('aria-expanded')).toBe('false');

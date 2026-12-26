@@ -17,6 +17,7 @@
 }
 
 :host {
+  print-color-adjust: exact; /* paper shows the state too */
   display: inline-flex;
   vertical-align: middle;
   pointer-events: none;
@@ -37,9 +38,9 @@
   height: 1rem;
   border-radius: 8px;
   padding: 0 4px;
-  font-size: 11px;
+  font-size: 0.6875rem;
   line-height: 1rem;
-  letter-spacing: 0.5px;
+  letter-spacing: 0.03125rem;
   font-weight: 500;
 }
 

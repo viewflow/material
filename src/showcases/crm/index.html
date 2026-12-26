@@ -7,8 +7,7 @@
 
   <link rel="stylesheet" href="/static/material/theme.css" />
   <link rel="stylesheet" href="/static/material/material.css" />
-  <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" />
+  <link rel="stylesheet" href="/static/material/fonts/icons.css" />
 
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
@@ -34,20 +33,20 @@
                           aria-label="Toggle navigation"></material-icon-button>
 
     <material-navigation-item icon="dashboard" label="Dashboard"></material-navigation-item>
-    <material-navigation-item icon="trending_up" label="Pipeline" active aria-label="Pipeline, current">
+    <material-navigation-item icon="trending_up" label="Pipeline" active>
       <material-badge slot="badge" value="95"></material-badge>
     </material-navigation-item>
     <material-navigation-item icon="contacts" label="Contacts"></material-navigation-item>
     <material-navigation-item icon="business" label="Companies"></material-navigation-item>
-    <material-navigation-item icon="event" label="Activities" aria-label="Activities, 3 due">
-      <material-badge slot="badge" value="3"></material-badge>
+    <material-navigation-item icon="event" label="Activities">
+      <material-badge slot="badge" value="3" aria-label="3 due"></material-badge>
     </material-navigation-item>
     <material-divider inset="middle"></material-divider>
     <material-navigation-item icon="bar_chart" label="Reports"></material-navigation-item>
     <material-navigation-item icon="settings" slot="bottom" label="Settings"></material-navigation-item>
   </material-navigation-rail>
 
-  <div class="flex-1 flex flex-col min-w-0">
+  <main class="flex-1 flex flex-col min-w-0">
 
     <!-- Toolbar: title, view switcher, period, theme picker, avatar -->
     <header class="shrink-0 px-6 pt-5 pb-3 flex items-center gap-4 flex-wrap">
@@ -88,7 +87,7 @@
 
       <span class="w-9 h-9 rounded-full bg-tertiary text-on-tertiary inline-flex items-center justify-center text-label-large"
             title="Mikhail Podgurskiy"
-            aria-label="Account">MP</span>
+            role="img" aria-label="Account">MP</span>
     </header>
 
     <!-- Filter chip rail -->
@@ -103,10 +102,16 @@
     </div>
 
     <!-- Kanban board -->
-    <main class="px-6 pb-6">
+    <div class="px-6 pb-6">
       <div id="board" class="grid grid-flow-col auto-cols-[300px] gap-4 items-start"></div>
-    </main>
-  </div>
+    </div>
+
+    <!-- Compose FAB — fixed in lower-trailing corner -->
+    <material-fab class="fixed bottom-6 right-6 z-10"
+                  size="medium" variant="primary-container"
+                  icon="add" aria-label="New deal"
+                  onclick="document.getElementById('add-dialog').show()"></material-fab>
+  </main>
 
   <!-- Deal detail dialog (populated when a card is clicked) -->
   <material-dialog id="deal-dialog" headline="Deal detail">
@@ -156,11 +161,6 @@
     <material-menu-item value="delete" label="Delete" leading-icon="delete"></material-menu-item>
   </material-menu>
 
-  <!-- Compose FAB — fixed in lower-trailing corner -->
-  <material-fab class="fixed bottom-6 right-6 z-10"
-                size="medium" variant="primary-container"
-                icon="add" aria-label="New deal"
-                onclick="document.getElementById('add-dialog').show()"></material-fab>
 
   <material-snackbar-host placement="bottom"></material-snackbar-host>
 

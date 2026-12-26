@@ -70,13 +70,12 @@ describe('material-dialog', () => {
     expect(dialog.getAttribute('aria-labelledby')).toBeNull();
   });
 
-  it('no actions: hides their row, and aria-label names the dialog', async () => {
+  it('no actions: hides their row', async () => {
     const page = await newSpecPage({
       components: [MaterialDialog],
-      html: `<material-dialog aria-label="Select time"></material-dialog>`,
+      html: `<material-dialog></material-dialog>`,
     });
     const dialog = page.root!.shadowRoot!.querySelector('dialog')!;
-    expect(dialog.getAttribute('aria-label')).toBe('Select time');
     expect(dialog.querySelector('.dlg__actions')!.hasAttribute('hidden')).toBe(true);
   });
 

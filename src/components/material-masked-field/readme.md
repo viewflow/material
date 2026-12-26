@@ -9,6 +9,7 @@
 
 | Property            | Attribute          | Description                                                         | Type                     | Default      |
 | ------------------- | ------------------ | ------------------------------------------------------------------- | ------------------------ | ------------ |
+| `ariaLabel`         | `aria-label`       |                                                                     | `null \| string`         | `null`       |
 | `disabled`          | `disabled`         |                                                                     | `boolean`                | `false`      |
 | `error`             | `error`            |                                                                     | `boolean`                | `false`      |
 | `errorText`         | `error-text`       |                                                                     | `string \| undefined`    | `undefined`  |

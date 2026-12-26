@@ -19,13 +19,12 @@ import { newE2EPage } from '@stencil/core/testing';
 // throws outside a real browser — see docs/agents/testing.md.
 
 describe('material-switch', () => {
-  it('renders off by default with role=switch and a fallback aria-label', async () => {
+  it('renders off by default with role=switch', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-switch></material-switch>`);
     const button = await page.find('material-switch >>> button');
     expect(button.getAttribute('role')).toBe('switch');
     expect(button.getAttribute('aria-checked')).toBe('false');
-    expect(button.getAttribute('aria-label')).toBe('switch');
   });
 
   it('checked reflects to aria-checked and the host attribute', async () => {

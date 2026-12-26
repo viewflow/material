@@ -17,6 +17,11 @@
 export const ownChildren = <T extends Element = HTMLElement>(el: Element, selector: string): T[] =>
   (Array.from(el.children) as T[]).filter((child) => child.matches(selector));
 
+/** The role of a bar at the top: like the native <header>, it is the banner of the
+ *  page unless it stands in a part of it. */
+export const bannerRole = (el: Element) =>
+  el.closest('main, article, aside, nav, section, dialog') ? undefined : 'banner';
+
 /**
  * Whether the element has something for the slot. A server-rendered page has
  * filled its slots before our code arrives, so there `slotchange` tells of

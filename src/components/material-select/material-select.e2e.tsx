@@ -42,20 +42,33 @@ const MULTI = `
 `;
 
 describe('material-select (single)', () => {
-  it('renders the label/placeholder through the nested textfield, with a combobox role', async () => {
+  it('renders the label and the placeholder, with a combobox role', async () => {
     const page = await newE2EPage();
     await page.setContent(`
       <material-select label="Country" placeholder="Pick one" name="country">
         <material-option value="us">United States</material-option>
       </material-select>
     `);
-    const label = await page.find('material-select >>> material-textfield >>> label');
+    const label = await page.find('material-select >>> label');
     expect(label).toEqualText('Country');
-    const input = await page.find('material-select >>> material-textfield >>> input');
-    expect(input.getAttribute('placeholder')).toBe('Pick one');
+    const input = await page.find('material-select >>> #input');
+    expect(input).toEqualText('Pick one');
     expect(input.getAttribute('role')).toBe('combobox');
     expect(input.getAttribute('aria-haspopup')).toBe('listbox');
     expect(input.getAttribute('aria-expanded')).toBe('false');
+    // A field that nobody can change would be `readonly`.
+    expect(input.getAttribute('aria-readonly')).toBeNull();
+  });
+
+  it('the label rests on the line of the text until something is chosen', async () => {
+    const page = await newE2EPage();
+    await page.setContent(SINGLE);
+    const top = async () => (await (await page.find('material-select >>> label')).getComputedStyle()).top;
+    const resting = await top();
+    await page.$eval('material-select', (el: any) => { el.value = 'ca'; });
+    await page.waitForChanges();
+    await page.waitForTimeout(250);
+    expect(parseFloat(await top())).toBeLessThan(parseFloat(resting));
   });
 
   it('value prop pre-selects the matching option and shows its label in the trigger', async () => {
@@ -66,8 +79,8 @@ describe('material-select (single)', () => {
         <material-option value="ca">Canada</material-option>
       </material-select>
     `);
-    const input = await page.find('material-select >>> material-textfield >>> input');
-    expect(await input.getProperty('value')).toBe('Canada');
+    const input = await page.find('material-select >>> #input');
+    expect(input).toEqualText('Canada');
     const option = await page.find('material-select material-option[value="ca"]');
     expect(await option.getProperty('selected')).toBe(true);
   });
@@ -75,27 +88,28 @@ describe('material-select (single)', () => {
   it('disabled prop disables the trigger', async () => {
     const page = await newE2EPage();
     await page.setContent(SINGLE.replace('<material-select label', '<material-select disabled label'));
-    const input = await page.find('material-select >>> material-textfield >>> input');
-    expect(input.getAttribute('disabled')).not.toBeNull();
+    const input = await page.find('material-select >>> #input');
+    expect(input.getAttribute('aria-disabled')).toBe('true');
+    expect(input.getAttribute('tabindex')).toBe('-1');
   });
 
-  it('required prop shows the "*" mark on the nested label', async () => {
+  it('required prop shows the "*" mark on the label', async () => {
     const page = await newE2EPage();
     await page.setContent(SINGLE.replace('<material-select label', '<material-select required label'));
-    const label = await page.find('material-select >>> material-textfield >>> label');
+    const label = await page.find('material-select >>> label');
     expect(label).toEqualText('Country *');
   });
 
-  it('helpText/errorText delegate to the nested textfield', async () => {
+  it('an error replaces the help text', async () => {
     const page = await newE2EPage();
     await page.setContent(`
       <material-select label="Country" help-text="pick your country" error error-text="Required">
         <material-option value="us">United States</material-option>
       </material-select>
     `);
-    const description = await page.find('material-select >>> material-textfield >>> #description');
+    const description = await page.find('material-select >>> #description');
     expect(description).toEqualText('Required');
-    const input = await page.find('material-select >>> material-textfield >>> input');
+    const input = await page.find('material-select >>> #input');
     expect(input.getAttribute('aria-invalid')).toBe('true');
   });
 
@@ -104,10 +118,10 @@ describe('material-select (single)', () => {
     await page.setContent(SINGLE);
     const valueChange = await page.spyOnEvent('valueChange');
     const openChange = await page.spyOnEvent('openChange');
-    const shellRow = await page.find('material-select >>> material-textfield');
-    const input = await page.find('material-select >>> material-textfield >>> input');
+    const field = await page.find('material-select >>> .field');
+    const input = await page.find('material-select >>> #input');
 
-    await shellRow.click();
+    await field.click();
     await page.waitForChanges();
     expect(input.getAttribute('aria-expanded')).toBe('true');
     expect(openChange).toHaveReceivedEventDetail({ open: true });
@@ -126,8 +140,8 @@ describe('material-select (single)', () => {
     const page = await newE2EPage();
     await page.setContent(SINGLE);
     const valueChange = await page.spyOnEvent('valueChange');
-    const shellRow = await page.find('material-select >>> material-textfield');
-    await shellRow.click();
+    const field = await page.find('material-select >>> .field');
+    await field.click();
     await page.waitForChanges();
 
     const disabledOption = await page.find('material-select material-option[value="br"]');
@@ -142,7 +156,7 @@ describe('material-select (single)', () => {
   it('ArrowDown on the closed trigger opens the menu and focuses the first option', async () => {
     const page = await newE2EPage();
     await page.setContent(SINGLE);
-    const input = await page.find('material-select >>> material-textfield >>> input');
+    const input = await page.find('material-select >>> #input');
 
     await input.focus();
     await input.press('ArrowDown');
@@ -156,6 +170,17 @@ describe('material-select (single)', () => {
     expect(activeValue).toBe('us');
   });
 
+  it('letters on the closed trigger select what begins with them, and it is said aloud', async () => {
+    const page = await newE2EPage();
+    await page.setContent(SINGLE);
+    const input = await page.find('material-select >>> #input');
+    await input.press('c');
+    await page.waitForChanges();
+    expect(input).toEqualText('Canada');
+    expect(await page.find('material-select >>> [role="status"]')).toEqualText('Canada');
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('form participation: contributes the selected option value to FormData', async () => {
     const page = await newE2EPage();
     await page.setContent(`<form id="f">${SINGLE}</form>`);
@@ -164,8 +189,8 @@ describe('material-select (single)', () => {
         new FormData(document.getElementById('f') as HTMLFormElement).get('country'));
     expect(await formValue()).toBe('');
 
-    const shellRow = await page.find('material-select >>> material-textfield');
-    await shellRow.click();
+    const field = await page.find('material-select >>> .field');
+    await field.click();
     await page.waitForChanges();
     const option = await page.find('material-select material-option[value="us"]');
     await option.click();
@@ -185,8 +210,8 @@ describe('material-select (single)', () => {
       </form>
     `);
     const el = await page.find('material-select');
-    const shellRow = await page.find('material-select >>> material-textfield');
-    await shellRow.click();
+    const field = await page.find('material-select >>> .field');
+    await field.click();
     await page.waitForChanges();
     const option = await page.find('material-select material-option[value="ca"]');
     await option.click();
@@ -201,13 +226,13 @@ describe('material-select (single)', () => {
   it('a fieldset disabling the form disables the select', async () => {
     const page = await newE2EPage();
     await page.setContent(`<form><fieldset id="fs">${SINGLE}</fieldset></form>`);
-    const input = await page.find('material-select >>> material-textfield >>> input');
-    expect(input.getAttribute('disabled')).toBeNull();
+    const input = await page.find('material-select >>> #input');
+    expect(input.getAttribute('aria-disabled')).toBeNull();
 
     await page.evaluate(() => ((document.getElementById('fs') as HTMLFieldSetElement).disabled = true));
     await page.waitForChanges();
-    const inputAfter = await page.find('material-select >>> material-textfield >>> input');
-    expect(inputAfter.getAttribute('disabled')).not.toBeNull();
+    const inputAfter = await page.find('material-select >>> #input');
+    expect(inputAfter.getAttribute('aria-disabled')).toBe('true');
   });
 
   it('required + no selection is invalid; reportValidity() paints the inline MD3 error', async () => {
@@ -224,7 +249,7 @@ describe('material-select (single)', () => {
     expect(reported).toBe(false);
     await page.waitForChanges();
 
-    const input = await page.find('material-select >>> material-textfield >>> input');
+    const input = await page.find('material-select >>> #input');
     expect(input.getAttribute('aria-invalid')).toBe('true');
   });
 
@@ -249,15 +274,6 @@ describe('material-select (single)', () => {
 });
 
 describe('material-select (multiple)', () => {
-  it('multiple renders a chip shell with role=combobox and no nested textfield', async () => {
-    const page = await newE2EPage();
-    await page.setContent(MULTI);
-    const shell = await page.find('material-select >>> [role="combobox"]');
-    expect(shell.getAttribute('aria-haspopup')).toBe('listbox');
-    const textfield = await page.find('material-select >>> material-textfield');
-    expect(textfield).toBeNull();
-  });
-
   it('values prop pre-selects options and renders a chip per selection', async () => {
     const page = await newE2EPage();
     await page.setContent(`

@@ -21,10 +21,13 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { nativeHints } from '../../utils/field';
 import {
   dateInputFormats,
   defaultDateInputFormat,
   gettext,
+  rangeText,
+  withExample,
 } from '../../utils/i18n';
 import { trackAnchored } from '../../utils/anchor-position';
 import {
@@ -34,6 +37,7 @@ import {
   toISO,
   todayISO,
 } from '../../utils/date-utils';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialDateFieldVariant = 'filled' | 'outlined';
 
@@ -70,6 +74,7 @@ export class MaterialDateField {
   @Prop() variant: MaterialDateFieldVariant = 'outlined';
   @Prop() name?: string;
   @Prop() label?: string;
+  @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
   /** ISO `YYYY-MM-DD`. Always the canonical form for form posts. */
   @Prop({ mutable: true, reflect: true }) value = '';
   @Prop() min = '';
@@ -113,6 +118,8 @@ export class MaterialDateField {
   @State() display = '';
   /** Whatever the calendar currently has selected while the dialog is open. */
   @State() pending = '';
+  /** Whether the dropdown is open. */
+  @State() docked = false;
   /** Last error message, if any (used for textfield supportingText). */
   @State() liveError = '';
 
@@ -137,6 +144,7 @@ export class MaterialDateField {
   }
 
   componentWillLoad() {
+    passFocus(this.el);
     this.display = this.formatValue(this.value);
   }
 
@@ -163,12 +171,14 @@ export class MaterialDateField {
       && window.matchMedia('(min-width: 600px)').matches;
   }
 
-  private openDialog = (e?: Event) => {
+  private openDialog = (e?: MouseEvent) => {
     e?.stopPropagation();
     if (this.disabled || this.readOnly) return;
     this.pending = this.value || todayISO();
     if (this.isDocked()) {
       this.openDocked();
+      // A click without the pointer: the keyboard goes on in the calendar.
+      if (e?.detail === 0) requestAnimationFrame(() => this.dayEl()?.focus());
       return;
     }
     if (this.calendar) this.calendar.value = this.pending;
@@ -183,6 +193,7 @@ export class MaterialDateField {
     if (!popup || !anchor || popup.matches(':popover-open')) return;
     if (this.dockedCalendar) this.dockedCalendar.value = this.value || '';
     popup.showPopover();
+    this.docked = true;
     this.stopTracking = trackAnchored(popup, anchor, {
       placement: 'bottom-start',
       offset: 4,
@@ -194,12 +205,21 @@ export class MaterialDateField {
   private closeDocked = () => {
     const popup = this.popupEl;
     if (!popup || !popup.matches(':popover-open')) return;
+    if (popup.matches(':focus-within')) {
+      this.el.querySelector('material-icon-button')?.shadowRoot?.querySelector('button')?.focus();
+    }
     popup.hidePopover();
+    this.docked = false;
     this.stopTracking?.();
     this.stopTracking = undefined;
     document.removeEventListener('pointerdown', this.onDocPointerDown, true);
     document.removeEventListener('keydown', this.onDocKeyDown, true);
   };
+
+  private dayEl() {
+    return (this.dockedCalendar as HTMLElement | undefined)
+      ?.shadowRoot?.querySelector<HTMLElement>('.cal__day[tabindex="0"]');
+  }
 
   private onDocPointerDown = (e: PointerEvent) => {
     if (!this.el.contains(e.target as Node)) this.closeDocked();
@@ -207,6 +227,8 @@ export class MaterialDateField {
 
   private onDocKeyDown = (e: KeyboardEvent) => {
     if (e.key === 'Escape') {
+      // Not for the dialog that the field may stand in.
+      e.preventDefault();
       e.stopPropagation();
       this.closeDocked();
     }
@@ -287,7 +309,8 @@ export class MaterialDateField {
       // ISO YYYY-MM-DD compares lexicographically.
       if ((this.min && iso < this.min) || (this.max && iso > this.max)) {
         this.error = true;
-        this.liveError = this.invalidLabel || gettext('Date outside allowed range');
+        const range = rangeText(this.formatValue(this.min), this.formatValue(this.max));
+        this.liveError = this.invalidLabel || `${gettext('Date outside allowed range')}: ${range}`;
         return;
       }
       this.value = iso;
@@ -296,7 +319,7 @@ export class MaterialDateField {
       this.valueChange.emit({ value: iso });
     } catch {
       this.error = true;
-      this.liveError = this.invalidLabel || gettext('Invalid date');
+      this.liveError = this.invalidLabel || withExample(gettext('Invalid date'), this.formatValue(todayISO()));
     }
   };
 
@@ -310,6 +333,7 @@ export class MaterialDateField {
     return (
       <Host class="block w-full">
         <material-textfield
+          {...nativeHints(this.el)}
           ref={(el) => (this.textfieldEl = el as HTMLElement)}
           variant={this.variant}
           label={this.label}
@@ -330,6 +354,8 @@ export class MaterialDateField {
             icon="calendar_month"
             disabled={this.disabled}
             aria-label={openLabel}
+            ariaHasPopup="dialog"
+            ariaExpanded={this.docked ? 'true' : 'false'}
             onClick={this.openDialog}
             onMouseDown={this.suppressTriggerFocus}
           />
@@ -345,6 +371,8 @@ export class MaterialDateField {
         {/* Docked dropdown (spec: calendar appears just below the field). */}
         <div
           class="date-popup md-popup"
+          role="dialog"
+          aria-label={headline}
           popover="manual"
           ref={(el) => (this.popupEl = el)}
         >

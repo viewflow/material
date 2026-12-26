@@ -11,6 +11,7 @@
  */
 
 import { Component, Element, Host, Listen, Prop, h } from '@stencil/core';
+import { gettext } from '../../utils/i18n';
 import { reducedMotion } from '../../utils/motion';
 
 export type MaterialCarouselLayout = 'uncontained' | 'uncontained-multi-aspect';
@@ -43,7 +44,7 @@ export class MaterialCarousel {
     this.host.style.setProperty('--carousel-large-width', `${this.largeWidth}px`);
 
     requestAnimationFrame(() => {
-      this.assignAriaLabels();
+      this.numberItems();
       this.update();
     });
   }
@@ -54,25 +55,22 @@ export class MaterialCarousel {
     this.resizeObs?.disconnect();
   }
 
-  private getItems(): HTMLElement[] {
+  private getItems(): HTMLMaterialCarouselItemElement[] {
     const slot = this.host.shadowRoot?.querySelector('slot') as HTMLSlotElement | null;
     if (!slot) return [];
     return slot
       .assignedElements({ flatten: true })
-      .filter((el) => el.tagName.toLowerCase() === 'material-carousel-item') as HTMLElement[];
+      .filter((el) => el.tagName.toLowerCase() === 'material-carousel-item') as HTMLMaterialCarouselItemElement[];
   }
 
-  private assignAriaLabels() {
+  private numberItems() {
     const items = this.getItems();
-    items.forEach((item, i) => {
-      if (!item.hasAttribute('aria-label')) {
-        item.setAttribute('aria-label', `Item ${i + 1} of ${items.length}`);
-      }
-    });
+    const position = gettext('Item %(index)s of %(count)s').replace('%(count)s', String(items.length));
+    items.forEach((item, i) => (item.position = position.replace('%(index)s', String(i + 1))));
   }
 
   private onSlotChange = () => {
-    this.assignAriaLabels();
+    this.numberItems();
     this.scheduleUpdate();
   };
 
@@ -110,10 +108,7 @@ export class MaterialCarousel {
     const items = this.getItems();
     if (!items.length) return;
 
-    const active = (this.host.contains(document.activeElement)
-      ? document.activeElement
-      : null) as HTMLElement | null;
-    const idx = active ? items.indexOf(active) : -1;
+    const idx = items.findIndex((item) => item.contains(e.target as Node));
 
     // Arrow keys follow the reading direction.
     const rtl = getComputedStyle(this.host).direction === 'rtl';
@@ -129,14 +124,25 @@ export class MaterialCarousel {
     if (target >= 0 && items[target]) {
       e.preventDefault();
       items[target].focus();
-      items[target].scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      items[target].scrollIntoView({
+        behavior: reducedMotion() ? 'auto' : 'smooth',
+        inline: 'center',
+        block: 'nearest',
+      });
     }
   }
 
   render() {
     return (
-      <Host role="group" aria-roledescription="carousel" aria-label={this.ariaLabel}>
-        <div part="scroller" ref={(el) => (this.scrollEl = el!)} onScroll={this.scheduleUpdate}>
+      <Host>
+        <div
+          part="scroller"
+          role="group"
+          aria-roledescription={gettext('carousel')}
+          aria-label={this.ariaLabel}
+          ref={(el) => (this.scrollEl = el!)}
+          onScroll={this.scheduleUpdate}
+        >
           <slot onSlotchange={this.onSlotChange} />
         </div>
       </Host>

@@ -19,9 +19,8 @@ describe('material-badge', () => {
       components: [MaterialBadge],
       html: `<material-badge></material-badge>`,
     });
-    const dot = page.root!.shadowRoot!.querySelector('.dot')!;
-    expect(dot).not.toBeNull();
-    expect(dot.getAttribute('aria-hidden')).toBe('true');
+    expect(page.root!.shadowRoot!.querySelector('.dot')).not.toBeNull();
+    expect(page.root!.getAttribute('aria-label')).toBe('New notification');
     expect(page.root!.shadowRoot!.querySelector('.pill')).toBeNull();
     expect(page.root!.getAttribute('color')).toBe('error');
   });

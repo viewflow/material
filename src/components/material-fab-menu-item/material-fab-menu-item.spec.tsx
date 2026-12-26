@@ -19,9 +19,9 @@ describe('material-fab-menu-item', () => {
       components: [MaterialFabMenuItem],
       html: `<material-fab-menu-item icon="add" label="New order"></material-fab-menu-item>`,
     });
-    expect(page.root!.getAttribute('role')).toBe('menuitem');
+    expect(page.root!.getAttribute('role')).toBe('none');
     const button = page.root!.shadowRoot!.querySelector('button[part="item"]')!;
-    expect(button).not.toBeNull();
+    expect(button.getAttribute('role')).toBe('menuitem');
     expect(button.getAttribute('type')).toBe('button');
     expect(button.querySelector('.icon')!.textContent).toBe('add');
     expect(button.querySelector('.label')!.textContent).toBe('New order');

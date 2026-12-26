@@ -14,6 +14,7 @@
 @import "../../utils/button-shape.css";
 
 [part="button"] {
+  print-color-adjust: exact; /* paper shows the state too */
   position: relative;
   /* No `overflow: hidden` here — the XS/S touch-target pseudo (below) must
      extend past the visible pill. The `.md-ripple` span clips its own wave. */
@@ -153,9 +154,8 @@
    purely a visibility aid and, per the reference, does not change on disable.
    Outlined's border is remapped onto a system color and, as in normal mode,
    dims to GrayText when disabled — it's the one variant whose border already
-   carries state. Selected toggle buttons lose their color-only fill cue, so
-   get a Highlight border (full shorthand — text/toggle variants have no
-   border to inherit a color from otherwise). */
+   carries state. Selected toggle buttons get the system's colors of a
+   selection. */
 @media (forced-colors: active) {
   :host([variant="filled"]) [part="button"],
   :host([variant="tonal"]) [part="button"],
@@ -175,14 +175,11 @@
   :host([variant="outlined"][toggle][selected]) [part="button"][aria-disabled="true"] {
     border-color: GrayText;
   }
-  :host([toggle][selected]:not([disabled]):not([soft-disabled])) [part="button"] {
+  :host([variant][toggle][selected]:not([disabled]):not([soft-disabled])) [part="button"] {
+    --btn-bg: Highlight;
+    --btn-fg: HighlightText;
     border: 1px solid Highlight;
-  }
-  /* Outlined-selected sets border-color:transparent at higher specificity in
-     normal mode; re-assert Highlight here (matching that selector's specificity,
-     placed later) so the selected border isn't erased to transparent in HCM. */
-  :host([variant="outlined"][toggle][selected]:not([disabled]):not([soft-disabled])) [part="button"] {
-    border-color: Highlight;
+    forced-color-adjust: none;
   }
 }
 

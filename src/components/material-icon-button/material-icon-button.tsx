@@ -23,6 +23,8 @@ import {
 import { Ripple } from '../../utils/ripple';
 import { dispatchNativeEvents } from '../../utils/form-events';
 import { handleFormSubmitterClick, resolveSubmitterForm } from '../../utils/form-submitter';
+import { linkPopover, togglePopover } from '../../utils/popover-target';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialIconButtonVariant = 'filled' | 'tonal' | 'outlined' | 'standard';
 export type MaterialIconButtonSize = 'xs' | 's' | 'm' | 'l' | 'xl';
@@ -68,6 +70,10 @@ export class MaterialIconButton {
   @Prop() rel?: string;
   @Prop() download?: string;
   @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
+  /** What the button opens, and whether it is open. A popover named in
+   *  `popovertarget` says it by itself. */
+  @Prop({ attribute: 'aria-haspopup' }) ariaHasPopup?: string;
+  @Prop({ attribute: 'aria-expanded' }) ariaExpanded?: string;
   @Prop({ attribute: 'popovertarget' }) popoverTarget?: string;
   @Prop({ attribute: 'popovertargetaction' }) popoverTargetAction?: 'toggle' | 'show' | 'hide';
 
@@ -76,6 +82,7 @@ export class MaterialIconButton {
   private defaultSelected = false;
 
   componentWillLoad() {
+    passFocus(this.el);
     this.defaultSelected = this.selected;
   }
 
@@ -107,6 +114,10 @@ export class MaterialIconButton {
     this.selected = state === this.value;
   }
 
+  componentDidRender() {
+    linkPopover(this);
+  }
+
   private handleClick = (e: MouseEvent) => {
     if (this.softDisabled) {
       // Native <button disabled> never fires click; a soft-disabled button
@@ -131,34 +142,7 @@ export class MaterialIconButton {
       return;
     }
     if (this.href) return;
-    if (this.popoverTarget) {
-      const root = this.el.getRootNode() as Document | ShadowRoot;
-      const target = (root as Document).getElementById?.(this.popoverTarget);
-      if (target && 'togglePopover' in target) {
-        const action = this.popoverTargetAction ?? 'toggle';
-        const t = target as HTMLElement & {
-          togglePopover: (force?: boolean) => void;
-          showPopover: () => void;
-          hidePopover: () => void;
-          show?: (anchorEl?: Element) => void;
-          hide?: () => void;
-        };
-        // Opening via togglePopover() (not a native popovertarget on a real
-        // <button>) means the browser never sets ToggleEvent.source, so an
-        // anchored popover like material-menu can't find its trigger and opens
-        // top-left. Use its show(anchorEl) method to pass this element as the
-        // anchor. (Its private `invoker` field can't be poked from here — under
-        // Stencil's lazy build the host and component instance are separate.)
-        if (t.localName === 'material-menu' && typeof t.show === 'function') {
-          const isOpen = t.matches(':popover-open');
-          if (action === 'hide' || (action === 'toggle' && isOpen)) t.hide!();
-          else t.show(this.el);
-        } else if (action === 'show') t.showPopover();
-        else if (action === 'hide') t.hidePopover();
-        else t.togglePopover();
-        return;
-      }
-    }
+    if (togglePopover(this, e)) return;
     const form = resolveSubmitterForm(this.el, this.internals, this.form);
     if (!form) return;
     if (this.type === 'submit' || this.type === 'reset') {
@@ -175,6 +159,10 @@ export class MaterialIconButton {
     const isToggle = this.toggle;
     const on = isToggle && this.selected;
     const icon = on && this.selectedIcon ? this.selectedIcon : this.icon;
+    // The label of the page, and after it what the badge says, unless the label
+    // has the number in it.
+    const count = this.el.querySelector('[slot="badge"]')?.getAttribute('value');
+    const named = this.ariaLabel && !(count && this.ariaLabel.includes(count)) ? 'button badge' : undefined;
 
     const inner = (
       <span part="visual" class="shape">
@@ -182,7 +170,7 @@ export class MaterialIconButton {
         <Ripple />
         <span class="icon-wrap">
           <span class="icon" aria-hidden="true">{icon}</span>
-          <span class="badge"><slot name="badge" /></span>
+          <span class="badge" id="badge"><slot name="badge" /></span>
         </span>
       </span>
     );
@@ -199,7 +187,9 @@ export class MaterialIconButton {
           target={this.target}
           rel={rel}
           download={this.download}
+          id="button"
           aria-label={this.ariaLabel}
+          aria-labelledby={named}
           aria-pressed={isToggle ? String(this.selected) : undefined}
           aria-disabled={this.disabled || this.softDisabled ? 'true' : undefined}
           tabindex={this.disabled ? -1 : undefined}
@@ -216,8 +206,12 @@ export class MaterialIconButton {
       <button
         type={isToggle ? 'button' : this.type}
         aria-pressed={isToggle ? String(this.selected) : undefined}
+        aria-haspopup={this.ariaHasPopup}
+        aria-expanded={this.ariaExpanded}
         aria-disabled={this.softDisabled ? 'true' : undefined}
+        id="button"
         aria-label={this.ariaLabel}
+        aria-labelledby={named}
         disabled={this.disabled}
         part="button"
         data-ripple

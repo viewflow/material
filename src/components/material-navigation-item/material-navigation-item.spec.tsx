@@ -14,14 +14,14 @@ import { newSpecPage } from '@stencil/core/testing';
 import { MaterialNavigationItem } from './material-navigation-item';
 
 describe('material-navigation-item', () => {
-  it('renders a button by default with the label and icon, aria-label falling back to label', async () => {
+  it('renders a button by default with the label and icon, called by its text', async () => {
     const page = await newSpecPage({
       components: [MaterialNavigationItem],
       html: `<material-navigation-item label="Home" icon="home"></material-navigation-item>`,
     });
     const button = page.root!.shadowRoot!.querySelector('button')!;
     expect(button.getAttribute('type')).toBe('button');
-    expect(button.getAttribute('aria-label')).toBe('Home');
+    expect(button.getAttribute('aria-label')).toBeNull();
     expect(button.getAttribute('aria-current')).toBeNull();
     expect(button.querySelector('.icon')!.textContent).toBe('home');
     expect(button.querySelector('.label')!.textContent).toBe('Home');

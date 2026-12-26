@@ -20,8 +20,10 @@ import {
   State,
   h,
 } from '@stencil/core';
+import { nativeHints } from '../../utils/field';
 import { defaultDateInputFormat, gettext } from '../../utils/i18n';
 import { formatDate, fromISO } from '../../utils/date-utils';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialDateRangeFieldVariant = 'filled' | 'outlined';
 
@@ -54,6 +56,7 @@ export class MaterialDateRangeField {
 
   @Prop() variant: MaterialDateRangeFieldVariant = 'outlined';
   @Prop() label?: string;
+  @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
   @Prop() placeholder?: string;
 
   /** Range start, ISO `YYYY-MM-DD`. */
@@ -176,6 +179,10 @@ export class MaterialDateRangeField {
     this.calendar.endValue = this.pendingEnd || this.endValue;
   };
 
+  componentWillLoad() {
+    passFocus(this.el);
+  }
+
   render() {
     const okLabel = this.okLabel || gettext('OK');
     const cancelLabel = this.cancelLabel || gettext('Cancel');
@@ -190,6 +197,7 @@ export class MaterialDateRangeField {
     return (
       <Host class="block w-full">
         <material-textfield
+          {...nativeHints(this.el)}
           variant={this.variant}
           label={this.label}
           value={this.display()}
@@ -219,6 +227,7 @@ export class MaterialDateRangeField {
             icon="date_range"
             disabled={this.disabled}
             aria-label={openLabel}
+            ariaHasPopup="dialog"
             onClick={this.openDialog}
             onMouseDown={this.suppressTriggerFocus}
           />

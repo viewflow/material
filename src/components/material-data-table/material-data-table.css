@@ -119,6 +119,7 @@ material-data-table th[data-sort] button:focus-visible {
 material-data-table thead a::after,
 material-data-table th[data-sort] button::after {
   content: 'arrow_upward';
+  content: 'arrow_upward' / '';
   font-family: 'Material Symbols Outlined';
   font-weight: 400;
   font-size: 1.125rem;
@@ -143,6 +144,7 @@ material-data-table th[aria-sort='ascending'] button::after {
 material-data-table th[aria-sort='descending'] a::after,
 material-data-table th[aria-sort='descending'] button::after {
   content: 'arrow_downward';
+  content: 'arrow_downward' / '';
   opacity: 1;
 }
 

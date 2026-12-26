@@ -43,8 +43,7 @@ the Material Symbols font.
 <html lang="en" class="light">
 <head>
   <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/css/theme.css">
-  <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0">
+  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/fonts/icons.css">
   <script type="module" src="https://unpkg.com/advanced-material-web@26.52"></script>
 </head>
 <body>
@@ -59,8 +58,9 @@ the Material Symbols font.
   contrast variants. No class means the light palette. The class also sets
   `color-scheme`, so the browser's own date icons, select lists and scrollbars
   turn dark with the theme.
-- **The Material Symbols font** renders the `icon="..."` ligatures. Without it,
-  icons show as their text names.
+- **`icons.css`** loads the Material Symbols font, which renders the `icon="..."`
+  ligatures. Without it, icons show as their text names. The font is a file of the
+  package (450 KB), so the page doesn't contact Google's servers.
 
 Want the type scale and grid as ready-made classes, or using
 `material-data-table` / `material-breadcrumbs`? Add
@@ -124,8 +124,12 @@ in [`docs/frameworks.md`](docs/frameworks.md#editor-and-tooling-metadata).
 - **RTL and i18n.** Set `dir="rtl"` on any subtree and layout, animation, and
   keyboard direction follow. Strings and formats come from your `gettext` and
   `Intl`, English by default.
-- **Accessibility.** Keyboard navigation, focus rings, 48dp touch targets,
-  Windows High Contrast, and `prefers-reduced-motion` are built in.
+- **Accessibility.** WCAG 2.2 AA: names and messages for screen readers, keyboard
+  navigation, focus rings, 48dp touch targets, Windows High Contrast, and the
+  user's settings for contrast and motion are built in. What is left for the page
+  is in [`docs/accessibility.md`](docs/accessibility.md).
+- **A strict Content Security Policy.** No inline scripts or styles, no HTML from
+  strings, no requests to other servers.
 
 ## Components
 
@@ -170,7 +174,9 @@ host yourself when you want to set `placement` or `live`; the call finds it.
 
 The six classes are `light`, `dark`, and a medium- and high-contrast variant of
 each. Switch themes by changing the `<html>` class. Those class names are part of
-the public contract — `tailwind.css` keys its `dark:` variant off them.
+the public contract — `tailwind.css` keys its `dark:` variant off them. When the
+user asks the system for more contrast (`prefers-contrast: more`), `light` and
+`dark` take the colors of the high-contrast variants by themselves.
 
 With no class anywhere the light palette applies — it sits on `:root` as well —
 so forgetting the class costs you the choice, not the colors. Load the elements
@@ -302,7 +308,9 @@ Each area has a reference under `skills/material-web/references/`:
 - [i18n.md](skills/material-web/references/i18n.md) — catalogs and formats
 - [integrations.md](skills/material-web/references/integrations.md) — what you wire up (endpoints, persistence, file upload)
 
-Framework packages and editor tooling: [docs/frameworks.md](docs/frameworks.md).
+Framework packages and editor tooling: [docs/frameworks.md](docs/frameworks.md). Accessibility and
+Content Security Policy: [docs/accessibility.md](docs/accessibility.md). Vulnerabilities:
+[SECURITY.md](SECURITY.md).
 
 ## Development
 
@@ -376,6 +384,9 @@ the components, styling them through CSS custom properties, and shipping the
 bundle as-is all stay within the exception.
 
 If you do change this package, the AGPL applies to your modified version of it.
+
+The code of others inside the package is listed in
+[THIRD_PARTY_LICENSES.md](./THIRD_PARTY_LICENSES.md).
 
 The license scheme is the same as the license scheme of the GCC Runtime Library.
 The text above is a summary. Read [LICENSE_EXCEPTION](./LICENSE_EXCEPTION) for

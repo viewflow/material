@@ -22,6 +22,8 @@ import {
 } from '@stencil/core';
 import { Ripple } from '../../utils/ripple';
 import { handleFormSubmitterClick, resolveSubmitterForm } from '../../utils/form-submitter';
+import { gettext } from '../../utils/i18n';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialSplitButtonVariant = 'filled' | 'tonal' | 'elevated' | 'outlined';
 export type MaterialSplitButtonSize = 'xs' | 's' | 'm' | 'l' | 'xl';
@@ -60,7 +62,8 @@ export class MaterialSplitButton {
   @Prop() rel?: string;
   @Prop() download?: string;
   @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
-  @Prop() menuLabel = 'More options';
+  /** Name of the arrow button, and of its menu. */
+  @Prop() menuLabel = '';
 
   @Event() splitAction!: EventEmitter<void>;
   @Event() splitMenuOpen!: EventEmitter<void>;
@@ -113,6 +116,10 @@ export class MaterialSplitButton {
     else this.menuEl.show(this.trailingEl);
   };
 
+  componentWillLoad() {
+    passFocus(this.el);
+  }
+
   render() {
     const leadingInner = [
       this.icon && (
@@ -164,7 +171,7 @@ export class MaterialSplitButton {
           part="trailing"
           class="trailing"
           disabled={this.disabled}
-          aria-label={this.menuLabel}
+          aria-label={this.menuLabel || gettext('More options')}
           aria-haspopup="menu"
           aria-expanded={String(this.expanded)}
           aria-controls={this.menuId}

@@ -28,7 +28,7 @@ describe('material-navigation-rail', () => {
     });
     expect(page.root!.hasAttribute('expanded')).toBe(false);
     const nav = page.root!.shadowRoot!.querySelector('nav.shell')!;
-    expect(nav.getAttribute('aria-label')).toBe('Primary');
+    expect(nav.getAttribute('aria-label')).toBe('Main menu');
     const toggle = page.root!.shadowRoot!.querySelector('button.toggle')!;
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.getAttribute('aria-label')).toBe('Toggle navigation');

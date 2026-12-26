@@ -11,6 +11,7 @@
  */
 
 @import "../../utils/ripple.css";
+@import "../../utils/live.css";
 
 *, *::before, *::after {
   box-sizing: border-box;
@@ -173,10 +174,11 @@
   background: transparent;
 }
 
+/* In a narrow panel a long name takes more lines, nothing of it is cut. */
 .row-label {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  min-width: 0;
+  padding-block: 0.375rem;
+  overflow-wrap: anywhere;
 }
 
 .empty {

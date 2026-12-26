@@ -19,13 +19,12 @@ import { newE2EPage } from '@stencil/core/testing';
 // throws outside a real browser — see docs/agents/testing.md.
 
 describe('material-checkbox', () => {
-  it('renders unchecked by default with role=checkbox and a fallback aria-label', async () => {
+  it('renders unchecked by default with role=checkbox', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-checkbox></material-checkbox>`);
     const button = await page.find('material-checkbox >>> button');
     expect(button.getAttribute('role')).toBe('checkbox');
     expect(button.getAttribute('aria-checked')).toBe('false');
-    expect(button.getAttribute('aria-label')).toBe('checkbox');
   });
 
   it('checked reflects to aria-checked and the host attribute', async () => {

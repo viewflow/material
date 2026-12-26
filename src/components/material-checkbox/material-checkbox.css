@@ -19,6 +19,7 @@
 }
 
 :host {
+  print-color-adjust: exact; /* paper shows the state too */
   display: inline-flex;
   vertical-align: middle;
 }

@@ -21,18 +21,23 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { nativeHints } from '../../utils/field';
 import {
   defaultTimeFormat,
   defaultTimeMode,
   gettext,
   timeInputFormats,
+  rangeText,
+  withExample,
 } from '../../utils/i18n';
 import {
   formatDate,
   fromISOTime,
+  nowISOTime,
   parseDateTimeAny,
   toISOTime,
 } from '../../utils/date-utils';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialTimeFieldVariant = 'filled' | 'outlined';
 export type MaterialTimeFieldMode = '12' | '24';
@@ -65,6 +70,7 @@ export class MaterialTimeField {
   @Prop() variant: MaterialTimeFieldVariant = 'outlined';
   @Prop() name?: string;
   @Prop() label?: string;
+  @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
   /** ISO 24h `HH:MM`. Always the canonical form for form posts. */
   @Prop({ mutable: true, reflect: true }) value = '';
   /** `'12'` (AM/PM) or `'24'`. Defaults to the locale via Intl. */
@@ -124,6 +130,7 @@ export class MaterialTimeField {
   }
 
   componentWillLoad() {
+    passFocus(this.el);
     this.display = this.formatValue(this.value);
   }
 
@@ -203,13 +210,14 @@ export class MaterialTimeField {
       const hi = this.maximum ? this.toMinutes(this.maximum) : null;
       if ((lo != null && total < lo) || (hi != null && total > hi)) {
         this.error = true;
-        this.liveError = this.invalidLabel || gettext('Time outside allowed range');
+        const range = rangeText(this.formatValue(this.minimum), this.formatValue(this.maximum));
+        this.liveError = this.invalidLabel || `${gettext('Time outside allowed range')}: ${range}`;
         return;
       }
       const step = this.parsedStep();
       if (step > 1 && (total % step) !== 0) {
         this.error = true;
-        this.liveError = this.invalidLabel || gettext('Time not on allowed step');
+        this.liveError = this.invalidLabel || `${gettext('Time not on allowed step')}: ${this.precision}`;
         return;
       }
       this.value = iso;
@@ -218,7 +226,7 @@ export class MaterialTimeField {
       this.valueChange.emit({ value: iso });
     } catch {
       this.error = true;
-      this.liveError = this.invalidLabel || gettext('Invalid time');
+      this.liveError = this.invalidLabel || withExample(gettext('Invalid time'), this.formatValue(nowISOTime()));
     }
   };
 
@@ -241,6 +249,7 @@ export class MaterialTimeField {
     return (
       <Host class="block w-full">
         <material-textfield
+          {...nativeHints(this.el)}
           variant={this.variant}
           label={this.label}
           value={this.display}
@@ -260,6 +269,7 @@ export class MaterialTimeField {
             icon="schedule"
             disabled={this.disabled}
             aria-label={openLabel}
+            ariaHasPopup="dialog"
             onClick={this.openDialog}
             onMouseDown={this.suppressTriggerFocus}
           />

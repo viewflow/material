@@ -21,7 +21,7 @@ describe('material-navigation-bar', () => {
       html: `<material-navigation-bar></material-navigation-bar>`,
     });
     const nav = page.root!.shadowRoot!.querySelector('nav')!;
-    expect(nav.getAttribute('aria-label')).toBe('Primary');
+    expect(nav.getAttribute('aria-label')).toBe('Main menu');
     expect(page.root!.getAttribute('data-orientation')).toBe('vertical');
     expect(nav.classList.contains('horizontal')).toBe(false);
   });

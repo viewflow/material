@@ -32,6 +32,7 @@ material-breadcrumbs > * {
 /* Chevron separator between crumbs; mirrors with the reading direction. */
 material-breadcrumbs > * + *::before {
   content: 'chevron_right';
+  content: 'chevron_right' / '';
   font-family: 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
   font-weight: normal;
   font-size: 1.125rem;
@@ -43,6 +44,7 @@ material-breadcrumbs > * + *::before {
 
 material-breadcrumbs:dir(rtl) > * + *::before {
   content: 'chevron_left';
+  content: 'chevron_left' / '';
 }
 
 material-breadcrumbs a {

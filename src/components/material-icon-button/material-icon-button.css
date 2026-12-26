@@ -176,9 +176,7 @@
    fill — add a border to keep the shape visible; it doesn't change on
    disable, purely a visibility aid. Outlined's border is remapped onto a
    system color and, as in normal mode, dims to GrayText when disabled.
-   Selected toggle buttons lose their color-only cue (this hits "standard"
-   hardest — it never has a border), so get a Highlight border via the full
-   shorthand. */
+   Selected toggle buttons get the system's colors of a selection. */
 @media (forced-colors: active) {
   :host([variant="filled"]) [part="visual"],
   :host([variant="tonal"]) [part="visual"] {
@@ -195,8 +193,11 @@
   :host([variant="outlined"]) [part="button"][aria-disabled="true"] [part="visual"] {
     border-color: GrayText;
   }
-  :host([toggle][selected]:not([disabled]):not([soft-disabled])) [part="visual"] {
+  :host([variant][toggle][selected]:not([disabled]):not([soft-disabled])) [part="visual"] {
     border: 1px solid Highlight;
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
   }
 }
 

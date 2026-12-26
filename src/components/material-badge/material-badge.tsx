@@ -10,13 +10,17 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-import { Component, Host, Prop, h } from '@stencil/core';
+import { Component, Element, Host, Prop, h } from '@stencil/core';
+import { gettext, ownName } from '../../utils/i18n';
 
 // MD3 Badge — notification / count indicator anchored to a host icon.
 // Spec: docs/wiki/specs/google-material/badges/specs.md
 //
-//   value absent / empty → small dot (6×6dp, 3dp radius), `aria-hidden`
+//   value absent / empty → small dot (6×6dp, 3dp radius)
 //   value present        → large pill (16dp tall, 8dp radius, expands width)
+//
+// A screen reader reads it after the name of the button or item that has it:
+// the value, or "New notification" for a dot. `aria-label` says it better.
 //
 // The component renders only the visual; positioning is owned by the host's
 // `<slot name="badge">` wrapper (see material-icon-button, material-navigation-item).
@@ -40,23 +44,26 @@ export type MaterialBadgeColor = 'error' | 'primary' | 'tertiary';
   shadow: true,
 })
 export class MaterialBadge {
+  @Element() el!: HTMLElement;
+
   @Prop() value?: string;
   @Prop({ reflect: true }) color: MaterialBadgeColor = 'error';
+
+  /** The `aria-label` of the page. */
+  private label: string | null = null;
+
+  componentWillLoad() {
+    this.label = this.el.getAttribute('aria-label');
+  }
 
   render() {
     const isLarge = this.value != null && this.value !== '';
 
-    if (!isLarge) {
-      return (
-        <Host>
-          <span class="dot" aria-hidden="true"></span>
-        </Host>
-      );
-    }
+    const label = this.label ?? (isLarge ? undefined : ownName(gettext('New notification')));
 
     return (
-      <Host>
-        <span class="pill">{this.value}</span>
+      <Host role={label && 'img'} aria-label={label}>
+        <span class={isLarge ? 'pill' : 'dot'}>{this.value}</span>
       </Host>
     );
   }

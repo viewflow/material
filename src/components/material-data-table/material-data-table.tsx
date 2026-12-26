@@ -661,7 +661,7 @@ export class MaterialDataTable {
       btn.type = 'button';
       btn.className = 'row-more';
       btn.setAttribute('aria-expanded', 'false');
-      btn.setAttribute('aria-label', 'More fields');
+      btn.setAttribute('aria-label', gettext('More fields'));
       btn.textContent = 'more_horiz';
       td.appendChild(btn);
       row.appendChild(td);

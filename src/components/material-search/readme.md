@@ -21,7 +21,7 @@
 | `minChars`       | `min-chars`        |                                                                         | `number`                             | `0`         |
 | `name`           | `name`             |                                                                         | `string \| undefined`                | `undefined` |
 | `noResultsLabel` | `no-results-label` |                                                                         | `string`                             | `''`        |
-| `placeholder`    | `placeholder`      |                                                                         | `string`                             | `'Search'`  |
+| `placeholder`    | `placeholder`      | "Search" when it isn't given.                                           | `string \| undefined`                | `undefined` |
 | `queryParam`     | `query-param`      |                                                                         | `string`                             | `'q'`       |
 | `src`            | `src`              | Remote JSON endpoint; the server filters (`?q=` appended).              | `string \| undefined`                | `undefined` |
 | `upTarget`       | `up-target`        | `up-target` copied to the navigation anchor for href suggestions.       | `string \| undefined`                | `undefined` |

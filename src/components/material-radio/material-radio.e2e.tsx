@@ -24,13 +24,12 @@ import { newE2EPage } from '@stencil/core/testing';
 // property of its own (skipped here: not part of its documented contract).
 
 describe('material-radio', () => {
-  it('renders unchecked by default with role=radio, aria-checked=false, and a fallback aria-label', async () => {
+  it('renders unchecked by default with role=radio and aria-checked=false', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-radio value="a"></material-radio>`);
     const button = await page.find('material-radio >>> button');
     expect(button.getAttribute('role')).toBe('radio');
     expect(button.getAttribute('aria-checked')).toBe('false');
-    expect(button.getAttribute('aria-label')).toBe('radio');
     expect(button.getAttribute('tabindex')).toBe('0');
   });
 

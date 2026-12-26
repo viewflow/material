@@ -142,7 +142,7 @@ describe('material-date-field', () => {
     expect(changeSpy).not.toHaveBeenCalled();
     const textfieldAfter = page.root!.querySelector('material-textfield')!;
     expect(textfieldAfter.getAttribute('error')).not.toBeNull();
-    expect(textfieldAfter.getAttribute('errortext')).toBe('Date outside allowed range');
+    expect(textfieldAfter.getAttribute('errortext')).toBe('Date outside allowed range: 2024-01-01 – 2024-01-31');
   });
 
   it('unparseable typed text flags an error with the default invalid-date message', async () => {
@@ -160,7 +160,7 @@ describe('material-date-field', () => {
 
     expect(page.rootInstance.error).toBe(true);
     const textfieldAfter = page.root!.querySelector('material-textfield')!;
-    expect(textfieldAfter.getAttribute('errortext')).toBe('Invalid date');
+    expect(textfieldAfter.getAttribute('errortext')).toMatch(/^Invalid date\. Example: \d{4}-\d\d-\d\d$/);
   });
 
   it('a custom invalidLabel overrides the default parse-error message', async () => {

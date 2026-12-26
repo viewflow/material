@@ -18,6 +18,7 @@ import {
   State,
   h,
 } from '@stencil/core';
+import { Live, withAction } from '../../utils/live';
 import type { MaterialSnackbarCloseReason } from '../material-snackbar/material-snackbar';
 
 export type SnackbarPlacement = 'bottom' | 'bottom-start' | 'bottom-end';
@@ -151,7 +152,7 @@ export class MaterialSnackbarHost {
     // Force a re-announcement even if text is identical to a previous message.
     this.liveText = '';
     requestAnimationFrame(() => {
-      this.liveText = next.message;
+      this.liveText = withAction(next.message, next.actionLabel);
       requestAnimationFrame(() => {
         this.snackbarEl?.show();
         this.advancing = false;
@@ -163,7 +164,7 @@ export class MaterialSnackbarHost {
     // Stencil re-renders via `current` state; just refresh live text and reset
     // the timer by forcing duration setter on the snackbar element.
     this.liveAssertive = !!item.assertive;
-    this.liveText = item.message;
+    this.liveText = withAction(item.message, item.actionLabel);
     if (this.snackbarEl) {
       // Re-trigger auto-dismiss after an in-place update. Setting `duration`
       // only restarts the timer when the value actually changes (Stencil skips
@@ -224,14 +225,7 @@ export class MaterialSnackbarHost {
     const item = this.current;
     return (
       <Host>
-        <div
-          class="live"
-          role="status"
-          aria-live={this.liveAssertive ? 'assertive' : this.live}
-          aria-atomic="true"
-        >
-          {this.liveText}
-        </div>
+        <Live text={this.liveText} assertive={this.liveAssertive || this.live === 'assertive'} />
         <div class="slot">
           {item && (
             <material-snackbar

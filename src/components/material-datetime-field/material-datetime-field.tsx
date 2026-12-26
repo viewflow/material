@@ -22,21 +22,29 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { nativeHints } from '../../utils/field';
 import {
   datetimeInputFormats,
   defaultDatetimeFormat,
   defaultTimeMode,
   gettext,
+  rangeText,
+  withExample,
+  defaultDateInputFormat,
+  defaultTimeFormat,
 } from '../../utils/i18n';
 import {
   formatDate,
+  fromISO,
   fromISODateTime,
+  fromISOTime,
   nowISOTime,
   parseDateTimeAny,
   toISODateTime,
   todayISO,
 } from '../../utils/date-utils';
 import { isServerRendered } from '../../utils/light-dom';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialDatetimeFieldVariant = 'filled' | 'outlined';
 export type MaterialDatetimeFieldMode = '12' | '24';
@@ -77,6 +85,7 @@ export class MaterialDatetimeField {
   @Prop() variant: MaterialDatetimeFieldVariant = 'outlined';
   @Prop() name?: string;
   @Prop() label?: string;
+  @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
   /** ISO `YYYY-MM-DDTHH:MM`. Always the canonical form for form posts. */
   @Prop({ mutable: true, reflect: true }) value = '';
   /** `'12'` or `'24'`. Defaults to the locale via Intl. */
@@ -153,6 +162,7 @@ export class MaterialDatetimeField {
   }
 
   componentWillLoad() {
+    passFocus(this.el);
     if (isServerRendered(this.el)) this.low = false;
     this.display = this.formatValue(this.value);
   }
@@ -304,6 +314,18 @@ export class MaterialDatetimeField {
     this.dialog?.close('ok');
   };
 
+  /** "01.12.2026 – 31.12.2026, 09:00 – 18:00, 00:15" */
+  private limits(): string {
+    const day = (iso?: string) => iso && formatDate(defaultDateInputFormat(), fromISO(iso)!);
+    const time = (iso?: string) =>
+      iso && formatDate(defaultTimeFormat(undefined, this.effectiveMode()), fromISOTime(iso)!);
+    return [
+      rangeText(day(this.minDate), day(this.maxDate)),
+      rangeText(time(this.minTime), time(this.maxTime)),
+      this.parsedStep() > 1 && this.precision,
+    ].filter(Boolean).join(', ');
+  }
+
   private validateISO(iso: string): boolean {
     if (this.minDate && iso.slice(0, 10) < this.minDate) return false;
     if (this.maxDate && iso.slice(0, 10) > this.maxDate) return false;
@@ -375,7 +397,7 @@ export class MaterialDatetimeField {
       const iso = toISODateTime(d);
       if (!this.validateISO(iso)) {
         this.error = true;
-        this.liveError = this.invalidLabel || gettext('Datetime outside allowed range');
+        this.liveError = this.invalidLabel || `${gettext('Datetime outside allowed range')}: ${this.limits()}`;
         return;
       }
       this.value = iso;
@@ -384,7 +406,8 @@ export class MaterialDatetimeField {
       this.valueChange.emit({ value: iso });
     } catch {
       this.error = true;
-      this.liveError = this.invalidLabel || gettext('Invalid datetime');
+      this.liveError = this.invalidLabel
+        || withExample(gettext('Invalid datetime'), this.formatValue(`${todayISO()}T${nowISOTime()}`));
     }
   };
 
@@ -400,6 +423,7 @@ export class MaterialDatetimeField {
     return (
       <Host class="block w-full">
         <material-textfield
+          {...nativeHints(this.el)}
           ref={this.setTextfieldRef}
           variant={this.variant}
           label={this.label}
@@ -420,6 +444,7 @@ export class MaterialDatetimeField {
             icon="event"
             disabled={this.disabled}
             aria-label={openLabel}
+            ariaHasPopup="dialog"
             onClick={this.openDialog}
             onMouseDown={this.suppressTriggerFocus}
           />
@@ -435,6 +460,7 @@ export class MaterialDatetimeField {
         <material-dialog
           ref={this.setDialogRef}
           variant="adaptive"
+          aria-label={isDate ? gettext('Select date') : gettext('Select time')}
         >
           <div class="dtf__body">
             <material-calendar

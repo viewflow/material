@@ -19,8 +19,7 @@ describe('material-snackbar', () => {
       components: [MaterialSnackbar],
       html: `<material-snackbar message="Saved" open duration="0"></material-snackbar>`,
     });
-    const live = page.root!.shadowRoot!.querySelector('.sb-live')!;
-    expect(live.getAttribute('role')).toBe('status');
+    const live = page.root!.shadowRoot!.querySelector('[role="status"]')!;
     expect(live.textContent).toBe('Saved');
     expect(page.root!.shadowRoot!.querySelector('[part="container"]')).not.toBeNull();
   });
@@ -30,7 +29,7 @@ describe('material-snackbar', () => {
       components: [MaterialSnackbar],
       html: `<material-snackbar hosted message="Saved"></material-snackbar>`,
     });
-    expect(page.root!.shadowRoot!.querySelector('.sb-live')).toBeNull();
+    expect(page.root!.shadowRoot!.querySelector('[role="status"]')).toBeNull();
   });
 
   it('action button emits materialSnackbarAction and closes with reason=action by default', async () => {

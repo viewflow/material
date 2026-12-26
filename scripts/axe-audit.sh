@@ -13,7 +13,7 @@ OUT="${1:-/tmp/axe-results.jsonl}"
 BASE="http://localhost:8765"
 
 if [ ! -f www/axe.min.js ]; then
-  curl -sL https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js -o www/axe.min.js
+  curl -sL https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.14.1/axe.min.js -o www/axe.min.js
 fi
 
 pages=()

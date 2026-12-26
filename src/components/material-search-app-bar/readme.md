@@ -12,7 +12,7 @@
 | `ariaLabel`    | `aria-label`    |                                                                 | `string \| undefined` | `undefined` |
 | `disabled`     | `disabled`      |                                                                 | `boolean`             | `false`     |
 | `name`         | `name`          |                                                                 | `string \| undefined` | `undefined` |
-| `placeholder`  | `placeholder`   |                                                                 | `string`              | `'Search'`  |
+| `placeholder`  | `placeholder`   | "Search" when it isn't given.                                   | `string \| undefined` | `undefined` |
 | `scrollTarget` | `scroll-target` |                                                                 | `string \| undefined` | `undefined` |
 | `scrolled`     | `scrolled`      |                                                                 | `boolean`             | `false`     |
 | `searchIcon`   | `search-icon`   | Show a search icon at the leading edge of the search container. | `boolean`             | `true`      |

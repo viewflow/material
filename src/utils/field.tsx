@@ -72,6 +72,22 @@ export const Supporting: FunctionalComponent<SupportingProps> = ({ tone, text, c
 export const countOf = (value: string | undefined, max: number | undefined) =>
   typeof max === 'number' ? `${value?.length ?? 0}/${max}` : undefined;
 
+const NATIVE = [
+  'aria-label', 'autocapitalize', 'autocomplete', 'enterkeyhint', 'inputmode', 'maxlength', 'minlength', 'spellcheck',
+];
+
+/** What the page says about the text in attributes: `autocomplete`, `inputmode`
+ *  and their like. Browsers, password managers and on-screen keyboards look at
+ *  the native control alone. */
+export function nativeHints(el: Element): Record<string, unknown> {
+  const hints: Record<string, unknown> = {};
+  for (const name of NATIVE) {
+    const value = el.getAttribute(name);
+    if (value !== null) hints[name] = name === 'spellcheck' ? value !== 'false' : value;
+  }
+  return hints;
+}
+
 /** `onMouseDown` of a button that must not take the focus from the control. */
 export const keepFocus = (e: MouseEvent) => e.preventDefault();
 

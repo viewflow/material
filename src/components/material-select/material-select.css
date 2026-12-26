@@ -12,6 +12,7 @@
 
 @import "../../utils/field.css";
 @import "../../utils/field-chips.css";
+@import "../../utils/live.css";
 
 :host {
   display: block;
@@ -21,4 +22,15 @@
 
 :host([hidden]) {
   display: none;
+}
+
+/* The browser centres the text of an <input> like this, and the select stands
+   next to one: with a line height the text can be a pixel off. */
+.input {
+  overflow: hidden;
+  align-content: center;
+  line-height: normal;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: none;
 }

@@ -26,8 +26,7 @@ describe('material-snackbar-host', () => {
       html: `<material-snackbar-host placement="bottom-end" live="assertive"></material-snackbar-host>`,
     });
     expect(page.root!.getAttribute('placement')).toBe('bottom-end');
-    const live = page.root!.shadowRoot!.querySelector('.live')!;
-    expect(live.getAttribute('role')).toBe('status');
+    const live = page.root!.shadowRoot!.querySelector('[role="status"]')!;
     expect(live.getAttribute('aria-live')).toBe('assertive');
   });
 
@@ -44,7 +43,7 @@ describe('material-snackbar-host', () => {
 
     const snackbar = page.root!.shadowRoot!.querySelector('material-snackbar')!;
     expect((snackbar as unknown as { message: string }).message).toBe('Saved');
-    expect(page.root!.shadowRoot!.querySelector('.live')!.textContent).toBe('Saved');
+    expect(page.root!.shadowRoot!.querySelector('[role="status"]')!.textContent).toBe('Saved');
 
     snackbar.dispatchEvent(new CustomEvent('materialSnackbarClose', {
       detail: { reason: 'timeout' },

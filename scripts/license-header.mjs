@@ -120,6 +120,7 @@ const WRAPPER_EXTS = ['.ts', '.tsx', '.js', '.svelte'];
 const trackedFiles = () => [
   ...walk(join(root, 'src'), SOURCE_EXTS),
   ...walk(join(root, 'scripts'), ['.mjs']),
+  join(root, 'fonts/icons.css'),
   join(root, 'stencil.config.ts'),
   join(root, 'adapters/angular/src/public-api.ts'),
 ].filter(existsSync);

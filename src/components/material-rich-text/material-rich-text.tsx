@@ -23,9 +23,12 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { activateOnLabelClick, controlName } from '../../utils/form-events';
 import { Field, FieldTone, Supporting, keepFocus, markTabbed } from '../../utils/field';
+import { setHTML } from '../../utils/html';
 import { gettext } from '../../utils/i18n';
 import { Ripple } from '../../utils/ripple';
+import { passFocus } from '../../utils/focus';
 
 // Rich text editor — contenteditable with an MD3 toolbar. Scoped to CRM
 // note/description fields: inline marks, lists, links, undo. It is NOT a
@@ -33,7 +36,8 @@ import { Ripple } from '../../utils/ripple';
 //
 // Form-associated: posts the HTML string under `name`. The HTML comes from
 // the browser's editing engine — the SERVER MUST SANITIZE it before storing
-// or re-rendering (Django: nh3/bleach), same as for any user HTML.
+// or re-rendering (Django: nh3/bleach), same as for any user HTML. The editor
+// itself doesn't run what is in its `value`.
 //
 // Built on execCommand: deprecated on paper, but every engine keeps it for
 // exactly this use case, it handles selection/undo integration for free,
@@ -58,6 +62,13 @@ const LISTS: ToolbarAction[] = [
   { icon: 'format_list_numbered', label: 'Numbered list', command: 'insertOrderedList', state: 'insertOrderedList' },
 ];
 
+const UNLINK: ToolbarAction = { icon: 'link_off', label: 'Remove link', command: 'unlink' };
+const CLEAR: ToolbarAction = { icon: 'format_clear', label: 'Clear formatting', command: 'removeFormat' };
+const HISTORY: ToolbarAction[] = [
+  { icon: 'undo', label: 'Undo', command: 'undo' },
+  { icon: 'redo', label: 'Redo', command: 'redo' },
+];
+
 @Component({
   tag: 'material-rich-text',
   styleUrl: 'material-rich-text.css',
@@ -70,6 +81,7 @@ export class MaterialRichText {
 
   @Prop({ reflect: true }) name?: string;
   @Prop() label?: string;
+  @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
   @Prop() placeholder?: string;
 
   /** HTML string. Server-rendered initial content goes here. */
@@ -95,22 +107,24 @@ export class MaterialRichText {
   private defaultValue = '';
 
   componentWillLoad() {
+    passFocus(this.el);
     this.defaultValue = this.value;
   }
 
   componentDidLoad() {
     if (this.editor) {
-      this.editor.innerHTML = this.value ?? '';
+      setHTML(this.editor, this.value ?? '');
       this.refreshEmpty();
     }
     this.syncFormValue();
+    activateOnLabelClick(this.el, () => this.editor?.focus());
   }
 
   @Watch('value')
   onValueChange() {
     // External writes only — while the user types, editor DOM is the truth.
     if (this.editor && this.editor.innerHTML !== this.value) {
-      this.editor.innerHTML = this.value ?? '';
+      setHTML(this.editor, this.value ?? '');
       this.refreshEmpty();
     }
     this.syncFormValue();
@@ -136,11 +150,7 @@ export class MaterialRichText {
 
   /** Treat markup with no text and no media as empty ("<p><br></p>" & co). */
   private isEmptyHtml(html: string): boolean {
-    if (!html) return true;
-    const probe = document.createElement('div');
-    probe.innerHTML = html;
-    if (probe.querySelector('img, hr, table')) return false;
-    return (probe.textContent ?? '').trim() === '';
+    return !html || (!/<(img|hr|table)\b/i.test(html) && !html.replace(/<[^>]*>|&nbsp;|\s/g, ''));
   }
 
   private refreshEmpty() {
@@ -239,7 +249,6 @@ export class MaterialRichText {
       <button
         type="button"
         class={pressed ? 'tb-btn pressed' : 'tb-btn'}
-        aria-label={gettext(a.label)}
         aria-pressed={a.state ? String(pressed) : undefined}
         title={gettext(a.label)}
         disabled={this.disabled || this.readOnly}
@@ -268,7 +277,6 @@ export class MaterialRichText {
             <button
               type="button"
               class={this.linkBarOpen ? 'tb-btn pressed' : 'tb-btn'}
-              aria-label={gettext('Insert link')}
               title={gettext('Insert link')}
               aria-expanded={this.linkBarOpen ? 'true' : 'false'}
               disabled={this.disabled || this.readOnly}
@@ -279,60 +287,11 @@ export class MaterialRichText {
               <Ripple />
               <span class="tb-icon" aria-hidden="true">link</span>
             </button>
-            <button
-              type="button"
-              class="tb-btn"
-              aria-label={gettext('Remove link')}
-              title={gettext('Remove link')}
-              disabled={this.disabled || this.readOnly}
-              onMouseDown={keepFocus}
-              onClick={() => this.exec('unlink')}
-              data-ripple
-            >
-              <Ripple />
-              <span class="tb-icon" aria-hidden="true">link_off</span>
-            </button>
+            {this.toolbarButton(UNLINK)}
             <span class="tb-divider" aria-hidden="true"></span>
-            <button
-              type="button"
-              class="tb-btn"
-              aria-label={gettext('Clear formatting')}
-              title={gettext('Clear formatting')}
-              disabled={this.disabled || this.readOnly}
-              onMouseDown={keepFocus}
-              onClick={() => this.exec('removeFormat')}
-              data-ripple
-            >
-              <Ripple />
-              <span class="tb-icon" aria-hidden="true">format_clear</span>
-            </button>
+            {this.toolbarButton(CLEAR)}
             <span class="tb-spacer"></span>
-            <button
-              type="button"
-              class="tb-btn"
-              aria-label={gettext('Undo')}
-              title={gettext('Undo')}
-              disabled={this.disabled || this.readOnly}
-              onMouseDown={keepFocus}
-              onClick={() => this.exec('undo')}
-              data-ripple
-            >
-              <Ripple />
-              <span class="tb-icon" aria-hidden="true">undo</span>
-            </button>
-            <button
-              type="button"
-              class="tb-btn"
-              aria-label={gettext('Redo')}
-              title={gettext('Redo')}
-              disabled={this.disabled || this.readOnly}
-              onMouseDown={keepFocus}
-              onClick={() => this.exec('redo')}
-              data-ripple
-            >
-              <Ripple />
-              <span class="tb-icon" aria-hidden="true">redo</span>
-            </button>
+            {HISTORY.map((a) => this.toolbarButton(a))}
           </div>
 
           {this.linkBarOpen && (
@@ -345,7 +304,7 @@ export class MaterialRichText {
                 value={this.linkUrl}
                 onInput={(e: InputEvent) => (this.linkUrl = (e.target as HTMLInputElement).value)}
               />
-              <button type="submit" class="tb-btn" aria-label={gettext('Apply link')}>
+              <button type="submit" class="tb-btn" title={gettext('Apply link')}>
                 <span class="tb-icon" aria-hidden="true">check</span>
               </button>
             </form>
@@ -359,10 +318,15 @@ export class MaterialRichText {
               contentEditable={!this.disabled && !this.readOnly}
               role="textbox"
               aria-multiline="true"
-              aria-labelledby={this.label ? 'label' : undefined}
+              tabindex={this.readOnly ? 0 : undefined}
+              aria-label={controlName(this)}
+              aria-labelledby={this.label && !this.ariaLabel ? 'label' : undefined}
+              aria-readonly={this.readOnly ? 'true' : undefined}
+              aria-disabled={this.disabled ? 'true' : undefined}
               aria-required={this.required ? 'true' : undefined}
               aria-invalid={this.error ? 'true' : undefined}
               aria-describedby={subText ? 'description' : undefined}
+              aria-placeholder={this.placeholder}
               onInput={this.handleInput}
               onFocus={this.handleFocus}
               onBlur={this.handleBlur}

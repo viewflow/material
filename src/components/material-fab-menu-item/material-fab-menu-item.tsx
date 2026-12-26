@@ -82,8 +82,9 @@ export class MaterialFabMenuItem {
       const rel =
         this.rel ?? (this.target === '_blank' ? 'noopener noreferrer' : undefined);
       return (
-        <Host role="menuitem">
+        <Host role="none">
           <a
+            role="menuitem"
             href={this.href}
             target={this.target}
             rel={rel}
@@ -102,9 +103,10 @@ export class MaterialFabMenuItem {
     }
 
     return (
-      <Host role="menuitem">
+      <Host role="none">
         <button
           type="button"
+          role="menuitem"
           disabled={this.disabled}
           aria-label={this.ariaLabel}
           part="item"

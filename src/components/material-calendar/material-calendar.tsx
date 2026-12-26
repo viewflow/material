@@ -24,6 +24,7 @@ import {
 } from '@stencil/core';
 import {
   firstDayOfWeek as i18nFirstDayOfWeek,
+  fullDate,
   monthNames,
   weekdayNames,
   gettext,
@@ -389,9 +390,10 @@ export class MaterialCalendar {
   }
 
   private handleDaysKeyDown(e: KeyboardEvent, focused: HTMLElement) {
+    const right = getComputedStyle(this.el).direction === 'rtl' ? -1 : 1;
     switch (e.key) {
-      case 'ArrowLeft':  e.preventDefault(); this.moveFocus(-1); return;
-      case 'ArrowRight': e.preventDefault(); this.moveFocus(1); return;
+      case 'ArrowLeft':  e.preventDefault(); this.moveFocus(-right); return;
+      case 'ArrowRight': e.preventDefault(); this.moveFocus(right); return;
       case 'ArrowUp':    e.preventDefault(); this.moveFocus(-7); return;
       case 'ArrowDown':  e.preventDefault(); this.moveFocus(7); return;
       case 'PageUp':
@@ -508,11 +510,11 @@ export class MaterialCalendar {
       state === 'active' ? 'arrow_drop_up' : 'arrow_drop_down';
     return (
       <header class="cal__header">
-        <div class="cal__title">
+        <div class="cal__title" aria-live="polite">
           <button
             type="button"
             class={`cal__title-btn is-${monthState}`}
-            aria-pressed={monthState === 'active' ? 'true' : 'false'}
+            aria-expanded={monthState === 'active' ? 'true' : 'false'}
             data-ripple
             onClick={this.toggleMonths}
           >
@@ -531,7 +533,7 @@ export class MaterialCalendar {
           <button
             type="button"
             class={`cal__title-btn is-${yearState}`}
-            aria-pressed={yearState === 'active' ? 'true' : 'false'}
+            aria-expanded={yearState === 'active' ? 'true' : 'false'}
             data-ripple
             onClick={this.toggleYears}
           >
@@ -570,9 +572,10 @@ export class MaterialCalendar {
   private renderDays() {
     const { year, month } = this.parseDisplay();
     const fdow = this.fdow();
-    const weekdays = weekdayNames('narrow', this.locale || undefined);
-    const orderedWeekdays: string[] = [];
-    for (let i = 0; i < 7; i++) orderedWeekdays.push(weekdays[(fdow + i) % 7]);
+    const locale = this.locale || undefined;
+    const letters = weekdayNames('narrow', locale);
+    const weekdays = weekdayNames('long', locale);
+    const order = Array.from({ length: 7 }, (_, i) => (fdow + i) % 7);
 
     const today = todayISO();
     const cells: { iso: string; day: number; outside: boolean }[] = [];
@@ -627,11 +630,12 @@ export class MaterialCalendar {
       <div
         class="cal__grid"
         role="grid"
+        aria-label={`${monthNames('long', locale)[month]} ${year}`}
         onMouseLeave={this.range ? () => (this.hoverDate = '') : undefined}
       >
         <div class="cal__weekdays" role="row">
-          {orderedWeekdays.map((name) => (
-            <span class="cal__weekday" role="columnheader">{name}</span>
+          {order.map((i) => (
+            <span class="cal__weekday" role="columnheader" aria-label={weekdays[i]}>{letters[i]}</span>
           ))}
         </div>
         {weeks.map((week) => (
@@ -641,6 +645,7 @@ export class MaterialCalendar {
               const selected = this.range
                 ? (c.iso === this.startValue || c.iso === this.endValue)
                 : c.iso === this.value;
+              const inBand = hasBand && c.iso >= bandStart && c.iso <= bandEnd;
               const isToday = c.iso === today;
               const tabIndex = c.iso === focusISO ? 0 : -1;
               const showFocusRing = this.keyboardModality && c.iso === focusISO;
@@ -658,12 +663,15 @@ export class MaterialCalendar {
                 hasBand && c.iso === bandEnd ? 'range-cap-end' : '',
               ].filter(Boolean).join(' ');
               return (
-                // aria-selected lives on the gridcell, not the button.
-                <div class={cellCls} role="gridcell" aria-selected={selected ? 'true' : 'false'}>
+                // aria-selected lives on the gridcell; the button, which has the
+                // focus, can only be pressed.
+                <div class={cellCls} role="gridcell" aria-selected={selected || inBand ? 'true' : 'false'}>
                   <button
                     type="button"
                     class={cls}
                     data-iso={c.iso}
+                    aria-label={fullDate(fromISO(c.iso)!, locale)}
+                    aria-pressed={selected ? 'true' : undefined}
                     aria-current={isToday ? 'date' : undefined}
                     disabled={disabled}
                     tabIndex={tabIndex}

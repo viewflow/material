@@ -20,7 +20,8 @@ interface FieldChipProps {
   onRemove: (e: MouseEvent) => void;
 }
 
-/** A selected value inside a field: Google's input chip. */
+/** A selected value inside a field: Google's input chip. The control of the
+ *  field takes over the focus when the button goes. */
 export const FieldChip: FunctionalComponent<FieldChipProps> = ({ label, disabled, onRemove }) => (
   <span class="chip">
     <span class="chip-label">{label}</span>
@@ -29,7 +30,11 @@ export const FieldChip: FunctionalComponent<FieldChipProps> = ({ label, disabled
       class="chip-remove"
       aria-label={`${gettext('Remove')} ${label}`}
       disabled={disabled}
-      onClick={onRemove}
+      onClick={(e: MouseEvent) => {
+        const root = (e.currentTarget as Element).getRootNode() as ShadowRoot;
+        if (root.activeElement === e.currentTarget) root.getElementById('input')?.focus();
+        onRemove(e);
+      }}
       onMouseDown={keepFocus}
     >
       <span class="icon" aria-hidden="true">close</span>

@@ -21,7 +21,9 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { controlName } from '../../utils/form-events';
 import { gettext } from '../../utils/i18n';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialFileFieldVariant = 'filled' | 'outlined';
 
@@ -58,16 +60,15 @@ export class MaterialFileField {
   @Prop({ mutable: true, reflect: true }) disabled = false;
   @Prop({ reflect: true }) required = false;
   @Prop() label?: string;
+  @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
   @Prop() helpText?: string;
   @Prop() errorText?: string;
   @Prop({ reflect: true }) error = false;
 
-  // aria-labels — caller supplies localized strings. Empty default keeps the
-  // component free of hardcoded English; icon-button falls back to its icon
-  // name when the label is empty.
+  /** Names of the buttons (defaults resolve through gettext / Django jsi18n). */
   @Prop() changeLabel = '';
+  /** Pressed while the file is going to be removed. */
   @Prop() clearLabel = '';
-  @Prop() undoLabel = '';
   @Prop() downloadLabel = '';
 
   // Locally-picked files (empty until the user chooses via the picker).
@@ -162,6 +163,10 @@ export class MaterialFileField {
     this.openPicker();
   };
 
+  componentWillLoad() {
+    passFocus(this.el);
+  }
+
   render() {
     // Show every picked file name (joined) so `multiple` selections are all
     // visible, not just the first.
@@ -177,6 +182,7 @@ export class MaterialFileField {
         <material-textfield
           variant={this.variant}
           label={this.label}
+          aria-label={controlName(this)}
           value={displayName}
           readOnly
           disabled={this.disabled}
@@ -192,7 +198,7 @@ export class MaterialFileField {
               href={this.currentUrl}
               target="_blank"
               rel="noopener"
-              aria-label={this.downloadLabel || undefined}
+              aria-label={this.downloadLabel || gettext('Download file')}
               onClick={(e: MouseEvent) => e.stopPropagation()}
               class="download"
             >
@@ -209,10 +215,7 @@ export class MaterialFileField {
               icon="close"
               selected-icon="undo"
               disabled={this.disabled}
-              aria-label={
-                (this.pendingClear ? this.undoLabel : this.clearLabel) ||
-                undefined
-              }
+              aria-label={this.clearLabel || gettext('Remove file')}
               onSelectedChange={this.handleClearToggle as any}
               // The toggle icon-button dispatches its own native
               // input/change on selection — stop them here so a clear/undo
@@ -228,7 +231,7 @@ export class MaterialFileField {
             variant="standard"
             icon={hasFile ? 'edit' : 'attach_file'}
             disabled={this.disabled}
-            aria-label={this.changeLabel || undefined}
+            aria-label={this.changeLabel || gettext('Choose file')}
             onClick={this.handleChangeClick}
           />
         </material-textfield>

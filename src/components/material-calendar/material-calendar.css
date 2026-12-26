@@ -15,7 +15,9 @@
 /* MD3 calendar — 360×456dp container, 7-column day grid, 4×3 month/year grid. */
 
 :host {
+  print-color-adjust: exact; /* paper shows the state too */
   display: inline-block;
+  max-width: 100%;
   font-family: inherit;
   color: var(--md-sys-color-on-surface);
 }
@@ -24,6 +26,7 @@
 
 .cal {
   width: 22.5rem;
+  max-width: 100%;
   height: 28.5rem;
   background: var(--md-sys-color-surface-container-high);
   border-radius: 1rem;
@@ -144,7 +147,7 @@
 
 .cal__weekdays {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   align-items: center;
   height: 2rem;
   /* Fixed strip at the top of the day-grid flex column. */
@@ -171,7 +174,7 @@
    reproducing the old grid-auto-rows:1fr stretch. */
 .cal__week {
   display: grid;
-  grid-template-columns: repeat(7, 1fr);
+  grid-template-columns: repeat(7, minmax(0, 1fr));
   align-items: center;
   /* stretch (not center) so the range band on a cell spans its full
      column; the cell itself centers the 40dp day button. */
@@ -230,9 +233,10 @@
   border: 0;
   margin: 0;
   padding: 0;
-  width: 2.5rem;
+  width: 100%;
+  max-width: 2.5rem;
   height: 2.5rem;
-  border-radius: 50%;
+  border-radius: 1.25rem;
   font: inherit;
   font-size: 0.875rem;
   line-height: 1.25rem;

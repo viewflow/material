@@ -10,6 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import "../../utils/live.css";
+
 /* Page-level snackbar viewport. Fixed at the bottom; placement attribute
    shifts the inline alignment. z-index sits above FAB (per MD3 guideline).
    Uses safe-area-inset-bottom so iOS home indicator doesn't overlap. */
@@ -35,18 +37,6 @@
 
 .slot {
   display: contents;
-}
-
-.live {
-  position: absolute;
-  width: 0.0625rem;
-  height: 0.0625rem;
-  padding: 0;
-  margin: -0.0625rem;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
-  border: 0;
 }
 
 /* `hidden` is a global attribute, but a :host display declaration outranks the

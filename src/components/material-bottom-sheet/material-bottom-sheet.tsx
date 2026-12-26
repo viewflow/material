@@ -22,7 +22,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
-import { ensureDialogTriggersInstalled } from '../../utils/dialog-triggers';
+import { ensureDialogTriggersInstalled, openDialog } from '../../utils/dialog-triggers';
 import { gettext } from '../../utils/i18n';
 
 export type MaterialBottomSheetVariant = 'modal' | 'standard';
@@ -62,6 +62,9 @@ export class MaterialBottomSheet {
   /** Modal only: when false, Esc / scrim click / swipe-down do not close. */
   @Prop() dismissible = true;
 
+  /** Names it for a screen reader. Without it that is the first heading. */
+  @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
+
   /** Mirrors the native dialog.returnValue after close. */
   @Prop({ mutable: true }) returnValue = '';
 
@@ -98,8 +101,7 @@ export class MaterialBottomSheet {
     if (!dlg) return;
     if (open && !dlg.open) {
       this.expanded = false;
-      if (this.variant === 'modal') dlg.showModal();
-      else dlg.show();
+      openDialog(this.el, dlg, this.variant === 'modal');
       this.materialSheetOpen.emit();
     } else if (!open && dlg.open) {
       dlg.close(this.returnValue);
@@ -155,8 +157,7 @@ export class MaterialBottomSheet {
     if (el && this.open && !el.open) {
       requestAnimationFrame(() => {
         if (this.open && this.dialog && !this.dialog.open) {
-          if (this.variant === 'modal') this.dialog.showModal();
-          else this.dialog.show();
+          openDialog(this.el, this.dialog, this.variant === 'modal');
           this.materialSheetOpen.emit();
         }
       });

@@ -117,7 +117,7 @@ export class MaterialNavigationGroup {
           {...layoutChange(this.oldWidth)}
           aria-expanded={expanded && this.open ? 'true' : 'false'}
           aria-controls={expanded ? 'group-items' : undefined}
-          aria-label={this.ariaLabel ?? this.label}
+          aria-label={this.ariaLabel}
           data-ripple
           onClick={this.handleClick}
         >

@@ -13,6 +13,8 @@
 import { Component, Element, Prop, Watch, AttachInternals, h } from '@stencil/core';
 import { Ripple } from '../../utils/ripple';
 import { handleFormSubmitterClick, resolveSubmitterForm } from '../../utils/form-submitter';
+import { linkPopover, togglePopover } from '../../utils/popover-target';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialFabSize = 'small' | 'medium' | 'large';
 export type MaterialFabVariant =
@@ -84,6 +86,10 @@ export class MaterialFab {
     this.el.toggleAttribute('extended', this.isExtended);
   }
 
+  componentWillLoad() {
+    passFocus(this.el);
+  }
+
   connectedCallback() {
     // Set before the first paint so a FAB that starts extended doesn't
     // animate in from the collapsed state.
@@ -123,37 +129,17 @@ export class MaterialFab {
     else this.el.removeAttribute('near-end');
   };
 
+  componentDidRender() {
+    linkPopover(this);
+  }
+
   private handleClick = (e: MouseEvent) => {
     if (this.disabled) {
       e.preventDefault();
       return;
     }
     if (this.href) return;
-    if (this.popoverTarget) {
-      const root = this.el.getRootNode() as Document | ShadowRoot;
-      const target = (root as Document).getElementById?.(this.popoverTarget);
-      if (target && 'togglePopover' in target) {
-        const action = this.popoverTargetAction ?? 'toggle';
-        const t = target as HTMLElement & {
-          togglePopover: (force?: boolean) => void;
-          showPopover: () => void;
-          hidePopover: () => void;
-          show?: (anchorEl?: Element) => void;
-          hide?: () => void;
-        };
-        // togglePopover() doesn't set ToggleEvent.source, so an anchored
-        // material-menu opens top-left. Use its show(anchorEl) method to pass
-        // this element as the anchor.
-        if (t.localName === 'material-menu' && typeof t.show === 'function') {
-          const isOpen = t.matches(':popover-open');
-          if (action === 'hide' || (action === 'toggle' && isOpen)) t.hide!();
-          else t.show(this.el);
-        } else if (action === 'show') t.showPopover();
-        else if (action === 'hide') t.hidePopover();
-        else t.togglePopover();
-        return;
-      }
-    }
+    if (togglePopover(this, e)) return;
     const form = resolveSubmitterForm(this.el, this.internals, this.form);
     if (!form) return;
     if (this.type === 'submit' || this.type === 'reset') {

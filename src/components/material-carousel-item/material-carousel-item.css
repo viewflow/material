@@ -18,7 +18,6 @@
   display: block;
   width: var(--carousel-large-width, 18.75rem);
   height: var(--carousel-row-height, 13.75rem);
-  outline: none;
 }
 
 [part="surface"] {
@@ -38,6 +37,7 @@
   border: 0;
   padding: 0;
   cursor: default;
+  outline: none;
   transition: box-shadow var(--md-motion-effects);
 }
 
@@ -61,9 +61,10 @@ button[part="surface"] {
 [part="text"] {
   position: absolute;
   inset: auto 0 0 0;
-  padding: 0.75rem 1rem;
+  /* Under the text it is dark enough for white letters on any picture, 4.5:1. */
+  padding: 2.5rem 1rem 0.75rem;
   z-index: 1;
-  background: linear-gradient(transparent, rgb(0 0 0 / .55));
+  background: linear-gradient(transparent, rgb(0 0 0 / .6) 2.5rem);
   color: #fff;
   pointer-events: none;
 }
@@ -115,9 +116,7 @@ slot[name="supporting"] {
 :host([href]) [part="surface"]:hover [part="state-layer"],
 :host([clickable]) [part="surface"]:hover [part="state-layer"] { opacity: .08; }
 
-:host([href]) [part="surface"]:focus-visible [part="state-layer"],
-:host([clickable]) [part="surface"]:focus-visible [part="state-layer"],
-:host(:focus-visible) [part="state-layer"] { opacity: .10; }
+[part="surface"]:focus-visible [part="state-layer"] { opacity: .10; }
 
 /* Hover elevation — actionable only */
 :host([href]) [part="surface"]:hover,
@@ -126,9 +125,7 @@ slot[name="supporting"] {
 }
 
 /* Focus ring */
-:host([href]) [part="surface"]:focus-visible,
-:host([clickable]) [part="surface"]:focus-visible,
-:host(:focus-visible) [part="surface"] {
+[part="surface"]:focus-visible {
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
   animation: var(--md-focus-ring-animation);

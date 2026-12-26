@@ -21,7 +21,9 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { dispatchNativeEvents } from '../../utils/form-events';
+import { controlName, dispatchNativeEvents } from '../../utils/form-events';
+import { gettext } from '../../utils/i18n';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialSliderSize = 'xs' | 's' | 'm' | 'l' | 'xl';
 export type MaterialSliderOrientation = 'horizontal' | 'vertical';
@@ -83,6 +85,7 @@ export class MaterialSlider {
   private defaultHigh?: number;
 
   componentWillLoad() {
+    passFocus(this.el);
     this.defaultValue = this.value;
     this.defaultLow = this.valueLow;
     this.defaultHigh = this.valueHigh;
@@ -128,7 +131,7 @@ export class MaterialSlider {
     if (this.error) {
       this.internals.setValidity(
         { customError: true },
-        this.errorText || 'Invalid',
+        this.errorText || gettext('Invalid'),
       );
     } else {
       this.internals.setValidity({});
@@ -347,7 +350,14 @@ export class MaterialSlider {
     });
   }
 
-  private renderThumb(thumb: Thumb, descId?: string, labelId?: string) {
+  /** Each of two thumbs says which one it is. */
+  private thumbName(thumb: Thumb) {
+    const name = controlName(this) ?? this.label;
+    if (!this.isRange()) return name;
+    return [name, thumb === 'low' ? gettext('From') : gettext('To')].filter(Boolean).join(': ');
+  }
+
+  private renderThumb(thumb: Thumb, descId?: string) {
     const v =
       thumb === 'high'
         ? this.valueHigh!
@@ -366,8 +376,7 @@ export class MaterialSlider {
         aria-valuemax={this.max}
         aria-valuenow={v}
         aria-valuetext={this.formatValue(v)}
-        aria-label={this.ariaLabel}
-        aria-labelledby={!this.ariaLabel && labelId ? labelId : undefined}
+        aria-label={this.thumbName(thumb)}
         aria-disabled={this.disabled ? 'true' : null}
         aria-readonly={this.readonly ? 'true' : null}
         aria-required={this.required ? 'true' : null}
@@ -407,12 +416,11 @@ export class MaterialSlider {
 
     const subText = this.error ? this.errorText : this.helpText;
     const subId = subText ? 'sub' : undefined;
-    const labelId = this.label ? 'label' : undefined;
 
     return (
       <div class="root">
         {this.label && (
-          <span id={labelId} part="label" class="label">
+          <span part="label" class="label">
             {this.label}{this.required && <span class="required-mark" aria-hidden="true">*</span>}
           </span>
         )}
@@ -443,8 +451,8 @@ export class MaterialSlider {
             {this.renderTickLabels()}
           </div>
 
-          {this.renderThumb('low', subId, labelId)}
-          {range && this.renderThumb('high', subId, labelId)}
+          {this.renderThumb('low', subId)}
+          {range && this.renderThumb('high', subId)}
         </div>
 
         {subText && (

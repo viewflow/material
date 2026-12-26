@@ -10,12 +10,14 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+import { Build } from '@stencil/core';
+
 /**
  * i18n shim with three-tier resolution:
  *
- *   1. Django  — if `window.django.jsi18n_initialized` is true, defer to the
- *      page-loaded `gettext` / `pgettext` / `get_format` / `interpolate` so
- *      existing Django translation catalogs Just Work.
+ *   1. Django  — if `window.django.jsi18n_initialized` is true or the page has
+ *      `get_format`, defer to the page-loaded `gettext` / `pgettext` /
+ *      `get_format` so existing Django translation catalogs Just Work.
  *   2. Intl    — locale data derived from `Intl.DateTimeFormat` /
  *      `Intl.Locale` for month names, weekday names, first day of week.
  *   3. Hard    — English defaults for free-form labels (e.g. "OK", "Cancel").
@@ -55,9 +57,12 @@ interface I18nWindow extends Window {
   get_format?: GetFormatFn;
 }
 
+// `jquery.init.js` of Django's admin, which many form widgets bring along, makes
+// a new `window.django` without the flag. The functions stay.
 function djangoReady(): boolean {
-  return typeof window !== 'undefined'
-    && !!(window as I18nWindow).django?.jsi18n_initialized;
+  if (typeof window === 'undefined') return false;
+  const { django, get_format } = window as I18nWindow;
+  return !!(django?.jsi18n_initialized || get_format);
 }
 
 export function gettext(msg: string): string {
@@ -67,6 +72,21 @@ export function gettext(msg: string): string {
   }
   return msg;
 }
+
+/** A name that a component gives the element itself. Rendered on the server, where
+ *  no catalog is, it would stay English: the browser takes it for the one of the
+ *  page. So there the element has none yet. */
+export const ownName = (text: string) =>
+  Build.isServer && !Build.isTesting ? undefined : text;
+
+// An error has to say how it is done right (WCAG 3.3.3).
+
+/** "9:00 – 18:00", "… – 100", or nothing without limits. */
+export const rangeText = (from?: string, to?: string) =>
+  from || to ? `${from || '…'} – ${to || '…'}` : '';
+
+export const withExample = (error: string, example: string) =>
+  `${error}. ${gettext('Example: %s').replace('%s', example)}`;
 
 export function pgettext(ctx: string, msg: string): string {
   if (djangoReady()) {
@@ -170,6 +190,16 @@ export function weekdayNames(
   const fmt = new Intl.DateTimeFormat(pageLocale(locale), { weekday: style });
   // 2000-01-02 was a Sunday → walk 7 days starting there.
   return Array.from({ length: 7 }, (_, i) => capitalize(fmt.format(new Date(2000, 0, 2 + i))));
+}
+
+/** "Monday, August 17, 2026": a day as a screen reader has to say it. */
+export function fullDate(date: Date, locale?: string): string {
+  return new Intl.DateTimeFormat(pageLocale(locale), {
+    dateStyle: 'full',
+    // The one that the calendar shows, whatever the locale prefers.
+    calendar: 'gregory',
+    numberingSystem: 'latn',
+  } as Intl.DateTimeFormatOptions).format(date);
 }
 
 export function firstDayOfWeek(locale?: string): number {

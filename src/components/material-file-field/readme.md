@@ -7,24 +7,24 @@
 
 ## Properties
 
-| Property            | Attribute        | Description | Type                     | Default      |
-| ------------------- | ---------------- | ----------- | ------------------------ | ------------ |
-| `accept`            | `accept`         |             | `string \| undefined`    | `undefined`  |
-| `changeLabel`       | `change-label`   |             | `string`                 | `''`         |
-| `clearLabel`        | `clear-label`    |             | `string`                 | `''`         |
-| `currentName`       | `current-name`   |             | `string \| undefined`    | `undefined`  |
-| `currentUrl`        | `current-url`    |             | `string \| undefined`    | `undefined`  |
-| `disabled`          | `disabled`       |             | `boolean`                | `false`      |
-| `downloadLabel`     | `download-label` |             | `string`                 | `''`         |
-| `error`             | `error`          |             | `boolean`                | `false`      |
-| `errorText`         | `error-text`     |             | `string \| undefined`    | `undefined`  |
-| `helpText`          | `help-text`      |             | `string \| undefined`    | `undefined`  |
-| `label`             | `label`          |             | `string \| undefined`    | `undefined`  |
-| `multiple`          | `multiple`       |             | `boolean`                | `false`      |
-| `name` _(required)_ | `name`           |             | `string`                 | `undefined`  |
-| `required`          | `required`       |             | `boolean`                | `false`      |
-| `undoLabel`         | `undo-label`     |             | `string`                 | `''`         |
-| `variant`           | `variant`        |             | `"filled" \| "outlined"` | `'outlined'` |
+| Property            | Attribute        | Description                                                              | Type                     | Default      |
+| ------------------- | ---------------- | ------------------------------------------------------------------------ | ------------------------ | ------------ |
+| `accept`            | `accept`         |                                                                          | `string \| undefined`    | `undefined`  |
+| `ariaLabel`         | `aria-label`     |                                                                          | `string \| undefined`    | `undefined`  |
+| `changeLabel`       | `change-label`   | Names of the buttons (defaults resolve through gettext / Django jsi18n). | `string`                 | `''`         |
+| `clearLabel`        | `clear-label`    | Pressed while the file is going to be removed.                           | `string`                 | `''`         |
+| `currentName`       | `current-name`   |                                                                          | `string \| undefined`    | `undefined`  |
+| `currentUrl`        | `current-url`    |                                                                          | `string \| undefined`    | `undefined`  |
+| `disabled`          | `disabled`       |                                                                          | `boolean`                | `false`      |
+| `downloadLabel`     | `download-label` |                                                                          | `string`                 | `''`         |
+| `error`             | `error`          |                                                                          | `boolean`                | `false`      |
+| `errorText`         | `error-text`     |                                                                          | `string \| undefined`    | `undefined`  |
+| `helpText`          | `help-text`      |                                                                          | `string \| undefined`    | `undefined`  |
+| `label`             | `label`          |                                                                          | `string \| undefined`    | `undefined`  |
+| `multiple`          | `multiple`       |                                                                          | `boolean`                | `false`      |
+| `name` _(required)_ | `name`           |                                                                          | `string`                 | `undefined`  |
+| `required`          | `required`       |                                                                          | `boolean`                | `false`      |
+| `variant`           | `variant`        |                                                                          | `"filled" \| "outlined"` | `'outlined'` |
 
 
 ## Events

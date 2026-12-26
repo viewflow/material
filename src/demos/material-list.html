@@ -6,8 +6,7 @@
   <title>material-list — advanced-material-web</title>
   <link rel="stylesheet" href="/static/material/theme.css" />
   <link rel="stylesheet" href="/static/material/material.css" />
-  <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" />
+  <link rel="stylesheet" href="/static/material/fonts/icons.css" />
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
 </head>
@@ -175,13 +174,13 @@
     <section class="space-y-3">
       <h2 class="text-lg font-semibold">Trailing badges — unread / count indicators</h2>
       <material-list segmented class="rounded-3xl bg-surface-container p-2">
-        <material-list-item label="All inboxes" leading-icon="inbox" aria-label="All inboxes, 24 unread">
+        <material-list-item label="All inboxes" leading-icon="inbox">
           <material-badge slot="trailing" value="24"></material-badge>
         </material-list-item>
-        <material-list-item label="Personal" leading-icon="person" aria-label="Personal, new">
+        <material-list-item label="Personal" leading-icon="person">
           <material-badge slot="trailing"></material-badge>
         </material-list-item>
-        <material-list-item label="Promotions" leading-icon="local_offer" aria-label="Promotions, 999+ unread">
+        <material-list-item label="Promotions" leading-icon="local_offer">
           <material-badge slot="trailing" value="999+"></material-badge>
         </material-list-item>
         <material-list-item label="Updates" leading-icon="campaign"></material-list-item>

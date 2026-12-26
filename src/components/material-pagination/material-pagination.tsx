@@ -11,7 +11,7 @@
  */
 
 import { Component, Element, Event, EventEmitter, Host, Prop, h } from '@stencil/core';
-import { gettext } from '../../utils/i18n';
+import { gettext, ownName } from '../../utils/i18n';
 import { Ripple } from '../../utils/ripple';
 
 // Pagination — 40dp round page targets with ellipsis windowing, prev/next
@@ -153,7 +153,7 @@ export class MaterialPagination {
   }
 
   render() {
-    const label = this.navigationLabel ?? this.el.getAttribute('aria-label') ?? gettext('Pagination');
+    const label = this.navigationLabel ?? this.el.getAttribute('aria-label') ?? ownName(gettext('Pagination'));
     return (
       <Host role="navigation" aria-label={label}>
         {this.navTarget(-1)}

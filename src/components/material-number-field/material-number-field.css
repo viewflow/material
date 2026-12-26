@@ -12,5 +12,5 @@
 
 /* Light-DOM container — visual look comes from material-textfield. */
 
-material-number-field { display: block; }
-material-number-field[hidden] { display: none; }
+:where(material-number-field) { display: block; }
+:where(material-number-field)[hidden] { display: none; }

@@ -11,6 +11,7 @@
  */
 
 import { Component, Element, Host, Prop, State, h } from '@stencil/core';
+import { gettext } from '../../utils/i18n';
 import { Ripple } from '../../utils/ripple';
 
 export type MaterialCarouselItemAspect = '16:9' | '9:16' | '1:1' | '3:4';
@@ -19,9 +20,7 @@ export type MaterialCarouselItemAspect = '16:9' | '9:16' | '1:1' | '3:4';
   tag: 'material-carousel-item',
   styleUrl: 'material-carousel-item.css',
   // delegatesFocus so the carousel's roving arrow-key `item.focus()` lands on
-  // the inner <a>/<button> (link/clickable variants) rather than being a
-  // no-op on the non-focusable host. The plain variant keeps its host
-  // tabindex and is focused directly.
+  // the surface rather than being a no-op on the non-focusable host.
   shadow: { delegatesFocus: true },
 })
 export class MaterialCarouselItem {
@@ -34,6 +33,8 @@ export class MaterialCarouselItem {
   @Prop({ reflect: true }) clickable = false;
   @Prop({ reflect: true }) disabled = false;
   @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
+  /** "Item 3 of 10". The carousel writes it. */
+  @Prop() position?: string;
 
   @State() private hasText = false;
 
@@ -65,6 +66,11 @@ export class MaterialCarouselItem {
     const isButton = !isLink && this.clickable;
     const rel = this.rel ?? (this.target === '_blank' ? 'noopener noreferrer' : undefined);
     const hasText = this.hasText || this.hasProjectedText();
+    // A link is called what stands on it, where it stands comes after.
+    const named = this.ariaLabel || this.el.textContent?.trim()
+      || this.el.querySelector('img[alt]:not([alt=""])');
+    const label = this.ariaLabel ?? (named ? undefined : this.position);
+    const description = named ? this.position : undefined;
 
     const inner = [
       <slot name="media" />,
@@ -87,7 +93,8 @@ export class MaterialCarouselItem {
             role={this.disabled ? 'link' : undefined}
             target={this.target}
             rel={rel}
-            aria-label={this.ariaLabel}
+            aria-label={label}
+            aria-description={description}
             aria-disabled={this.disabled ? 'true' : undefined}
             tabindex={this.disabled ? -1 : 0}
             onClick={this.disabled ? this.onBlockedClick : undefined}
@@ -106,7 +113,8 @@ export class MaterialCarouselItem {
             data-ripple
             type="button"
             disabled={this.disabled}
-            aria-label={this.ariaLabel}
+            aria-label={label}
+            aria-description={description}
           >
             {inner}
           </button>
@@ -115,10 +123,16 @@ export class MaterialCarouselItem {
     }
 
     return (
-      <Host tabindex={this.disabled ? -1 : 0}>
+      <Host>
         {/* group + roledescription: the standard carousel-slide semantics,
             and a role that may legitimately carry the aria-label */}
-        <div part="surface" role="group" aria-roledescription="slide" aria-label={this.ariaLabel}>
+        <div
+          part="surface"
+          role="group"
+          aria-roledescription={gettext('slide')}
+          aria-label={this.ariaLabel ?? this.position}
+          tabindex={this.disabled ? -1 : 0}
+        >
           {inner}
         </div>
       </Host>

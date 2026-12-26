@@ -24,12 +24,14 @@ import {
   h,
 } from '@stencil/core';
 import { Ripple } from '../../utils/ripple';
-import { dispatchNativeEvents, activateOnLabelClick } from '../../utils/form-events';
+import { activateOnLabelClick, controlName, dispatchNativeEvents } from '../../utils/form-events';
 import {
   handleInvalidEvent,
   nativeValidationMessage,
   defineValiditySurface,
 } from '../../utils/native-validation';
+import { gettext } from '../../utils/i18n';
+import { passFocus } from '../../utils/focus';
 
 // MD3 spec: container 18dp / corner 2dp / icon 18dp / target 48dp / state-layer 40dp.
 // The button is a 1×1 inline-grid; the 40px state-layer and 18px box share the
@@ -90,6 +92,7 @@ export class MaterialCheckbox {
   private prevDisabled = false;
 
   componentWillLoad() {
+    passFocus(this.el);
     this.defaultChecked = this.checked;
     this.defaultIndeterminate = this.indeterminate;
     this.lastDisabled = this.disabled;
@@ -134,7 +137,7 @@ export class MaterialCheckbox {
     if (this.error) {
       this.internals.setValidity(
         { customError: true },
-        this.errorText || 'Invalid',
+        this.errorText || gettext('Invalid'),
       );
       return;
     }
@@ -145,7 +148,7 @@ export class MaterialCheckbox {
       // text if the probe ever comes back empty.
       this.internals.setValidity(
         { valueMissing: true },
-        nativeValidationMessage('checkbox', { required: true, checked: false }) || 'Please check this box.',
+        nativeValidationMessage('checkbox', { required: true, checked: false }) || gettext('Please check this box.'),
       );
       return;
     }
@@ -300,7 +303,7 @@ export class MaterialCheckbox {
         class="target"
         disabled={this.disabled}
         aria-checked={this.indeterminate ? 'mixed' : this.checked ? 'true' : 'false'}
-        aria-label={this.ariaLabel ?? (this.label ? undefined : 'checkbox')}
+        aria-label={controlName(this)}
         aria-labelledby={!this.ariaLabel && this.label ? 'label' : null}
         aria-required={this.required ? 'true' : null}
         aria-invalid={inError ? 'true' : null}
@@ -325,7 +328,7 @@ export class MaterialCheckbox {
       <label class={this.disabled ? 'row disabled' : 'row'}>
         {button}
         <span class="text-col">
-          <span id="label" class="primary-label">{this.label}</span>
+          <span id="label" class="primary-label">{this.label}{this.required ? ' *' : ''}</span>
           {subText && (
             <span id={descId} class={inError ? 'sub-text error' : 'sub-text normal'}>
               {subText}

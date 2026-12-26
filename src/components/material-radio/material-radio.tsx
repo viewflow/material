@@ -20,7 +20,8 @@ import {
   h,
 } from '@stencil/core';
 import { Ripple } from '../../utils/ripple';
-import { activateOnLabelClick } from '../../utils/form-events';
+import { activateOnLabelClick, controlName } from '../../utils/form-events';
+import { passFocus } from '../../utils/focus';
 
 // MD3 spec: icon 20dp / target 48dp / state-layer 40dp.
 // Selection state, focus order and form value are owned by <material-radio-group>.
@@ -73,6 +74,10 @@ export class MaterialRadio {
     }
   };
 
+  componentWillLoad() {
+    passFocus(this.el);
+  }
+
   componentDidLoad() {
     // External <label for="…"> / internals.labels click activation: select
     // and focus the inner radio button — selection flows through the same
@@ -99,7 +104,7 @@ export class MaterialRadio {
         disabled={this.disabled || this.groupDisabled}
         tabindex={this.focusable ? 0 : -1}
         aria-checked={String(isOn)}
-        aria-label={this.ariaLabel ?? (this.label ? undefined : 'radio')}
+        aria-label={controlName(this)}
         data-ripple
         onClick={this.select}
         onKeyDown={this.handleKeyDown}

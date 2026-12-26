@@ -39,6 +39,7 @@ toggle and posts one form entry per value (`request.POST.getlist(name)`).
 
 | Property         | Attribute          | Description                                                                                                                | Type                                | Default      |
 | ---------------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------- | ----------------------------------- | ------------ |
+| `ariaLabel`      | `aria-label`       |                                                                                                                            | `string \| undefined`               | `undefined`  |
 | `clearLabel`     | `clear-label`      |                                                                                                                            | `string`                            | `''`         |
 | `clearable`      | `clearable`        |                                                                                                                            | `boolean`                           | `false`      |
 | `debounce`       | `debounce`         | Debounce for remote fetches, ms.                                                                                           | `number`                            | `250`        |

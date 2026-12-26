@@ -26,12 +26,10 @@ import {
   AnchorPlacement,
   trackAnchored,
 } from '../../utils/anchor-position';
-import { hasSlotted } from '../../utils/light-dom';
+import { hasSlotted, ownChildren } from '../../utils/light-dom';
 
 export type MaterialTooltipVariant = 'plain' | 'rich';
 export type MaterialTooltipPlacement = 'top' | 'bottom' | 'bottom-end';
-
-let uid = 0;
 
 const LONG_PRESS_MS = 500;
 
@@ -58,7 +56,6 @@ export class MaterialTooltip {
   @Event() tooltipShow!: EventEmitter<void>;
   @Event() tooltipHide!: EventEmitter<void>;
 
-  @State() private surfaceId = `material-tooltip-${++uid}`;
   @State() private hasSubhead = false;
   @State() private hasActions = false;
 
@@ -68,6 +65,8 @@ export class MaterialTooltip {
   private hideTimer = 0;
   private longPressTimer = 0;
   private savedTitle: string | null = null;
+  private described?: Element;
+  private gaveName = false;
   private surfaceEl?: HTMLElement & {
     popover?: string;
     showPopover?: () => void;
@@ -89,11 +88,6 @@ export class MaterialTooltip {
     // In server-rendered HTML the trigger keeps its own title. (For Stencil the
     // unit tests are a server as well.)
     if (Build.isServer && !Build.isTesting) return;
-    // The trigger's aria-describedby/-details must reference a light-DOM id —
-    // an id inside this shadow root is unreachable from the trigger's tree.
-    // The host carries it; the browser computes the description from the
-    // host's flattened (shadow-inclusive) subtree.
-    if (!this.el.id) this.el.id = this.surfaceId;
     queueMicrotask(() => this.bindTrigger());
   }
 
@@ -114,10 +108,11 @@ export class MaterialTooltip {
     return this.supportsPopover && this.hoverMode();
   }
 
-  // Document-level dismiss listeners (outside click / Escape). Only bound
-  // while open, and only when the Popover API isn't handling light-dismiss.
+  // Document-level dismiss listeners (outside click / Escape), bound while
+  // open. Where the browser knows `hint` popovers it does the same, but Escape
+  // must not reach a dialog under the tooltip anyway.
   private bindDismiss() {
-    if (this.dismissBound || this.usePopover()) return;
+    if (this.dismissBound) return;
     this.dismissBound = true;
     document.addEventListener('pointerdown', this.onDocPointerDown, true);
     document.addEventListener('keydown', this.onDocKeyDown, true);
@@ -177,9 +172,32 @@ export class MaterialTooltip {
     this.bindTrigger();
   }
 
+  // The words themselves go to the control, no id does: a button of ours stands
+  // in a shadow root, where an id of the page isn't known.
+  @Watch('text')
+  describe() {
+    this.described?.removeAttribute('aria-description');
+    this.described = undefined;
+    const trigger = this.trigger as (HTMLElement & { label?: string }) | null;
+    if (!trigger) return;
+    const slotted = ownChildren(this.el, '[slot="subhead"], [slot="body"]').map((el) => el.textContent?.trim());
+    const words = [...slotted, this.text].filter(Boolean).join('. ');
+
+    const name = trigger.getAttribute('aria-label') || trigger.label || trigger.textContent?.trim();
+    // An icon alone is called what its tooltip says.
+    if (this.gaveName || (!name && trigger.matches('button, material-icon-button, material-fab'))) {
+      this.gaveName = true;
+      trigger.setAttribute('aria-label', words);
+    } else if (words && words !== name) {
+      this.described = trigger.shadowRoot?.querySelector('button, a, input, textarea, [tabindex]') ?? trigger;
+      this.described.setAttribute('aria-description', words);
+    }
+  }
+
   @Watch('open')
   onOpenChange(now: boolean) {
     if (now) {
+      this.describe();
       if (openInstance && openInstance !== this) openInstance.open = false;
       openInstance = this;
       this.showSurface();
@@ -217,8 +235,9 @@ export class MaterialTooltip {
       this.savedTitle = t.getAttribute('title');
       t.removeAttribute('title');
     }
-    const aria = this.variant === 'rich' ? 'aria-details' : 'aria-describedby';
-    t.setAttribute(aria, this.el.id);
+    this.describe();
+    // Once more when a component has rendered its button.
+    requestAnimationFrame(() => this.describe());
 
     if (this.persistent && this.variant === 'rich') {
       t.addEventListener('click', this.onTriggerClick);
@@ -240,8 +259,8 @@ export class MaterialTooltip {
       t.setAttribute('title', this.savedTitle);
       this.savedTitle = null;
     }
-    const aria = this.variant === 'rich' ? 'aria-details' : 'aria-describedby';
-    if (t.getAttribute(aria) === this.el.id) t.removeAttribute(aria);
+    if (this.gaveName) t.removeAttribute('aria-label');
+    this.gaveName = false;
     t.removeEventListener('click', this.onTriggerClick);
     t.removeEventListener('pointerenter', this.onTriggerPointerEnter);
     t.removeEventListener('pointerleave', this.onTriggerPointerLeave);
@@ -251,6 +270,7 @@ export class MaterialTooltip {
     t.removeEventListener('pointerup', this.onTriggerPointerUp);
     t.removeEventListener('pointercancel', this.onTriggerPointerUp);
     this.trigger = null;
+    this.describe();
   }
 
   private resolvedPlacement(): AnchorPlacement {
@@ -304,6 +324,7 @@ export class MaterialTooltip {
   };
 
   private onTriggerFocus = () => {
+    this.describe();
     this.scheduleShow();
   };
 
@@ -385,7 +406,9 @@ export class MaterialTooltip {
   };
 
   private onDocKeyDown = (e: KeyboardEvent) => {
-    if (e.key === 'Escape' && this.open) this.open = false;
+    if (e.key !== 'Escape' || !this.open) return;
+    e.preventDefault();
+    this.open = false;
   };
 
   render() {
@@ -395,7 +418,6 @@ export class MaterialTooltip {
         <div
           class="md-popup"
           part="surface"
-          id={this.surfaceId}
           role="tooltip"
           aria-hidden={this.open ? 'false' : 'true'}
           inert={this.open ? undefined : true}

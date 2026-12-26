@@ -22,11 +22,14 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { activateOnLabelClick, controlName } from '../../utils/form-events';
 import { Field, FieldTone, Supporting, keepFocus, markTabbed } from '../../utils/field';
 import { FieldChip } from '../../utils/field-chips';
+import { Live } from '../../utils/live';
 import { gettext } from '../../utils/i18n';
 import { trackAnchored } from '../../utils/anchor-position';
 import { Ripple } from '../../utils/ripple';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialAutocompleteVariant = 'filled' | 'outlined';
 
@@ -92,6 +95,7 @@ export class MaterialAutocomplete {
   @Prop() variant: MaterialAutocompleteVariant = 'outlined';
   @Prop({ reflect: true }) name?: string;
   @Prop() label?: string;
+  @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
   @Prop() placeholder?: string;
   @Prop({ mutable: true, reflect: true }) disabled = false;
   @Prop({ reflect: true }) required = false;
@@ -158,6 +162,7 @@ export class MaterialAutocomplete {
   // --- lifecycle ----------------------------------------------------------
 
   componentWillLoad() {
+    passFocus(this.el);
     this.defaultValue = this.value;
     if (this.multiple) {
       if (!this.values?.length && this.value) {
@@ -176,6 +181,7 @@ export class MaterialAutocomplete {
 
   componentDidLoad() {
     this.refreshInputFromValue();
+    activateOnLabelClick(this.el, () => this.inputEl?.focus());
   }
 
   disconnectedCallback() {
@@ -622,12 +628,18 @@ export class MaterialAutocomplete {
     ];
   }
 
+  /** The line in place of the options, or under them. */
+  private statusText(): string {
+    if (this.loading) return this.loadingLabel || gettext('Loading…');
+    if (this.src && this.query().length < this.minChars) {
+      return gettext('Type at least %s characters').replace('%s', String(this.minChars));
+    }
+    return this.displayedOptions().length ? '' : this.noResultsLabel || gettext('No results');
+  }
+
   private renderPopup() {
     const displayed = this.displayedOptions();
-    const q = this.query();
-    const needMore = !!this.src && q.length < this.minChars;
-    const showLoading = this.loading && !displayed.length;
-    const showEmpty = !this.loading && !displayed.length && !needMore;
+    const status = this.statusText();
 
     return (
       <div
@@ -636,7 +648,7 @@ export class MaterialAutocomplete {
         role="listbox"
         id="listbox"
         aria-multiselectable={this.multiple ? 'true' : null}
-        aria-label={this.label}
+        aria-label={controlName(this) ?? this.label}
         ref={(el) => (this.popupEl = el)}
         onMouseDown={keepFocus}
       >
@@ -675,17 +687,13 @@ export class MaterialAutocomplete {
             </div>
           );
         })}
-        {this.loading && displayed.length > 0 && (
-          <div class="status loading-more" role="presentation">{this.loadingLabel || gettext('Loading…')}</div>
-        )}
-        {showLoading && <div class="status" role="presentation">{this.loadingLabel || gettext('Loading…')}</div>}
-        {needMore && !showLoading && (
-          <div class="status" role="presentation">
-            {gettext('Type at least %s characters').replace('%s', String(this.minChars))}
+        {status && (
+          <div
+            class={this.loading && displayed.length ? 'status loading-more' : 'status'}
+            role="presentation"
+          >
+            {status}
           </div>
-        )}
-        {showEmpty && (
-          <div class="status" role="presentation">{this.noResultsLabel || gettext('No results')}</div>
         )}
       </div>
     );
@@ -712,7 +720,7 @@ export class MaterialAutocomplete {
         placeholder={placeholder || ' '}
         disabled={this.disabled}
         readOnly={this.readOnly}
-        aria-label={this.label}
+        aria-label={controlName(this) ?? this.label}
         aria-autocomplete="list"
         aria-haspopup="listbox"
         aria-expanded={this.open ? 'true' : 'false'}
@@ -779,6 +787,7 @@ export class MaterialAutocomplete {
         </Field>
         <Supporting tone={tone} text={subText} alert={this.error} />
 
+        <Live text={this.open ? this.statusText() : ''} />
         {this.renderPopup()}
 
         {/* Slotted material-options are data only — never displayed. */}

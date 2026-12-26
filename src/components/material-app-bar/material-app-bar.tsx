@@ -11,7 +11,7 @@
  */
 
 import { Component, Element, Prop, State, Watch, h, Host } from '@stencil/core';
-import { hasSlotted } from '../../utils/light-dom';
+import { bannerRole, hasSlotted } from '../../utils/light-dom';
 import { reducedMotion } from '../../utils/motion';
 
 // MD3 Expressive top app bar — small / medium-flexible / large-flexible.
@@ -141,10 +141,12 @@ export class MaterialAppBar {
 
   render() {
     return (
-      <Host role="banner" aria-label={this.ariaLabel}>
+      <Host>
         <div
           class={{ bar: true, flexible: !!this.flexible }}
           part="bar"
+          role={bannerRole(this.el) ?? (this.ariaLabel ? 'group' : undefined)}
+          aria-label={this.ariaLabel}
           data-variant={this.variant}
           data-align={this.align}
           ref={(el) => (this.barEl = el)}

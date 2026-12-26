@@ -10,7 +10,7 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-import { newE2EPage } from '@stencil/core/testing';
+import { E2EPage, newE2EPage } from '@stencil/core/testing';
 
 // Real browser only — no material-side-sheet.spec.tsx exists for this
 // component. Two independent reasons, either one alone would force it:
@@ -27,6 +27,9 @@ import { newE2EPage } from '@stencil/core/testing';
 //    render/prop/a11y markup is spec-testable), nothing about this
 //    component renders under newSpecPage.
 
+const closeName = (page: E2EPage) =>
+  page.$eval('material-side-sheet', (el) => el.shadowRoot!.querySelector('.close')!.getAttribute('aria-label'));
+
 describe('material-side-sheet', () => {
   it('renders modal by default, closed, with role/aria wiring and the default close button', async () => {
     const page = await newE2EPage();
@@ -38,8 +41,7 @@ describe('material-side-sheet', () => {
     expect(dialog.getAttribute('aria-labelledby')).toBe('sheet-headline');
     const headline = await page.find('material-side-sheet >>> .headline');
     expect(headline).toEqualText('Filters');
-    const close = await page.find('material-side-sheet >>> .close');
-    expect(close.getAttribute('aria-label')).toBe('Close');
+    expect(await closeName(page)).toBe('Close');
   });
 
   it('show-close="false" omits the close button; close-label overrides its accessible name', async () => {
@@ -49,8 +51,7 @@ describe('material-side-sheet', () => {
 
     const labeledPage = await newE2EPage();
     await labeledPage.setContent(`<material-side-sheet close-label="Dismiss panel"></material-side-sheet>`);
-    const close = await labeledPage.find('material-side-sheet >>> .close');
-    expect(close.getAttribute('aria-label')).toBe('Dismiss panel');
+    expect(await closeName(labeledPage)).toBe('Dismiss panel');
   });
 
   it('show()/close(): opens and closes the modal sheet and emits open/close events', async () => {
@@ -193,6 +194,26 @@ describe('material-side-sheet', () => {
     await page.waitForChanges();
     expect(closeSpy).toHaveReceivedEventDetail({ returnValue: 'done' });
     expect(aside.getAttribute('aria-hidden')).toBe('true');
+  });
+
+  it('variant="standard": the focus goes back to where it was, if it is in the sheet', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <button id="opener">Filters</button><button id="other">Other</button>
+      <material-side-sheet variant="standard"><button id="inside">Apply</button></material-side-sheet>
+    `);
+    const el = await page.find('material-side-sheet');
+    const closeFrom = async (id: string) => {
+      await page.focus('#opener');
+      await el.callMethod('show');
+      await page.waitForChanges();
+      await page.focus(`#${id}`);
+      await el.callMethod('close');
+      await page.waitForChanges();
+      return page.evaluate(() => document.activeElement!.id);
+    };
+    expect(await closeFrom('inside')).toBe('opener');
+    expect(await closeFrom('other')).toBe('other');
   });
 
   it('variant="standard": the actions slot toggles the has-actions class', async () => {

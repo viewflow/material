@@ -22,7 +22,10 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { controlName } from '../../utils/form-events';
 import { gettext } from '../../utils/i18n';
+import { Live } from '../../utils/live';
+import { passFocus } from '../../utils/focus';
 
 // Drag-and-drop upload area — the multi-file sibling of material-file-field
 // (which stays the compact Django ClearableFileInput wrapper).
@@ -47,11 +50,19 @@ import { gettext } from '../../utils/i18n';
 //     }
 //   });
 //
-// Validation: `accept` / `max-size` / `max-files` reject files with a
-// `materialFileReject` event (reason: type|size|count). The cancelable
-// `materialFileAdd` fires per accepted file BEFORE it is added —
-// preventDefault() rejects it with reason "custom" (your own rules:
-// duplicate names, image dimensions, …).
+// Validation: `accept` / `max-size` / `max-files` reject files. A line under
+// the area says which and why, unless the page cancels `materialFileReject`
+// (reason: type|size|count). The cancelable `materialFileAdd` fires per
+// accepted file BEFORE it is added — preventDefault() rejects it with reason
+// "custom" (your own rules: duplicate names, image dimensions, …), and then
+// the message is yours too.
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
+  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+  return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
+}
 
 interface DropItem {
   id: number;
@@ -87,6 +98,8 @@ export class MaterialDropzone {
   @Prop() helpText?: string;
   @Prop() errorText?: string;
   @Prop({ mutable: true, reflect: true }) error = false;
+  /** What the files are for; read before the text of the area. */
+  @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
 
   /** Localized copy (defaults resolve through gettext / Django jsi18n). */
   @Prop() dropLabel = '';
@@ -95,16 +108,23 @@ export class MaterialDropzone {
 
   @State() items: DropItem[] = [];
   @State() dragOver = false;
+  /** Why files were turned away, a line for each reason. */
+  @State() refusals: string[] = [];
+  @State() status = '';
 
   @Event() fileChange!: EventEmitter<{ files: File[]; added: File[]; removed: File[] }>;
   @Event({ cancelable: true }) materialFileAdd!: EventEmitter<{ file: File }>;
-  @Event() materialFileReject!: EventEmitter<{ file: File; reason: DropRejectReason }>;
+  @Event({ cancelable: true }) materialFileReject!: EventEmitter<{ file: File; reason: DropRejectReason }>;
 
   private fileInput?: HTMLInputElement;
   private nextId = 1;
   private dragDepth = 0;
 
   // --- lifecycle -------------------------------------------------------------
+
+  componentWillLoad() {
+    passFocus(this.el);
+  }
 
   disconnectedCallback() {
     for (const it of this.items) if (it.previewUrl) URL.revokeObjectURL(it.previewUrl);
@@ -119,6 +139,7 @@ export class MaterialDropzone {
   }
 
   formResetCallback() {
+    this.refusals = [];
     this.replaceItems([]);
   }
 
@@ -158,6 +179,8 @@ export class MaterialDropzone {
   ): Promise<void> {
     this.items = this.items.map((i) =>
       i.file === file ? { ...i, progress, message } : i);
+    if (progress === 'done') this.status = `${file.name}: ${gettext('Uploaded')}`;
+    if (progress === 'error') this.status = `${file.name}: ${message || gettext('Upload failed')}`;
   }
 
   // --- adding / removing --------------------------------------------------------
@@ -179,34 +202,33 @@ export class MaterialDropzone {
     if (this.disabled) return;
     const incoming = Array.from(list);
     const added: File[] = [];
-    let count = this.items.length;
+    const maxFiles = this.multiple ? this.maxFiles ?? Infinity : 1;
+    const refused: Partial<Record<DropRejectReason, string[]>> = {};
 
     for (const file of incoming) {
-      if (!this.multiple && (count > 0 || added.length > 0)) {
-        this.materialFileReject.emit({ file, reason: 'count' });
-        continue;
+      let reason: DropRejectReason | undefined;
+      if (this.items.length + added.length >= maxFiles) reason = 'count';
+      else if (!this.acceptMatches(file)) reason = 'type';
+      else if (this.maxSize != null && file.size > this.maxSize) reason = 'size';
+      else if (this.materialFileAdd.emit({ file }).defaultPrevented) reason = 'custom';
+
+      if (!reason) added.push(file);
+      else if (!this.materialFileReject.emit({ file, reason }).defaultPrevented) {
+        (refused[reason] ??= []).push(file.name);
       }
-      if (this.maxFiles != null && count + added.length >= this.maxFiles) {
-        this.materialFileReject.emit({ file, reason: 'count' });
-        continue;
-      }
-      if (!this.acceptMatches(file)) {
-        this.materialFileReject.emit({ file, reason: 'type' });
-        continue;
-      }
-      if (this.maxSize != null && file.size > this.maxSize) {
-        this.materialFileReject.emit({ file, reason: 'size' });
-        continue;
-      }
-      const hook = this.materialFileAdd.emit({ file });
-      if (hook.defaultPrevented) {
-        this.materialFileReject.emit({ file, reason: 'custom' });
-        continue;
-      }
-      added.push(file);
     }
 
+    const why = {
+      count: () => gettext('Too many files, the limit is %s').replace('%s', String(maxFiles)),
+      type: () => gettext('Only %s files are accepted').replace('%s', this.accept!),
+      size: () => gettext('The file is too large, the limit is %s').replace('%s', formatSize(this.maxSize!)),
+    };
+    this.refusals = (['count', 'type', 'size'] as const)
+      .filter((reason) => refused[reason])
+      .map((reason) => `${refused[reason]!.join(', ')}: ${why[reason]()}`);
+
     if (!added.length) return;
+    this.status = added.map((file) => file.name).join(', ');
     const newItems = added.map((file) => ({
       id: this.nextId++,
       file,
@@ -222,6 +244,9 @@ export class MaterialDropzone {
     if (this.disabled) return;
     if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
     this.replaceItems(this.items.filter((i) => i !== item));
+    this.refusals = [];
+    // The button that had the focus is gone.
+    this.el.querySelector<HTMLElement>('.dz-area')?.focus();
     this.fileChange.emit({
       files: this.items.map((i) => i.file),
       added: [],
@@ -283,13 +308,6 @@ export class MaterialDropzone {
 
   // --- render ---------------------------------------------------------------------------
 
-  private static formatSize(bytes: number): string {
-    if (bytes < 1024) return `${bytes} B`;
-    if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(0)} KB`;
-    if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-    return `${(bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`;
-  }
-
   private static fileIcon(file: File): string {
     const t = file.type;
     if (t.startsWith('image/')) return 'image';
@@ -320,11 +338,12 @@ export class MaterialDropzone {
               ? (item.message || gettext('Upload failed'))
               : uploading
                 ? `${Math.round(item.progress as number)}%`
-                : MaterialDropzone.formatSize(item.file.size)}
+                : formatSize(item.file.size)}
           </span>
           {uploading && (
             <material-linear-progress
               class="dz-progress"
+              label={item.file.name}
               value={item.progress as number}
             />
           )}
@@ -339,7 +358,7 @@ export class MaterialDropzone {
           size="xs"
           variant="standard"
           icon="close"
-          aria-label={this.removeLabel || gettext('Remove file')}
+          aria-label={`${this.removeLabel || gettext('Remove file')} ${item.file.name}`}
           disabled={this.disabled}
           onClick={() => this.removeItem(item)}
         />
@@ -351,6 +370,8 @@ export class MaterialDropzone {
     const drop = this.dropLabel || gettext('Drag files here');
     const browse = this.browseLabel || gettext('browse');
     const subText = this.error ? this.errorText : this.helpText;
+    const errors = [this.error && this.errorText, ...this.refusals].filter(Boolean);
+    const name = controlName(this);
 
     return (
       <Host class="block w-full">
@@ -364,6 +385,8 @@ export class MaterialDropzone {
           role="button"
           tabIndex={this.disabled ? -1 : 0}
           aria-disabled={this.disabled ? 'true' : null}
+          aria-label={name && `${name}: ${drop} ${browse}`}
+          aria-description={subText}
           onClick={this.openPicker}
           onKeyDown={this.handleKeyDown}
           onDragOver={(e: DragEvent) => e.preventDefault()}
@@ -377,9 +400,11 @@ export class MaterialDropzone {
           </span>
         </div>
 
-        {subText && (
-          <div class={{ 'dz-help': true, 'is-error': this.error }}>{subText}</div>
-        )}
+        {!this.error && this.helpText && <div class="dz-help">{this.helpText}</div>}
+        <div role="alert">
+          {errors.map((text) => <div class="dz-help is-error">{text}</div>)}
+        </div>
+        <Live text={this.status} />
 
         {this.items.length > 0 && (
           <div class="dz-list">{this.items.map((i) => this.renderRow(i))}</div>

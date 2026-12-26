@@ -23,7 +23,9 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { controlName } from '../../utils/form-events';
 import { gettext } from '../../utils/i18n';
+import { passFocus } from '../../utils/focus';
 
 // A compact, dependency-free JSON editor rendered as a Material-styled tree.
 //
@@ -109,6 +111,7 @@ export class MaterialJsonField {
   }
 
   componentWillLoad() {
+    passFocus(this.el);
     this.parse(this.value);
     this.syncForm();
   }
@@ -418,7 +421,8 @@ export class MaterialJsonField {
         <div class={{ tree: true, error: this.error || this.parseError, disabled: this.disabled }}
              role="group"
              aria-labelledby={this.label ? 'label' : null}
-             aria-label={!this.label ? (this.ariaLabel || gettext('JSON editor')) : null}>
+             aria-label={!this.label ? (controlName(this) || gettext('JSON editor')) : null}
+             aria-describedby={subText ? 'description' : null}>
           {this.parseError
             ? <div class="parse-error">{gettext('Invalid JSON')}</div>
             : this.rows(this.model, 0, null, null)}

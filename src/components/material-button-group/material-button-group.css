@@ -17,6 +17,7 @@
 :host {
   display: inline-flex;
   vertical-align: middle;
+  max-width: 100%;
   --bg-gap: 0.5rem;
   --bg-in: 0.5rem;
   --bg-press: 0.25rem;
@@ -29,12 +30,18 @@
 
 .root {
   display: inline-flex;
+  min-width: 0;
   align-items: center;
   gap: var(--bg-gap);
   white-space: nowrap;
 }
 
-::slotted(*) { --btn-fill: 100%; }
+/* In a narrow window the buttons get narrower, down to a small padding, and
+   the group stays in one line. */
+::slotted(*) {
+  --btn-fill: 100%;
+  min-width: calc-size(min-content, max(size - 1.5rem, 2rem));
+}
 /* Above the neighbors, or they would cover the ring. */
 ::slotted(:focus-within) { z-index: 1; }
 

@@ -22,10 +22,13 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
+import { controlName } from '../../utils/form-events';
+import { Live } from '../../utils/live';
 import { gettext } from '../../utils/i18n';
 import { positionAnchored, trackAnchored, AnchorPositionOptions } from '../../utils/anchor-position';
 import { reducedMotion, SPATIAL } from '../../utils/motion';
 import { Ripple } from '../../utils/ripple';
+import { passFocus } from '../../utils/focus';
 
 // MD3 Search (contained style) — the standalone search bar + search view
 // pair from m3.material.io/components/search. The bar is a 56dp pill on
@@ -100,7 +103,8 @@ export class MaterialSearch {
   @AttachInternals() internals!: ElementInternals;
 
   @Prop({ reflect: true }) name?: string;
-  @Prop() placeholder = 'Search';
+  /** "Search" when it isn't given. */
+  @Prop() placeholder?: string;
   @Prop({ mutable: true, reflect: true }) value = '';
   @Prop({ mutable: true, reflect: true }) disabled = false;
 
@@ -154,6 +158,7 @@ export class MaterialSearch {
   // --- lifecycle ----------------------------------------------------------
 
   componentWillLoad() {
+    passFocus(this.el);
     this.defaultValue = this.value;
     this.readSlottedItems();
   }
@@ -519,12 +524,24 @@ export class MaterialSearch {
     ];
   }
 
+  private accessibleName(): string {
+    return controlName(this) || this.placeholder || gettext('Search');
+  }
+
+  /** The line in place of the suggestions, or under them. */
+  private statusText(): string {
+    const q = this.value.trim();
+    if (this.loading) return this.loadingLabel || gettext('Loading…');
+    if (!q) return '';
+    if (this.src && q.length < this.minChars) {
+      return gettext('Type at least %s characters').replace('%s', String(this.minChars));
+    }
+    return this.displayedItems().length ? '' : this.noResultsLabel || gettext('No results');
+  }
+
   private renderList() {
     const displayed = this.displayedItems();
-    const q = this.value.trim();
-    const needMore = !!this.src && q.length > 0 && q.length < this.minChars;
-    const showLoading = this.loading && !displayed.length;
-    const showEmpty = !this.loading && !displayed.length && !needMore && !!q;
+    const status = this.statusText();
 
     let lastSection: string | undefined;
 
@@ -533,7 +550,7 @@ export class MaterialSearch {
         class="list"
         role="listbox"
         id="listbox"
-        aria-label={this.ariaLabel ?? this.placeholder}
+        aria-label={this.accessibleName()}
         ref={(el) => (this.listEl = el)}
       >
         {displayed.map((item, i) => {
@@ -580,17 +597,13 @@ export class MaterialSearch {
             </div>,
           ];
         })}
-        {this.loading && displayed.length > 0 && (
-          <div class="status loading-more" role="presentation">{this.loadingLabel || gettext('Loading…')}</div>
-        )}
-        {showLoading && <div class="status" role="presentation">{this.loadingLabel || gettext('Loading…')}</div>}
-        {needMore && !showLoading && (
-          <div class="status" role="presentation">
-            {gettext('Type at least %s characters').replace('%s', String(this.minChars))}
+        {status && (
+          <div
+            class={this.loading && displayed.length ? 'status loading-more' : 'status'}
+            role="presentation"
+          >
+            {status}
           </div>
-        )}
-        {showEmpty && (
-          <div class="status" role="presentation">{this.noResultsLabel || gettext('No results')}</div>
         )}
       </div>
     );
@@ -635,13 +648,13 @@ export class MaterialSearch {
           autocomplete="off"
           spellcheck={false}
           value={this.value}
-          placeholder={this.placeholder}
+          placeholder={this.placeholder ?? gettext('Search')}
           disabled={this.disabled}
-          aria-label={this.ariaLabel ?? this.placeholder}
+          aria-label={this.accessibleName()}
           aria-autocomplete="list"
           aria-haspopup="listbox"
           aria-expanded={this.open ? 'true' : 'false'}
-          aria-controls="listbox"
+          aria-controls={this.open ? 'listbox' : undefined}
           aria-activedescendant={this.open && this.highlightedIndex >= 0 ? `opt-${this.highlightedIndex}` : undefined}
           onInput={this.handleInput}
           onFocus={this.handleFocus}
@@ -680,6 +693,7 @@ export class MaterialSearch {
           {fullscreen && viewOpen && <div class="sheet" key="sheet">{this.renderList()}</div>}
         </div>
 
+        <Live text={viewOpen ? this.statusText() : ''} />
         <div
           class="popup md-popup"
           popover="manual"

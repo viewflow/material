@@ -7,8 +7,8 @@
 
   <link rel="stylesheet" href="/static/material/theme.css" />
   <link rel="stylesheet" href="/static/material/material.css" />
-  <link rel="stylesheet"
-        href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0..1,0" />
+  <!-- `media` keeps Stencil's build from copying it into the page, away from its font. -->
+  <link rel="stylesheet" href="/static/material/fonts/icons.css" media="all" />
 
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
@@ -76,7 +76,7 @@
       </header>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
-        <material-card variant="outlined" href="/showcases/email/" aria-label="Email app showcase">
+        <material-card variant="outlined" href="/showcases/email/">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">mail</span><span>Email app</span></h3>
           <p slot="supporting">
             List-detail layout with search app bar, navigation rail, multi-select inbox,
@@ -84,7 +84,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/showcases/crm/" aria-label="CRM pipeline showcase">
+        <material-card variant="outlined" href="/showcases/crm/">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">trending_up</span><span>CRM pipeline</span></h3>
           <p slot="supporting">
             Kanban board of sales deals with funnel widget, filter chips, per-card menus,
@@ -92,7 +92,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/showcases/erp/" aria-label="ERP purchase orders showcase">
+        <material-card variant="outlined" href="/showcases/erp/">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">shopping_cart</span><span>ERP · Purchase orders</span></h3>
           <p slot="supporting">
             Table-style enterprise list with KPI cards, status filters, sortable columns,
@@ -100,7 +100,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/showcases/field/" aria-label="Field service mobile showcase">
+        <material-card variant="outlined" href="/showcases/field/">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">home_repair_service</span><span>Field service · mobile</span></h3>
           <p slot="supporting">
             Mobile-first work-order list: bottom navigation + FAB, filters and
@@ -121,14 +121,14 @@
       </header>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
-        <material-card variant="outlined" href="/demos/material-button.html" aria-label="material-button demo">
+        <material-card variant="outlined" href="/demos/material-button.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">smart_button</span><span>material-button</span></h3>
           <p slot="supporting">
             Five MD3 styles via <code>variant</code>; sizes XS–XL; form-associated.
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-button-group.html" aria-label="material-button-group demo">
+        <material-card variant="outlined" href="/demos/material-button-group.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">splitscreen</span><span>material-button-group</span></h3>
           <p slot="supporting">
             MD3 Expressive group — standard (gap container) and connected
@@ -136,7 +136,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-fab.html" aria-label="material-fab demo">
+        <material-card variant="outlined" href="/demos/material-fab.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">add_circle</span><span>material-fab</span></h3>
           <p slot="supporting">
             MD3 floating action button — three sizes (small / medium / large)
@@ -144,7 +144,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-fab-menu.html" aria-label="material-fab-menu demo">
+        <material-card variant="outlined" href="/demos/material-fab-menu.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">more_vert</span><span>material-fab-menu</span></h3>
           <p slot="supporting">
             MD3 Expressive FAB menu — opens 2–6 related actions above the FAB,
@@ -152,14 +152,14 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-icon-button.html" aria-label="material-icon-button demo">
+        <material-card variant="outlined" href="/demos/material-icon-button.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">circle</span><span>material-icon-button</span></h3>
           <p slot="supporting">
             MD3 Expressive icon buttons — variants × sizes × shape × width, toggle.
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-split-button.html" aria-label="material-split-button demo">
+        <material-card variant="outlined" href="/demos/material-split-button.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">arrow_drop_down_circle</span><span>material-split-button</span></h3>
           <p slot="supporting">
             MD3 Expressive split button — leading action + trailing menu;
@@ -180,7 +180,7 @@
       </header>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
-        <material-card variant="outlined" href="/demos/material-autocomplete.html" aria-label="material-autocomplete demo">
+        <material-card variant="outlined" href="/demos/material-autocomplete.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">manage_search</span><span>material-autocomplete</span></h3>
           <p slot="supporting">
             Editable combobox: filters slotted options client-side, or queries a
@@ -189,7 +189,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-calendar.html" aria-label="material-calendar demo">
+        <material-card variant="outlined" href="/demos/material-calendar.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">calendar_month</span><span>material-calendar</span></h3>
           <p slot="supporting">
             MD3 standalone calendar — 360×456dp grid, single-date selection,
@@ -197,14 +197,14 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-checkbox.html" aria-label="material-checkbox demo">
+        <material-card variant="outlined" href="/demos/material-checkbox.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">check_box</span><span>material-checkbox</span></h3>
           <p slot="supporting">
             18dp box, 48dp target; states, error, help text; form-associated.
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-chip.html" aria-label="material-chip demo">
+        <material-card variant="outlined" href="/demos/material-chip.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">label</span><span>material-chip</span></h3>
           <p slot="supporting">
             Assist / filter / input / suggestion chips. 32dp height, 8dp corner;
@@ -213,7 +213,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-data-table.html" aria-label="material-data-table demo">
+        <material-card variant="outlined" href="/demos/material-data-table.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">table</span><span>material-data-table</span></h3>
           <p slot="supporting">
             Progressive enhancement over a server-rendered <code>&lt;table&gt;</code>
@@ -223,7 +223,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-transfer.html" aria-label="material-transfer demo">
+        <material-card variant="outlined" href="/demos/material-transfer.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">sync_alt</span><span>material-transfer</span></h3>
           <p slot="supporting">
             Dual listbox — Django <code>filter_horizontal</code> analog: two
@@ -232,7 +232,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-tree.html" aria-label="material-tree demo">
+        <material-card variant="outlined" href="/demos/material-tree.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">account_tree</span><span>material-tree</span></h3>
           <p slot="supporting">
             Tree view — expand/collapse, tri-state checkbox selection, lazy
@@ -241,7 +241,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-date-field.html" aria-label="material-date-field demo">
+        <material-card variant="outlined" href="/demos/material-date-field.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">event</span><span>material-date-field</span></h3>
           <p slot="supporting">
             Text-field + calendar trigger. Opens an adaptive
@@ -250,7 +250,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-date-range-field.html" aria-label="material-date-range-field demo">
+        <material-card variant="outlined" href="/demos/material-date-range-field.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">date_range</span><span>material-date-range-field</span></h3>
           <p slot="supporting">
             Date range picker — modal <code>material-calendar range</code> with
@@ -259,7 +259,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-datetime-field.html" aria-label="material-datetime-field demo">
+        <material-card variant="outlined" href="/demos/material-datetime-field.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">event_available</span><span>material-datetime-field</span></h3>
           <p slot="supporting">
             Text-field + event trigger. Opens an adaptive
@@ -269,7 +269,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-masked-field.html" aria-label="material-masked-field demo">
+        <material-card variant="outlined" href="/demos/material-masked-field.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">password</span><span>material-masked-field</span></h3>
           <p slot="supporting">
             Pattern-masked entry (<code>#</code> digit, <code>A</code> letter,
@@ -278,7 +278,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-number-field.html" aria-label="material-number-field demo">
+        <material-card variant="outlined" href="/demos/material-number-field.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">pin</span><span>material-number-field</span></h3>
           <p slot="supporting">
             Number entry — steppers, min/max/step, decimals, locale grouping,
@@ -286,14 +286,14 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-radio.html" aria-label="material-radio demo">
+        <material-card variant="outlined" href="/demos/material-radio.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">radio_button_checked</span><span>material-radio</span></h3>
           <p slot="supporting">
             20dp ring, 48dp target; <code>material-radio-group</code> coordinates value, ARIA roles, and arrow-key navigation; form-associated.
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-rich-text.html" aria-label="material-rich-text demo">
+        <material-card variant="outlined" href="/demos/material-rich-text.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">edit_note</span><span>material-rich-text</span></h3>
           <p slot="supporting">
             Rich text for notes — marks, lists, links, undo, all over
@@ -301,7 +301,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-select.html" aria-label="material-select demo">
+        <material-card variant="outlined" href="/demos/material-select.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">arrow_drop_down</span><span>material-select</span></h3>
           <p slot="supporting">
             MD3 single-select — a textfield + chevron trigger opens a popover
@@ -310,7 +310,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-slider.html" aria-label="material-slider demo">
+        <material-card variant="outlined" href="/demos/material-slider.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">tune</span><span>material-slider</span></h3>
           <p slot="supporting">
             MD3 expressive slider — single, range, centered, discrete; five sizes;
@@ -318,7 +318,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-switch.html" aria-label="material-switch demo">
+        <material-card variant="outlined" href="/demos/material-switch.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">toggle_on</span><span>material-switch</span></h3>
           <p slot="supporting">
             52×32 track; handle grows on selection / press; optional handle icons;
@@ -326,21 +326,21 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-textarea.html" aria-label="material-textarea demo">
+        <material-card variant="outlined" href="/demos/material-textarea.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">notes</span><span>material-textarea</span></h3>
           <p slot="supporting">
             Multi-line MD3 text area — fixed <code>rows</code> or <code>auto-resize</code> between min/max; form-associated.
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-textfield.html" aria-label="material-textfield demo">
+        <material-card variant="outlined" href="/demos/material-textfield.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">text_fields</span><span>material-textfield · file-field</span></h3>
           <p slot="supporting">
             MD3 text field — floating label, supporting/error text, icons, file field.
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-dropzone.html" aria-label="material-dropzone demo">
+        <material-card variant="outlined" href="/demos/material-dropzone.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">upload_file</span><span>material-dropzone</span></h3>
           <p slot="supporting">
             Drag-and-drop multi-file area — form-posted native input
@@ -349,7 +349,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-file-field.html" aria-label="material-file-field demo">
+        <material-card variant="outlined" href="/demos/material-file-field.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">attach_file</span><span>material-file-field</span></h3>
           <p slot="supporting">
             Single-line file picker for Django's <code>ClearableFileInput</code> —
@@ -357,7 +357,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-time-field.html" aria-label="material-time-field demo">
+        <material-card variant="outlined" href="/demos/material-time-field.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">schedule</span><span>material-time-field</span></h3>
           <p slot="supporting">
             Text-field + schedule trigger. Opens an adaptive
@@ -366,7 +366,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-time-picker.html" aria-label="material-time-picker demo">
+        <material-card variant="outlined" href="/demos/material-time-picker.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">access_time</span><span>material-time-picker</span></h3>
           <p slot="supporting">
             MD3 standalone time picker — dial + input variants, 12/24h,
@@ -387,7 +387,7 @@
       </header>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
-        <material-card variant="outlined" href="/demos/material-avatar.html" aria-label="material-avatar demo">
+        <material-card variant="outlined" href="/demos/material-avatar.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">account_circle</span><span>material-avatar</span></h3>
           <p slot="supporting">
             Image / initials / icon avatar — size scale, hash-stable auto
@@ -395,7 +395,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-card.html" aria-label="material-card demo">
+        <material-card variant="outlined" href="/demos/material-card.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">dashboard</span><span>material-card</span></h3>
           <p slot="supporting">
             Elevated / filled / outlined cards with full MD3 anatomy
@@ -404,7 +404,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-carousel.html" aria-label="material-carousel demo">
+        <material-card variant="outlined" href="/demos/material-carousel.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">view_carousel</span><span>material-carousel</span></h3>
           <p slot="supporting">
             MD3 carousel — uncontained or uncontained-multi-aspect layouts, with
@@ -413,7 +413,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-divider.html" aria-label="material-divider demo">
+        <material-card variant="outlined" href="/demos/material-divider.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">horizontal_rule</span><span>material-divider</span></h3>
           <p slot="supporting">
             1dp line that groups content — full-width, inset or middle,
@@ -421,7 +421,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-dialog.html" aria-label="material-dialog demo">
+        <material-card variant="outlined" href="/demos/material-dialog.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">web_asset</span><span>material-dialog</span></h3>
           <p slot="supporting">
             MD3 modal — basic / full-screen / adaptive. Native <code>&lt;dialog&gt;</code> + scrim;
@@ -429,7 +429,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-bottom-sheet.html" aria-label="material-bottom-sheet demo">
+        <material-card variant="outlined" href="/demos/material-bottom-sheet.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">expand_less</span><span>material-bottom-sheet</span></h3>
           <p slot="supporting">
             MD3 bottom sheet — modal (scrim, swipe-to-dismiss) and standard;
@@ -438,7 +438,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-side-sheet.html" aria-label="material-side-sheet demo">
+        <material-card variant="outlined" href="/demos/material-side-sheet.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">side_navigation</span><span>material-side-sheet</span></h3>
           <p slot="supporting">
             MD3 side sheet — modal over a scrim, standard in-flow panel, or
@@ -446,7 +446,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-skeleton.html" aria-label="material-skeleton demo">
+        <material-card variant="outlined" href="/demos/material-skeleton.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">blur_linear</span><span>material-skeleton</span></h3>
           <p slot="supporting">
             Shimmer loading placeholders — text lines, avatar circle, media
@@ -455,7 +455,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-stepper.html" aria-label="material-stepper demo">
+        <material-card variant="outlined" href="/demos/material-stepper.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">linear_scale</span><span>material-stepper</span></h3>
           <p slot="supporting">
             Multi-step wizard — M2 anatomy, M3 tokens. Client-side, with
@@ -465,21 +465,21 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-list.html" aria-label="material-list demo">
+        <material-card variant="outlined" href="/demos/material-list.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">list</span><span>material-list</span></h3>
           <p slot="supporting">
             MD3 list — 1/2/3-line items, leading/trailing slots, single &amp; multi selection.
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-menu.html" aria-label="material-menu demo">
+        <material-card variant="outlined" href="/demos/material-menu.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">menu</span><span>material-menu</span></h3>
           <p slot="supporting">
             MD3 vertical menu with leading/trailing slots; popover-anchored, viewport-aware.
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-tooltip.html" aria-label="material-tooltip demo">
+        <material-card variant="outlined" href="/demos/material-tooltip.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">info</span><span>material-tooltip</span></h3>
           <p slot="supporting">
             Plain &amp; rich MD3 tooltips. Hover, focus, or long-press;
@@ -500,7 +500,7 @@
       </header>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
-        <material-card variant="outlined" href="/demos/material-app-bar.html" aria-label="material-app-bar demo">
+        <material-card variant="outlined" href="/demos/material-app-bar.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">web_stories</span><span>material-app-bar</span></h3>
           <p slot="supporting">
             MD3 Expressive top app bar — small / medium-flexible / large-flexible;
@@ -508,7 +508,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-breadcrumbs.html" aria-label="material-breadcrumbs demo">
+        <material-card variant="outlined" href="/demos/material-breadcrumbs.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">route</span><span>material-breadcrumbs</span></h3>
           <p slot="supporting">
             Server-rendered breadcrumb links with CSS chevron separators
@@ -516,7 +516,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-command-palette.html" aria-label="material-command-palette demo">
+        <material-card variant="outlined" href="/demos/material-command-palette.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">keyboard_command_key</span><span>material-command-palette</span></h3>
           <p slot="supporting">
             ⌘K quick actions — fuzzy search, sections, keyboard nav;
@@ -525,7 +525,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-navigation-bar.html" aria-label="material-navigation-bar demo">
+        <material-card variant="outlined" href="/demos/material-navigation-bar.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">bottom_navigation</span><span>material-navigation-bar</span></h3>
           <p slot="supporting">
             MD3 Expressive nav bar — 3–5 destinations at the bottom edge. Vertical
@@ -533,7 +533,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-navigation-group.html" aria-label="material-navigation-group demo">
+        <material-card variant="outlined" href="/demos/material-navigation-group.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">account_tree</span><span>material-navigation-group</span></h3>
           <p slot="supporting">
             Expandable accordion group for the nav rail — nested items, chevron +
@@ -541,7 +541,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-navigation-rail.html" aria-label="material-navigation-rail demo">
+        <material-card variant="outlined" href="/demos/material-navigation-rail.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">view_sidebar</span><span>material-navigation-rail</span></h3>
           <p slot="supporting">
             MD3 Expressive nav rail — collapsed (96dp) / expanded (220–360dp), with
@@ -549,7 +549,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-pagination.html" aria-label="material-pagination demo">
+        <material-card variant="outlined" href="/demos/material-pagination.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">last_page</span><span>material-pagination</span></h3>
           <p slot="supporting">
             Page navigation with ellipsis windowing — server-driven links via
@@ -558,7 +558,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-search.html" aria-label="material-search demo">
+        <material-card variant="outlined" href="/demos/material-search.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">manage_search</span><span>material-search</span></h3>
           <p slot="supporting">
             MD3 Search — contained pill bar + search view: docked suggestions on
@@ -567,7 +567,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-search-app-bar.html" aria-label="material-search-app-bar demo">
+        <material-card variant="outlined" href="/demos/material-search-app-bar.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">search</span><span>material-search-app-bar</span></h3>
           <p slot="supporting">
             MD3 Expressive search variant — embedded search container, form-associated,
@@ -575,7 +575,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-tabs.html" aria-label="material-tabs demo">
+        <material-card variant="outlined" href="/demos/material-tabs.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">tab</span><span>material-tabs</span></h3>
           <p slot="supporting">
             MD3 tabs — primary / secondary variants, fixed or scrollable, optional
@@ -583,7 +583,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-toolbar.html" aria-label="material-toolbar demo">
+        <material-card variant="outlined" href="/demos/material-toolbar.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">build</span><span>material-toolbar</span></h3>
           <p slot="supporting">
             MD3 Expressive docked &amp; floating toolbars. Standard / vibrant
@@ -605,7 +605,7 @@
       </header>
       <div class="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">
 
-        <material-card variant="outlined" href="/demos/material-badge.html" aria-label="material-badge demo">
+        <material-card variant="outlined" href="/demos/material-badge.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">notifications_active</span><span>material-badge</span></h3>
           <p slot="supporting">
             MD3 badge — small dot or large pill (up to 4 chars). Slots into
@@ -613,7 +613,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-circular-progress.html" aria-label="material-circular-progress demo">
+        <material-card variant="outlined" href="/demos/material-circular-progress.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">progress_activity</span><span>material-circular-progress</span></h3>
           <p slot="supporting">
             MD3 circular — determinate / indeterminate × flat / wavy, 24–240dp.
@@ -621,7 +621,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-linear-progress.html" aria-label="material-linear-progress demo">
+        <material-card variant="outlined" href="/demos/material-linear-progress.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">linear_scale</span><span>material-linear-progress</span></h3>
           <p slot="supporting">
             MD3 linear — determinate / indeterminate × flat / wavy,
@@ -629,7 +629,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-loading-indicator.html" aria-label="material-loading-indicator demo">
+        <material-card variant="outlined" href="/demos/material-loading-indicator.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">pending</span><span>material-loading-indicator</span></h3>
           <p slot="supporting">
             MD3 Expressive — spins while morphing through 7 shapes;
@@ -637,7 +637,7 @@
           </p>
         </material-card>
 
-        <material-card variant="outlined" href="/demos/material-snackbar.html" aria-label="material-snackbar demo">
+        <material-card variant="outlined" href="/demos/material-snackbar.html">
           <h3 slot="headline" class="flex items-center gap-2 m-0"><span class="material-symbols text-xl text-primary shrink-0" aria-hidden="true">notification_important</span><span>material-snackbar</span></h3>
           <p slot="supporting">
             MD3 transient bottom message + queue host. One visible at a time;

@@ -202,6 +202,75 @@ const RUNTIME_FIXES = [
     });`,
     to: '    queueMicrotask(() => queueMicrotask(dispatch));',
   },
+  {
+    // A strict Content Security Policy blocks every <style> that a script puts
+    // into the page. Components with a shadow root don't use one, and here the
+    // others get theirs in the same way.
+    file: /internal\/client\/index\.js/,
+    from: 'if (supportsConstructableStylesheets && allowCS) {',
+    to: 'if (supportsConstructableStylesheets) {',
+  },
+  {
+    // So does what hides the elements until their code is here. In `:where`,
+    // because these styles come after the ones of the page.
+    file: /internal\/client\/index\.js/,
+    from: 'dataStyles.textContent += cmpTags.sort() + HYDRATED_CSS;',
+    to: 'dataStyles.textContent += `:where(${cmpTags.sort()}){visibility:hidden}:where(.hydrated){visibility:inherit}`;',
+  },
+  {
+    file: /internal\/client\/index\.js/,
+    from: 'head.insertBefore(dataStyles, metaCharset ? metaCharset.nextSibling : head.firstChild);',
+    to: `if (supportsConstructableStylesheets) {
+        const sheet = new CSSStyleSheet();
+        sheet.replaceSync(dataStyles.textContent);
+        win.document.adoptedStyleSheets = [sheet, ...win.document.adoptedStyleSheets];
+      } else head.insertBefore(dataStyles, metaCharset ? metaCharset.nextSibling : head.firstChild);`,
+  },
+  {
+    // An `aria-*` property belongs to the control inside. With the attribute on
+    // the element as well, a screen reader has two things of the same name, one
+    // in the other. So the element gives it up and keeps `data-aria-*`, as
+    // Google's components do: a copy of the element needs it.
+    file: /internal\/client\/index\.js/,
+    from: `            attrNameToPropName.set(attrName, propName);`,
+    to: `            attrNameToPropName.set(attrName, propName);
+            if (attrName.startsWith("aria-")) {
+              attrNameToPropName.set("data-" + attrName, propName);
+              const { getAttribute, removeAttribute } = prototype;
+              prototype.getAttribute = function(name) {
+                return name === attrName ? this[propName] ?? null : getAttribute.call(this, name);
+              };
+              prototype.removeAttribute = function(name) {
+                if (name === attrName) this[propName] = null;
+                removeAttribute.call(this, name === attrName ? "data-" + name : name);
+              };
+            }`,
+  },
+  {
+    file: /internal\/client\/index\.js/,
+    from: `            return attrName;
+          })
+        ])`,
+    to: `            return attrName;
+          }),
+          ...attrNameToPropName.keys()
+        ])`,
+  },
+  {
+    // Only `removeAttribute("aria-…")` takes the name away. Libraries that
+    // compare a page with a new one remove every attribute that isn't there.
+    file: /internal\/client\/index\.js/,
+    from: `          const propName = attrNameToPropName.get(attrName);`,
+    to: `          const propName = attrNameToPropName.get(attrName);
+          if (propName && /^(data-)?aria-/.test(attrName)) {
+            if (newValue === null) return;
+            if (attrName.startsWith("aria-")) {
+              this.setAttribute("data-" + attrName, newValue);
+              Element.prototype.removeAttribute.call(this, attrName);
+              return;
+            }
+          }`,
+  },
 ];
 
 const runtimeFixes = {
@@ -264,6 +333,7 @@ export const config: Config = {
       copy: [
         { src: 'demos', dest: 'demos', warn: true },
         { src: 'showcases', dest: 'showcases', warn: true },
+        { src: '../fonts', dest: 'static/material/fonts', warn: true },
       ],
     },
     ...(wrappers ? frameworkTargets : []),

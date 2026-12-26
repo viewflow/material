@@ -31,7 +31,8 @@
 :host([open]) [part="surface"]:not([popover]) {
   opacity: 1;
 }
-:host([variant="rich"][open]) [part="surface"] { pointer-events: auto; }
+/* The pointer may go over to it (WCAG 1.4.13). */
+:host([open]) [part="surface"] { pointer-events: auto; }
 
 :host([variant="plain"]) [part="surface"] {
   min-width: 2.5rem;

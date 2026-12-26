@@ -21,7 +21,9 @@ import {
   h,
 } from '@stencil/core';
 import { Ripple } from '../../utils/ripple';
-import { dispatchNativeEvents, activateOnLabelClick } from '../../utils/form-events';
+import { activateOnLabelClick, controlName, dispatchNativeEvents } from '../../utils/form-events';
+import { gettext } from '../../utils/i18n';
+import { passFocus } from '../../utils/focus';
 
 @Component({
   tag: 'material-switch',
@@ -56,6 +58,7 @@ export class MaterialSwitch {
   private defaultChecked = false;
 
   componentWillLoad() {
+    passFocus(this.el);
     this.defaultChecked = this.checked;
   }
 
@@ -80,12 +83,12 @@ export class MaterialSwitch {
     if (this.error) {
       this.internals.setValidity(
         { customError: true },
-        this.errorText || 'Invalid',
+        this.errorText || gettext('Invalid'),
       );
     } else if (this.required && !this.checked) {
       this.internals.setValidity(
         { valueMissing: true },
-        'Please turn on this switch.',
+        gettext('Please turn on this switch.'),
       );
     } else {
       this.internals.setValidity({});
@@ -142,7 +145,7 @@ export class MaterialSwitch {
         role="switch"
         class="switch"
         aria-checked={String(this.checked)}
-        aria-label={this.ariaLabel ?? (this.label ? undefined : 'switch')}
+        aria-label={controlName(this)}
         aria-labelledby={!this.ariaLabel && labelId ? labelId : undefined}
         aria-required={this.required ? 'true' : null}
         aria-invalid={this.error ? 'true' : null}

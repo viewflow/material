@@ -22,6 +22,8 @@ import {
   h,
 } from '@stencil/core';
 import { Ripple } from '../../utils/ripple';
+import { gettext } from '../../utils/i18n';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialChipVariant = 'assist' | 'filter' | 'input' | 'suggestion';
 
@@ -101,6 +103,7 @@ export class MaterialChip {
   private defaultSelected = false;
 
   componentWillLoad() {
+    passFocus(this.el);
     this.defaultSelected = this.selected;
   }
 
@@ -239,7 +242,7 @@ export class MaterialChip {
   // "Remove {label}" per spec, falling back to the slotted text content.
   private removeLabel(): string {
     const name = this.label ?? this.el.textContent?.trim() ?? '';
-    return `Remove ${name}`.trim();
+    return `${gettext('Remove')} ${name}`.trim();
   }
 
   private handleTrailingClick = (e: MouseEvent) => {

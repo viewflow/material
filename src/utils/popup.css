@@ -11,12 +11,14 @@
  */
 
 /* What pops up over the page: fades in while `trackAnchored` unfolds it from
-   its anchor, and just fades out. */
+   its anchor, and just fades out. The outline is there for forced colors, which
+   take the background and the shadow away and draw it in the text color. */
 :host(:where([popover])), .md-popup {
   position: fixed;
   inset: auto;
   margin: 0;
   border: 0;
+  outline: 1px solid transparent;
   opacity: 0;
   transition:
     opacity var(--md-motion-effects),

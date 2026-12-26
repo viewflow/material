@@ -24,6 +24,7 @@ import {
   h,
 } from '@stencil/core';
 import { watchChildren } from '../../utils/light-dom';
+import { passFocus } from '../../utils/focus';
 
 // General-purpose tree view — categories, org structures, BOMs. Distinct
 // from material-navigation-group (navigation-only accordion): this is a data
@@ -118,7 +119,6 @@ export class MaterialTree {
   @Prop({ attribute: 'query-param' }) queryParam = 'parent';
 
   @Prop({ reflect: true }) dense = false;
-  @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
 
   @Event() materialSelectionChange!: EventEmitter<{ values: string[]; count: number }>;
   @Event() materialTreeLoad!: EventEmitter<{ value: string; item: HTMLElement }>;
@@ -129,6 +129,10 @@ export class MaterialTree {
   private fetching = new Set<string>();
 
   // --- lifecycle -------------------------------------------------------------
+
+  componentWillLoad() {
+    passFocus(this.el);
+  }
 
   connectedCallback() {
     this.observer = watchChildren(this.el, () => this.queueSync());
@@ -460,7 +464,6 @@ export class MaterialTree {
     return (
       <Host
         role="tree"
-        aria-label={this.ariaLabel}
         aria-multiselectable={this.selectable ? 'true' : null}
       >
         <slot />

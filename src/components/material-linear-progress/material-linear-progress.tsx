@@ -10,7 +10,7 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-import { Component, Host, Prop, h } from '@stencil/core';
+import { Component, Element, Host, Prop, h } from '@stencil/core';
 import { percent, progressAria, progressHead, waveHeight } from '../../utils/progress';
 
 // MD3 Linear progress indicator — determinate / indeterminate × flat / wavy.
@@ -32,6 +32,8 @@ const wave = (length: number, height: number) =>
   shadow: true,
 })
 export class MaterialLinearProgress {
+  @Element() el!: HTMLElement;
+
   @Prop() value?: number;
   @Prop({ reflect: true }) wavy = false;
   @Prop() thickness = 4;
@@ -50,7 +52,7 @@ export class MaterialLinearProgress {
     );
     return (
       <Host
-        {...progressAria(this.label, value)}
+        {...progressAria(this.el, this.label, value)}
         style={{
           '--thickness': `${thickness}px`,
           '--height': `${thickness + (wavy ? 2 * WAVE : 0)}px`,

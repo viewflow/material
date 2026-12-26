@@ -22,6 +22,8 @@ import {
 } from '@stencil/core';
 import { Ripple } from '../../utils/ripple';
 import { handleFormSubmitterClick, resolveSubmitterForm } from '../../utils/form-submitter';
+import { linkPopover, togglePopover } from '../../utils/popover-target';
+import { passFocus } from '../../utils/focus';
 
 export type MaterialButtonVariant = 'filled' | 'tonal' | 'elevated' | 'outlined' | 'text';
 export type MaterialButtonType = 'submit' | 'reset' | 'button';
@@ -76,6 +78,10 @@ export class MaterialButton {
   @Prop() rel?: string;
   @Prop() download?: string;
   @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
+  /** What the button opens, and whether it is open. A popover named in
+   *  `popovertarget` says it by itself. */
+  @Prop({ attribute: 'aria-haspopup' }) ariaHasPopup?: string;
+  @Prop({ attribute: 'aria-expanded' }) ariaExpanded?: string;
   @Prop({ attribute: 'popovertarget' }) popoverTarget?: string;
   @Prop({ attribute: 'popovertargetaction' }) popoverTargetAction?: 'toggle' | 'show' | 'hide';
 
@@ -84,6 +90,7 @@ export class MaterialButton {
   private defaultSelected = false;
 
   componentWillLoad() {
+    passFocus(this.el);
     this.defaultSelected = this.selected;
   }
 
@@ -118,6 +125,10 @@ export class MaterialButton {
     if (this.toggle) this.selected = state === (this.value ?? 'on');
   }
 
+  componentDidRender() {
+    linkPopover(this);
+  }
+
   private handleClick = (e: MouseEvent) => {
     if (this.softDisabled) {
       // Native <button disabled> never fires click; a soft-disabled button
@@ -138,31 +149,7 @@ export class MaterialButton {
       return;
     }
     if (this.href) return;
-    if (this.popoverTarget) {
-      const root = this.el.getRootNode() as Document | ShadowRoot;
-      const target = (root as Document).getElementById?.(this.popoverTarget);
-      if (target && 'togglePopover' in target) {
-        const action = this.popoverTargetAction ?? 'toggle';
-        const t = target as HTMLElement & {
-          togglePopover: (force?: boolean) => void;
-          showPopover: () => void;
-          hidePopover: () => void;
-          show?: (anchorEl?: Element) => void;
-          hide?: () => void;
-        };
-        // togglePopover() doesn't set ToggleEvent.source, so an anchored
-        // material-menu opens top-left. Use its show(anchorEl) method to pass
-        // this element as the anchor.
-        if (t.localName === 'material-menu' && typeof t.show === 'function') {
-          const isOpen = t.matches(':popover-open');
-          if (action === 'hide' || (action === 'toggle' && isOpen)) t.hide!();
-          else t.show(this.el);
-        } else if (action === 'show') t.showPopover();
-        else if (action === 'hide') t.hidePopover();
-        else t.togglePopover();
-        return;
-      }
-    }
+    if (togglePopover(this, e)) return;
     const form = resolveSubmitterForm(this.el, this.internals, this.form);
     if (!form) return;
     if (this.type === 'submit' || this.type === 'reset') {
@@ -216,6 +203,8 @@ export class MaterialButton {
         type={this.toggle ? 'button' : this.type}
         disabled={this.disabled}
         aria-pressed={this.toggle ? String(this.selected) : undefined}
+        aria-haspopup={this.ariaHasPopup}
+        aria-expanded={this.ariaExpanded}
         aria-disabled={this.softDisabled ? 'true' : undefined}
         aria-label={this.ariaLabel}
         part="button"

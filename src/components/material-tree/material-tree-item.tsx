@@ -167,11 +167,11 @@ export class MaterialTreeItem {
 
           {this.selectable && (
             <material-checkbox
+              nested
               class="check"
               checked={this.checked}
               indeterminate={this.indeterminate}
               disabled={this.disabled}
-              aria-label={this.label ?? this.value}
               onCheckedChange={this.onCheckboxChange}
               onClick={(e: Event) => e.stopPropagation()}
               // material-checkbox now dispatches native input/change on user

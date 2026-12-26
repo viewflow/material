@@ -19,10 +19,9 @@ describe('material-search-app-bar', () => {
   it('renders banner/search semantics with the built-in searchbox', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-search-app-bar aria-label="Global search" placeholder="Search records"></material-search-app-bar>`);
-    const host = await page.find('material-search-app-bar');
+    const bar = await page.find('material-search-app-bar >>> .bar');
     const input = await page.find('material-search-app-bar >>> input.search-input');
-    expect(host.getAttribute('role')).toBe('banner');
-    expect(host.getAttribute('aria-label')).toBe('Global search');
+    expect(bar.getAttribute('role')).toBe('banner');
     expect(input.getAttribute('role')).toBe('searchbox');
     expect(input.getAttribute('placeholder')).toBe('Search records');
     expect(input.getAttribute('aria-label')).toBe('Global search');

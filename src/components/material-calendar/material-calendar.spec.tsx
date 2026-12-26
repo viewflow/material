@@ -178,7 +178,7 @@ describe('material-calendar', () => {
     monthBtn.click();
     await page.waitForChanges();
     expect(sr.querySelector('[role="listbox"][aria-label="Select month"]')).not.toBeNull();
-    expect(monthBtn.getAttribute('aria-pressed')).toBe('true');
+    expect(monthBtn.getAttribute('aria-expanded')).toBe('true');
 
     monthBtn.click();
     await page.waitForChanges();

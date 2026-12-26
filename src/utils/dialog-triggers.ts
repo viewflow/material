@@ -28,6 +28,27 @@
  * subsequent mounts are no-ops.
  */
 
+/** What is called by the text in it. Other elements can have the focus too, such
+ *  as a <main> with the whole page. */
+const NAMED_BY_TEXT = 'a, button, material-button, material-chip, material-list-item, material-menu-item';
+
+/** Opens the <dialog> of a component. One without a headline is called what the
+ *  `aria-label` of the component says, or the first heading in it, or the button
+ *  that opens it. */
+export function openDialog(host: HTMLElement, dialog: HTMLDialogElement, modal = true) {
+  if (!dialog.hasAttribute('aria-labelledby')) {
+    const opener = document.activeElement as (HTMLElement & { label?: string }) | null;
+    const name = host.getAttribute('aria-label')
+      || host.querySelector('h1, h2, h3, h4, h5, h6')?.textContent
+      || opener?.getAttribute('aria-label')
+      || opener?.label
+      || (opener?.matches(NAMED_BY_TEXT) && opener.textContent);
+    if (name) dialog.setAttribute('aria-label', name.trim());
+  }
+  if (modal) dialog.showModal();
+  else dialog.show();
+}
+
 interface DialogControl extends HTMLElement {
   show(): Promise<void> | void;
   close(returnValue?: string): Promise<void> | void;

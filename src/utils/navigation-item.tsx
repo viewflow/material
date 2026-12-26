@@ -29,7 +29,8 @@ export const markWidth = (el: HTMLElement) =>
 
 /** Mark, icon and label of a navigation item or a group's header; what comes
  *  as a child goes after the icon, or after the label where that is beside it.
- *  Styled by utils/navigation-item.css. */
+ *  Read aloud, the label is always first: "Inbox, 3". Styled by
+ *  utils/navigation-item.css. */
 export const NavigationItem: FunctionalComponent<{
   icon?: string;
   iconStyle?: { [name: string]: string };
@@ -39,12 +40,12 @@ export const NavigationItem: FunctionalComponent<{
   // The key makes it a new label, which fades in at its new place.
   const text = <span class="label" key={upright ? 'under' : 'beside'}>{label}</span>;
   return [
+    upright && text,
     <span class="item">
       <span class="mark" aria-hidden="true"><Ripple /></span>
       {icon && <span class="icon" style={iconStyle} aria-hidden="true">{icon}</span>}
       {!upright && text}
       {children}
     </span>,
-    upright && text,
   ];
 };

@@ -40,6 +40,15 @@ for (const page of pages) {
   }
 }
 
+// Text in a component is translated in the browser. A name on the element itself
+// isn't, because the browser takes it for one that the page has given.
+const { html: named } = await renderToString(
+  ['badge', 'breadcrumbs', 'linear-progress', 'pagination'].map((name) => `<material-${name}></material-${name}>`).join(''),
+);
+for (const [tag] of named.matchAll(/<material-[^>]* aria-label=[^>]*>/g)) {
+  failures.push(`${tag}\nan English name from the server`);
+}
+
 if (failures.length) {
   console.error(`hydrate/ — ${failures.length} errors while rendering on the server:\n`);
   console.error(failures.join('\n\n'));

@@ -410,9 +410,10 @@ export class MaterialTimePicker {
 
     const marks = this.marks = Array.from({ length: count }, (_, i) => {
       const n = hour && twelve ? i || 12 : i * every;
+      const text = hour && n ? String(n) : pad2(n);
       return {
-        text: hour && n ? String(n) : pad2(n),
-        name: name.replace('%s', String(n)),
+        text,
+        name: name.replace('%s', text),
         turn: (360 / ring) * i,
         time: this.timeAt(this.editing, n),
       };

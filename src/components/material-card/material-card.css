@@ -31,6 +31,8 @@
   text-align: inherit;
   padding: 0;
   border: 0;
+  outline: 1px solid transparent; /* the edge in forced colors */
+  outline-offset: -1px;
   width: 100%;
   /* Fill the host's height so cards laid out as grid/flex items (which stretch
      the host to the row track height) render at equal height regardless of how

@@ -22,7 +22,9 @@ import {
   h,
   Host,
 } from '@stencil/core';
-import { hasSlotted } from '../../utils/light-dom';
+import { bannerRole, hasSlotted } from '../../utils/light-dom';
+import { gettext } from '../../utils/i18n';
+import { passFocus } from '../../utils/focus';
 
 // MD3 Expressive search app bar.
 //
@@ -60,7 +62,8 @@ export class MaterialSearchAppBar {
   @AttachInternals() internals!: ElementInternals;
 
   @Prop({ reflect: true }) name?: string;
-  @Prop() placeholder = 'Search';
+  /** "Search" when it isn't given. */
+  @Prop() placeholder?: string;
   @Prop({ mutable: true }) value = '';
   @Prop({ mutable: true, reflect: true }) disabled = false;
   /** Show a search icon at the leading edge of the search container. */
@@ -98,6 +101,7 @@ export class MaterialSearchAppBar {
   };
 
   componentWillLoad() {
+    passFocus(this.el);
     this.defaultValue = this.value;
     this.hasInsideTrailing = hasSlotted(this.el, 'inside-trailing');
     this.hasCustomSearch = hasSlotted(this.el, 'search');
@@ -189,8 +193,8 @@ export class MaterialSearchAppBar {
 
   render() {
     return (
-      <Host role="banner" aria-label={this.ariaLabel}>
-        <div class="bar" part="bar">
+      <Host>
+        <div class="bar" part="bar" role={bannerRole(this.el)}>
           <div class="leading">
             <slot name="leading" />
           </div>
@@ -212,8 +216,8 @@ export class MaterialSearchAppBar {
                 class="search-input"
                 name={this.name}
                 value={this.value}
-                placeholder={this.placeholder}
-                aria-label={this.ariaLabel ?? this.placeholder}
+                placeholder={this.placeholder ?? gettext('Search')}
+                aria-label={this.ariaLabel || this.placeholder || gettext('Search')}
                 disabled={this.disabled}
                 onInput={this.handleInput}
                 onKeyDown={this.handleKeyDown}

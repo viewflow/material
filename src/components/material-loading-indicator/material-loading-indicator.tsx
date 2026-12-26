@@ -10,7 +10,8 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-import { Component, Host, Prop, h } from '@stencil/core';
+import { Component, Element, Host, Prop, h } from '@stencil/core';
+import { loadingLabel } from '../../utils/progress';
 
 // MD3 Expressive loading indicator: spins while it morphs through seven shapes.
 //
@@ -51,6 +52,8 @@ const STYLE = Object.assign({}, ...SHAPES.map((shape, i) => ({ [`--shape-${i}`]:
   shadow: true,
 })
 export class MaterialLoadingIndicator {
+  @Element() el!: HTMLElement;
+
   @Prop({ reflect: true }) variant: MaterialLoadingIndicatorVariant = 'default';
   /** 24–240dp. */
   @Prop() size = 48;
@@ -61,7 +64,7 @@ export class MaterialLoadingIndicator {
     return (
       <Host
         role="progressbar"
-        aria-label={this.label ?? 'Loading'}
+        aria-label={loadingLabel(this.el, this.label)}
         aria-busy={this.paused ? 'false' : 'true'}
         style={{ width: `${this.size}px`, height: `${this.size}px` }}
       >
