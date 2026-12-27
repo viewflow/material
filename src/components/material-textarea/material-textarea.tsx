@@ -72,6 +72,7 @@ export class MaterialTextarea {
 
   private defaultValue = '';
   private textareaEl?: HTMLTextAreaElement;
+  private widthObserver?: ResizeObserver;
 
   componentWillLoad() {
     passFocus(this.el);
@@ -80,6 +81,7 @@ export class MaterialTextarea {
 
   componentDidLoad() {
     this.applyAutoResize();
+    this.observeWidth();
     // External <label for="…"> / internals.labels click activation: the
     // inner <label htmlFor="input"> only wires clicks within the shadow
     // tree — an outside label needs this to reach the inner textarea.
@@ -91,6 +93,29 @@ export class MaterialTextarea {
   connectedCallback() {
     defineValiditySurface(this.el, this.internals);
     this.syncFormValue();
+    if (this.textareaEl) this.observeWidth();
+  }
+
+  disconnectedCallback() {
+    this.widthObserver?.disconnect();
+  }
+
+  @Watch('autoResize')
+  observeWidth() {
+    this.widthObserver?.disconnect();
+    if (!this.autoResize || !this.textareaEl || typeof ResizeObserver === 'undefined') return;
+
+    // Wrapping can change without an input event. Ignore our own height
+    // changes and write the new height outside the observer callback.
+    let width = 0;
+    this.widthObserver = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width === width) return;
+      width = entry.contentRect.width;
+      requestAnimationFrame(() => {
+        if (this.el.isConnected) this.applyAutoResize();
+      });
+    });
+    this.widthObserver.observe(this.textareaEl);
   }
 
   @Watch('value')

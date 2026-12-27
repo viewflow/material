@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-textarea` with `auto-resize` now grows and shrinks as text wraps
+  when its container changes width.
 - `material-slider` submits decimal steps without extra digits. With `step="any"`
   each arrow key moves 1% of the range. Editing a value clears its previous
   validation error so the form can be submitted again.

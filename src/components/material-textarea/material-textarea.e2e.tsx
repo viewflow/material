@@ -58,6 +58,27 @@ describe('material-textarea', () => {
     expect(textarea.getAttribute('rows')).toBe('6');
   });
 
+  it('fits the same text when its container gets narrower and wider', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <div style="width: 600px">
+        <material-textarea auto-resize rows="1" value="Agree on sound check times for both stages"></material-textarea>
+      </div>
+    `);
+    const height = () => page.$eval('material-textarea', el => el.shadowRoot!.querySelector('textarea')!.clientHeight);
+    const initial = await height();
+    expect(initial).toBeGreaterThan(0);
+    await page.$eval('material-textarea', el => { el.parentElement!.style.width = '180px'; });
+    await page.waitForFunction((oneLine: number) => {
+      const ta = document.querySelector('material-textarea')!.shadowRoot!.querySelector('textarea')!;
+      return ta.clientHeight > oneLine && ta.clientHeight === ta.scrollHeight;
+    }, { timeout: 2000 }, initial);
+    await page.$eval('material-textarea', el => { el.parentElement!.style.width = '600px'; });
+    await page.waitForFunction((oneLine: number) =>
+      document.querySelector('material-textarea')!.shadowRoot!.querySelector('textarea')!.clientHeight === oneLine,
+      { timeout: 2000 }, initial);
+  });
+
   it('helpText renders as supporting text wired to aria-describedby', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-textarea help-text="A hint"></material-textarea>`);
