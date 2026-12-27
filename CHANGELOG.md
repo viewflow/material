@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-slider` submits decimal steps without extra digits. With `step="any"`
+  each arrow key moves 1% of the range. Editing a value clears its previous
+  validation error so the form can be submitted again.
 - **`material-data-table` has a new look.** Its rows are separate containers, like
   the items of a segmented `material-list`, on a rounded pane that belongs to the
   table. The outline and the lines between the rows are gone. A row answers to

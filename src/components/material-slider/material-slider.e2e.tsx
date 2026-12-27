@@ -112,6 +112,22 @@ describe('material-slider', () => {
     expect(valueChange).toHaveReceivedEventTimes(0);
   });
 
+  it.each([
+    ['0', '0.1', '0.2', '0.3'],
+    ['-0.3', '0.1', '-0.1', '0'],
+    ['0', 'any', '0.4', '0.41'],
+  ])('ArrowRight from min %s with step %s moves %s to %s in the form', async (min, step, value, expected) => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <form><material-slider name="ratio" min="${min}" max="1" step="${step}" value="${value}"></material-slider></form>
+    `);
+    const thumb = await page.find('material-slider >>> [role="slider"]');
+    await thumb.press('ArrowRight');
+    await page.waitForChanges();
+    expect(thumb.getAttribute('aria-valuenow')).toBe(expected);
+    expect(await page.evaluate(() => new FormData(document.forms[0]).get('ratio'))).toBe(expected);
+  });
+
   it('dragging the track updates the value live and commits once on release', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-slider aria-label="Vol" value="0" min="0" max="100"></material-slider>`);
@@ -226,6 +242,16 @@ describe('material-slider', () => {
     await el.setProperty('error', false);
     await page.waitForChanges();
     expect(await formValid()).toBe(true);
+  });
+
+  it('editing a rejected value lets the form submit again', async () => {
+    const page = await newE2EPage();
+    await page.setContent('<form><material-slider name="volume" error error-text="Too low"></material-slider></form>');
+    const thumb = await page.find('material-slider >>> [role="slider"]');
+    await thumb.press('ArrowRight');
+    await page.waitForChanges();
+    expect(thumb.getAttribute('aria-invalid')).toBeNull();
+    expect(await page.evaluate(() => document.forms[0].checkValidity())).toBe(true);
   });
 
   it('a11y: aria-required/aria-readonly/aria-invalid/aria-describedby on the thumb', async () => {

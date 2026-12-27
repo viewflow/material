@@ -30,6 +30,19 @@ export type MaterialSliderOrientation = 'horizontal' | 'vertical';
 
 type Thumb = 'low' | 'high';
 
+function decimalPlaces(n: number) {
+  const [mantissa, exponent = '0'] = String(n).split('e');
+  return (mantissa.split('.')[1]?.length ?? 0) - Number(exponent);
+}
+
+// The form and the value indicator should both get 0.3 for three steps of 0.1.
+function addSteps(start: number, step: number, count: number) {
+  const value = start + count * step;
+  if (Number.isInteger(value)) return value;
+  const places = Math.max(decimalPlaces(start), decimalPlaces(step));
+  return places > 0 && places <= 100 ? Number(value.toFixed(places)) : value;
+}
+
 @Component({
   tag: 'material-slider',
   styleUrl: 'material-slider.css',
@@ -66,7 +79,7 @@ export class MaterialSlider {
   @Prop({ reflect: true }) name?: string;
   @Prop() label?: string;
   @Prop() helpText?: string;
-  @Prop({ reflect: true }) error = false;
+  @Prop({ mutable: true, reflect: true }) error = false;
   @Prop() errorText?: string;
   @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
 
@@ -183,7 +196,7 @@ export class MaterialSlider {
 
   private snap(n: number) {
     if (!this.step || this.step <= 0) return n;
-    return Math.round((n - this.min) / this.step) * this.step + this.min;
+    return addSteps(this.min, this.step, Math.round((n - this.min) / this.step));
   }
 
   /** Where a value stands on the track, 0 to 1. */
@@ -208,6 +221,7 @@ export class MaterialSlider {
   }
 
   private writeValue(next: number, thumb: Thumb) {
+    this.error = false;
     if (this.isRange()) {
       if (thumb === 'low') {
         const high = this.valueHigh ?? this.max;
@@ -301,11 +315,13 @@ export class MaterialSlider {
       thumb === 'high' ? this.valueHigh ?? this.max
       : this.isRange() ? this.valueLow ?? this.min
       : this.value;
+    // With step="any" the pointer moves freely. An arrow moves 1% of the range.
+    const step = this.step > 0 ? this.step : (this.max - this.min) / 100;
     switch (e.key) {
-      case 'ArrowUp': case 'ArrowRight': next = cur + this.step; break;
-      case 'ArrowDown': case 'ArrowLeft': next = cur - this.step; break;
-      case 'PageUp':   next = cur + this.step * 10; break;
-      case 'PageDown': next = cur - this.step * 10; break;
+      case 'ArrowUp': case 'ArrowRight': next = addSteps(cur, step, 1); break;
+      case 'ArrowDown': case 'ArrowLeft': next = addSteps(cur, step, -1); break;
+      case 'PageUp':   next = addSteps(cur, step, 10); break;
+      case 'PageDown': next = addSteps(cur, step, -10); break;
       case 'Home':     next = this.min; break;
       case 'End':      next = this.max; break;
       default: return;
@@ -344,7 +360,7 @@ export class MaterialSlider {
       const p = (i + 1) / count;
       return (
         <span part="tick-label" class="tick-label" style={{ '--p': `${p}` }} aria-hidden="true">
-          {this.formatValue(this.min + p * (this.max - this.min))}
+          {this.formatValue(addSteps(this.min, this.step, i + 1))}
         </span>
       );
     });
