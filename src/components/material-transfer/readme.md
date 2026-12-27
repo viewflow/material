@@ -52,6 +52,13 @@ Type: `Promise<string[]>`
 |      | The default slot |
 
 
+## Shadow Parts
+
+| Part      | Description |
+| --------- | ----------- |
+| `"label"` |             |
+
+
 ## Dependencies
 
 ### Depends on

@@ -68,22 +68,23 @@ describe('material-transfer', () => {
     const page = await newE2EPage();
     await page.setContent(transferMarkup);
     const el = await page.find('material-transfer');
-    const entries = () => page.evaluate(() =>
-      Array.from(new FormData(document.getElementById('f') as HTMLFormElement).entries()),
-    );
+    const values = () => page.evaluate(() => {
+      const data = new FormData(document.getElementById('f') as HTMLFormElement);
+      return [data.getAll('members'), data.getAll('rows-0-members')];
+    });
     el.setAttribute('name', 'rows-0-members');
     await page.waitForChanges();
-    expect(await entries()).toEqual([['rows-0-members', '2']]);
+    expect(await values()).toEqual([[], ['2']]);
     el.setAttribute('disabled', '');
     await page.waitForChanges();
-    expect(await entries()).toEqual([]);
+    expect(await values()).toEqual([[], []]);
     el.removeAttribute('disabled');
     await page.waitForChanges();
-    expect(await entries()).toEqual([['rows-0-members', '2']]);
+    expect(await values()).toEqual([[], ['2']]);
     const remove = await page.find('material-transfer >>> .controls material-icon-button:last-child >>> button');
     await remove.click();
     await page.waitForChanges();
-    expect(await entries()).toEqual([]);
+    expect(await values()).toEqual([[], []]);
   });
 
   it('double-clicking a chosen row moves it back to available', async () => {
@@ -128,6 +129,7 @@ describe('material-transfer', () => {
     )).toBe(false);
     await page.waitForChanges();
     const group = await page.find('material-transfer >>> .grid');
+    expect((await page.find('material-transfer >>> [part="label"]')).textContent).toBe('Members *');
     expect(group.getAttribute('aria-label')).toBe('Members');
     expect(group.getAttribute('aria-invalid')).toBe('true');
     expect(group.getAttribute('aria-describedby')).toBe('description');
@@ -144,7 +146,7 @@ describe('material-transfer', () => {
     expect(await page.evaluate(() =>
       (document.getElementById('f') as HTMLFormElement).checkValidity(),
     )).toBe(true);
-    expect(group.hasAttribute('aria-invalid')).toBe(false);
+    expect(group.getAttribute('aria-invalid')).toBeNull();
     expect((await page.find('material-transfer >>> #description')).textContent).toBe('Select a member');
   });
 });

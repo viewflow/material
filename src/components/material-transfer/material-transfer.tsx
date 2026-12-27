@@ -441,7 +441,7 @@ export class MaterialTransfer {
 
     return (
       <Host>
-        {this.label && <div class="label">{this.label}{requiredMark(this.required)}</div>}
+        {this.label && <div part="label" class="label">{this.label}{requiredMark(this.required)}</div>}
         <div
           class="grid"
           role="group"
