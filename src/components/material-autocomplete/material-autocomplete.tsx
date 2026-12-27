@@ -22,7 +22,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { activateOnLabelClick, controlName } from '../../utils/form-events';
+import { activateOnLabelClick, controlName, dispatchNativeEvents } from '../../utils/form-events';
 import { Field, FieldTone, Supporting, keepFocus, markTabbed, rowMark } from '../../utils/field';
 import { FieldChip } from '../../utils/field-chips';
 import { Live, resultCount } from '../../utils/live';
@@ -449,6 +449,12 @@ export class MaterialAutocomplete {
     this.setInput(this.labelFor(this.value));
   }
 
+  private emitChange(changed = true) {
+    const values = this.multiple ? this.values : this.value ? [this.value] : [];
+    this.valueChange.emit({ value: this.value, values });
+    if (changed) dispatchNativeEvents(this.el, { input: true, change: true });
+  }
+
   private pick(o: AutocompleteOption) {
     if (o.disabled || this.disabled || this.readOnly) return;
     this.labelCache.set(o.value, o.label);
@@ -458,14 +464,15 @@ export class MaterialAutocomplete {
       this.values = [...set];
       this.setInput('');
       if (!this.src) this.highlightedIndex = this.indexOf(o);
-      this.valueChange.emit({ value: this.value, values: this.values });
+      this.emitChange();
       this.inputEl?.focus();
       return; // stays open
     }
+    const changed = this.value !== o.value;
     this.value = o.value;
     this.setInput(o.label);
     this.setOpen(false);
-    this.valueChange.emit({ value: this.value, values: this.value ? [this.value] : [] });
+    this.emitChange(changed);
     this.inputEl?.focus();
   }
 
@@ -477,7 +484,7 @@ export class MaterialAutocomplete {
     if (this.disabled || this.readOnly) return;
     if (!this.values.includes(v)) return;
     this.values = this.values.filter((x) => x !== v);
-    this.valueChange.emit({ value: this.value, values: this.values });
+    this.emitChange();
   }
 
   private clear = (e?: Event) => {
@@ -486,10 +493,11 @@ export class MaterialAutocomplete {
       if (!this.values.length) return;
       this.values = [];
     } else {
+      if (!this.value) return;
       this.value = '';
       this.setInput('');
     }
-    this.valueChange.emit({ value: this.value, values: this.multiple ? this.values : [] });
+    this.emitChange();
     this.inputEl?.focus();
   };
 

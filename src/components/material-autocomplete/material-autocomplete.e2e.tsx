@@ -262,6 +262,8 @@ describe('material-autocomplete', () => {
       </material-autocomplete>
     `);
     const valueChangeSpy = await page.spyOnEvent('valueChange');
+    const inputSpy = await page.spyOnEvent('input');
+    const changeSpy = await page.spyOnEvent('change');
     const el = await page.find('material-autocomplete');
     const input = await page.find('material-autocomplete >>> #input');
 
@@ -277,6 +279,17 @@ describe('material-autocomplete', () => {
     expect(await input.getProperty('value')).toBe('Globex Ltd');
     expect(input.getAttribute('aria-expanded')).toBe('false');
     expect(valueChangeSpy).toHaveReceivedEventDetail({ value: '2', values: ['2'] });
+    expect(inputSpy).toHaveReceivedEventTimes(1);
+    expect(changeSpy).toHaveReceivedEventTimes(1);
+
+    // Picking the committed value again must not reset dependent form fields.
+    await clickAutocompleteInput(page);
+    await page.waitForChanges();
+    await settle(page);
+    await clickAutocompleteRow(page, 1);
+    await page.waitForChanges();
+    expect(inputSpy).toHaveReceivedEventTimes(1);
+    expect(changeSpy).toHaveReceivedEventTimes(1);
   });
 
   it('Escape closes the popup and reverts uncommitted typed text to the last committed label', async () => {
@@ -309,6 +322,7 @@ describe('material-autocomplete', () => {
       </material-autocomplete>
     `);
     const valueChangeSpy = await page.spyOnEvent('valueChange');
+    const changeSpy = await page.spyOnEvent('change');
     const el = await page.find('material-autocomplete');
     const firstPickState = await openAndPressAutocompleteKey(page, 'Enter'); // toggles Ada in
     await page.waitForChanges();
@@ -335,6 +349,7 @@ describe('material-autocomplete', () => {
     expect(await currentInput.getProperty('value')).toBe('');
     await pressAutocompleteKey(page, 'Backspace');
     await page.waitForChanges();
+    expect(changeSpy).toHaveReceivedEventTimes(3);
 
     expect(await el.getProperty('values')).toEqual(['1']);
     chips = await page.findAll('material-autocomplete >>> .chip-label');
