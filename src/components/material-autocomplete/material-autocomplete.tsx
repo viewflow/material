@@ -50,7 +50,8 @@ const VALUE_SEP = '\x1f';
 //   3. `src` — a URL fetched as JSON with `?q=<query>` (debounced, aborting
 //      stale requests). The server filters; results replace the list. Accepts
 //      `[{value,label}, …]`, `{results: […]}`, and select2-style `{id,text}`
-//      items — a Django view can return any of them. Selected values whose
+//      items. With `pagination: {more: true}` the list fetches &page=2, etc.
+//      as the user scrolls or arrows down. Selected values whose
 //      option has scrolled out of the current result page keep their label
 //      via an internal value→label cache, seeded from slotted options (render
 //      the current selection as <material-option selected> for initial loads).
@@ -158,6 +159,8 @@ export class MaterialAutocomplete {
   private searchTimer = 0;
   private abortCtl?: AbortController;
   private everFetched = false;
+  private nextPage?: number;
+  private advanceOnLoad = false;
 
   // --- lifecycle ----------------------------------------------------------
 
@@ -192,6 +195,11 @@ export class MaterialAutocomplete {
 
   componentDidRender() {
     this.syncPopup();
+    // A small page may leave no scrollbar to reach the next one.
+    const list = this.popupEl;
+    if (this.open && this.nextPage && !this.loading && list && list.scrollHeight <= list.clientHeight) {
+      requestAnimationFrame(this.loadMore);
+    }
   }
 
   // --- value plumbing (same contract as material-select) -------------------
@@ -227,8 +235,8 @@ export class MaterialAutocomplete {
 
   @Watch('src')
   onSrcChange() {
-    this.remoteOptions = [];
-    this.everFetched = false;
+    this.resetRemote();
+    if (this.src && this.open && this.query().length >= this.minChars) this.fetchRemote(this.query());
   }
 
   formDisabledCallback(d: boolean) {
@@ -236,6 +244,7 @@ export class MaterialAutocomplete {
   }
 
   formResetCallback() {
+    if (this.src) this.resetRemote();
     if (this.multiple) {
       this.values = [...this.defaultValues];
     } else {
@@ -352,6 +361,29 @@ export class MaterialAutocomplete {
 
   // --- remote search --------------------------------------------------------
 
+  private resetRemote(loading = false) {
+    window.clearTimeout(this.searchTimer);
+    this.abortCtl?.abort();
+    this.abortCtl = undefined;
+    this.loading = loading;
+    this.everFetched = false;
+    this.nextPage = undefined;
+    this.advanceOnLoad = false;
+    this.remoteOptions = [];
+    this.highlightedIndex = -1;
+    if (this.popupEl) this.popupEl.scrollTop = 0;
+  }
+
+  private loadMore = () => {
+    const list = this.popupEl;
+    if (!this.open || this.loading || !this.nextPage || !list?.clientHeight) return;
+    // A scroll event may precede the render that appends a page.
+    if (list.lastElementChild?.id !== `opt-${this.remoteOptions.length - 1}`) return;
+    if (list.scrollHeight - list.scrollTop - list.clientHeight <= 48) {
+      this.fetchRemote(this.query(), this.nextPage);
+    }
+  };
+
   private scheduleSearch() {
     window.clearTimeout(this.searchTimer);
     const q = this.query();
@@ -361,7 +393,7 @@ export class MaterialAutocomplete {
     }, this.src ? this.debounce : 0);
   }
 
-  private async fetchRemote(q: string) {
+  private async fetchRemote(q: string, page = 1) {
     this.abortCtl?.abort();
     const ctl = (this.abortCtl = new AbortController());
     this.loading = true;
@@ -369,19 +401,35 @@ export class MaterialAutocomplete {
     try {
       const url = new URL(this.src!, document.baseURI);
       url.searchParams.set(this.queryParam, q);
+      if (page > 1) url.searchParams.set('page', String(page));
       const res = await fetch(url.toString(), {
         signal: ctl.signal,
         headers: { Accept: 'application/json' },
       });
+      if (!res.ok) throw new Error(res.statusText);
       const data = await res.json();
+      if (ctl.signal.aborted) return;
       const items: unknown[] = Array.isArray(data) ? data : (data?.results ?? []);
-      this.remoteOptions = items.map((raw) => this.normalizeItem(raw));
-      for (const o of this.remoteOptions) this.labelCache.set(o.value, o.label);
-      this.highlightedIndex = this.remoteOptions.length ? 0 : -1;
-    } catch (err) {
-      if (!ctl.signal.aborted) this.remoteOptions = [];
+      const rows = items.map((raw) => this.normalizeItem(raw));
+      for (const o of rows) this.labelCache.set(o.value, o.label);
+      const start = page === 1 ? 0 : this.remoteOptions.length;
+      this.remoteOptions = start ? [...this.remoteOptions, ...rows] : rows;
+      this.nextPage = rows.length > 0 && data?.pagination?.more === true ? page + 1 : undefined;
+      if (page === 1) this.highlightedIndex = rows.length ? 0 : -1;
+      else if (this.advanceOnLoad && rows.length && this.highlightedIndex === start - 1) {
+        this.highlightedIndex = start;
+        this.scrollHighlightedIntoView();
+      }
+    } catch {
+      if (!ctl.signal.aborted) {
+        this.everFetched = false;
+        this.nextPage = undefined;
+      }
     } finally {
-      if (this.abortCtl === ctl) this.loading = false;
+      if (this.abortCtl === ctl) {
+        this.loading = false;
+        this.advanceOnLoad = false;
+      }
     }
   }
 
@@ -409,7 +457,7 @@ export class MaterialAutocomplete {
       const selected = this.multiple ? null : this.value;
       const selIdx = displayed.findIndex((o) => o.value === selected);
       this.highlightedIndex = selIdx >= 0 ? selIdx : (displayed.length ? 0 : -1);
-      if (this.src && !this.everFetched && this.minChars === 0) this.fetchRemote('');
+      if (this.src && !this.dirty && !this.everFetched && this.minChars === 0) this.fetchRemote('');
     }
   }
 
@@ -438,6 +486,7 @@ export class MaterialAutocomplete {
   // --- committing -----------------------------------------------------------
 
   private setInput(text: string) {
+    if (this.src && this.dirty) this.resetRemote();
     this.inputText = text;
     this.dirty = false;
     if (this.inputEl) this.inputEl.value = text;
@@ -463,6 +512,7 @@ export class MaterialAutocomplete {
       set.has(o.value) ? set.delete(o.value) : set.add(o.value);
       this.values = [...set];
       this.setInput('');
+      if (this.src && !this.everFetched && !this.minChars) this.fetchRemote('');
       if (!this.src) this.highlightedIndex = this.indexOf(o);
       this.emitChange();
       this.inputEl?.focus();
@@ -489,14 +539,16 @@ export class MaterialAutocomplete {
 
   private clear = (e?: Event) => {
     e?.stopPropagation();
+    if (this.src) this.resetRemote();
     if (this.multiple) {
       if (!this.values.length) return;
       this.values = [];
     } else {
       if (!this.value) return;
       this.value = '';
-      this.setInput('');
     }
+    this.setInput('');
+    if (this.src && this.open && !this.minChars) this.fetchRemote('');
     this.emitChange();
     this.inputEl?.focus();
   };
@@ -514,6 +566,8 @@ export class MaterialAutocomplete {
     this.inputText = text;
     this.dirty = true;
     const enough = !this.src || text.trim().length >= this.minChars;
+    // Invalidate the previous request immediately, before the debounce.
+    if (this.src) this.resetRemote(enough);
     this.setOpen(true);
     if (enough) {
       this.scheduleSearch();
@@ -551,6 +605,11 @@ export class MaterialAutocomplete {
         }
         if (!displayed.length) return;
         const delta = e.key === 'ArrowDown' ? 1 : -1;
+        if (delta > 0 && this.nextPage && this.highlightedIndex === displayed.length - 1) {
+          this.advanceOnLoad = true;
+          if (!this.loading) this.fetchRemote(this.query(), this.nextPage);
+          return;
+        }
         const from = this.highlightedIndex < 0 ? (delta > 0 ? -1 : 0) : this.highlightedIndex;
         this.highlightedIndex = (from + delta + displayed.length) % displayed.length;
         this.scrollHighlightedIntoView();
@@ -660,6 +719,7 @@ export class MaterialAutocomplete {
         aria-label={controlName(this) ?? this.label}
         ref={(el) => (this.popupEl = el)}
         onMouseDown={keepFocus}
+        onScroll={this.loadMore}
       >
         {displayed.map((o, i) => {
           const selected = this.multiple ? this.values.includes(o.value) : o.value === this.value;

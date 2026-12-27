@@ -138,6 +138,41 @@ const setAutocompleteQueryAndPressKey = (page: any, value: string, key: string) 
   }, { text: value, keyName: key });
 
 describe('material-autocomplete', () => {
+  it('fills a short page, drops a late reply after a parent change and accepts a plain array', async () => {
+    const page = await newE2EPage();
+    await page.setContent('<material-autocomplete src="/cities?country=DE"></material-autocomplete>');
+    await page.evaluate(() => {
+      const w = window as any;
+      w.calls = [];
+      w.fetch = async (url: string) => {
+        const params = new URL(url).searchParams;
+        const country = params.get('country');
+        const number = params.get('page') || '1';
+        w.calls.push([country, number]);
+        if (country === 'FR') return Response.json([{ id: '3', text: 'Paris' }]);
+        if (number === '2') {
+          // Resolve even after abort, as can happen during response parsing.
+          await new Promise(resolve => { w.release = resolve; });
+          return Response.json({ results: [{ value: '2', label: 'Munich' }] });
+        }
+        return Response.json({ results: [{ value: '1', label: 'Berlin' }], pagination: { more: true } });
+      };
+    });
+    await clickAutocompleteInput(page);
+    await page.waitForFunction(() => !!(window as any).release);
+    const picker = await page.find('material-autocomplete');
+    picker.setAttribute('src', '/cities?country=FR');
+    await page.waitForChanges();
+    await page.waitForFunction(() => document.querySelector('material-autocomplete')!
+      .shadowRoot!.querySelector('.row-label')?.textContent === 'Paris');
+    await page.evaluate(() => (window as any).release());
+    await page.waitForChanges();
+    await settle(page);
+    const rows = await page.findAll('material-autocomplete >>> .row-label');
+    expect(rows.map(row => row.textContent)).toEqual(['Paris']);
+    expect(await page.evaluate(() => (window as any).calls)).toEqual([['DE', '1'], ['DE', '2'], ['FR', '1']]);
+  });
+
   it('renders closed with combobox a11y wiring, and seeds value/label from a slotted selected option', async () => {
     const page = await newE2EPage();
     await page.setContent(`

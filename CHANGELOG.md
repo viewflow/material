@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-autocomplete` loads more matches as you scroll or move down with
+  the keyboard when the server returns `pagination.more`. Clearing a search
+  restores the start of the list.
 - `material-autocomplete` now sends native `input` and `change` events when
   users select or clear a value or remove a chip.
 - `material-textarea` with `auto-resize` now grows and shrinks as text wraps
