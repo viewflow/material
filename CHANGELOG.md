@@ -6,6 +6,7 @@ year and the week of a release.
 
 ## Unreleased
 
+- Fields can display a link beside their help text through the `help-link` slot.
 - `material-rich-text` accepts a space-separated `toolbar` to choose and order
   actions, including paragraphs, headings and block quotes. The link form can
   open a link in a new tab.

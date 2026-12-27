@@ -429,7 +429,7 @@ export class MaterialJsonField {
         </div>
         {subText && (
           <span class={{ 'supporting': true, 'is-error': !!(this.error || this.parseError) }} id="description">
-            {subText}
+            {subText}<slot name="help-link" />
           </span>
         )}
       </Host>

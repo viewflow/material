@@ -62,6 +62,10 @@ interface SupportingProps {
   alert: boolean;
 }
 
+/** Keyboard and pointer events on the link belong to it, not the field. */
+export const isHelpLinkEvent = (event: Event) =>
+  event.target instanceof Element && !!event.target.closest('[slot="help-link"]');
+
 /** The line under the box: help or error text, and the character counter. */
 export const Supporting: FunctionalComponent<SupportingProps> = ({ tone, text, counter, alert }) =>
   text || counter ? (
@@ -69,7 +73,7 @@ export const Supporting: FunctionalComponent<SupportingProps> = ({ tone, text, c
       {/* A new element for an error, or VoiceOver doesn't say it. The text is one
           inside of it: Safari takes no description from an alert itself. */}
       <span key={alert ? 'alert' : 'help'} role={alert ? 'alert' : undefined}>
-        <span id="description">{text}</span>
+        <span id="description">{text}<slot name="help-link" /></span>
       </span>
       {counter && <span class="counter">{counter}</span>}
     </div>

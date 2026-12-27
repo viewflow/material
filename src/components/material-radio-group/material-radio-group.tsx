@@ -24,7 +24,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { requiredMark } from '../../utils/field';
+import { isHelpLinkEvent, requiredMark } from '../../utils/field';
 import { dispatchNativeEvents } from '../../utils/form-events';
 import { watchChildren } from '../../utils/light-dom';
 import {
@@ -235,6 +235,7 @@ export class MaterialRadioGroup {
 
   @Listen('keydown')
   handleKeyDown(e: KeyboardEvent) {
+    if (isHelpLinkEvent(e)) return;
     const keys = ['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'];
     if (!keys.includes(e.key)) return;
     const radios = this.getRadios().filter((r) => !r.disabled);
@@ -301,7 +302,7 @@ export class MaterialRadioGroup {
         </div>
         {subText && (
           <div class={inError ? 'sub-text error' : 'sub-text normal'}>
-            {subText}
+            {subText}<slot name="help-link" />
           </div>
         )}
       </Host>

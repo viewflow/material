@@ -53,9 +53,10 @@ Type: `Promise<boolean>`
 
 ## Slots
 
-| Slot | Description      |
-| ---- | ---------------- |
-|      | The default slot |
+| Slot          | Description      |
+| ------------- | ---------------- |
+|               | The default slot |
+| `"help-link"` |                  |
 
 
 ----------------------------------------------

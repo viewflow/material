@@ -42,6 +42,22 @@ const MULTI = `
 `;
 
 describe('material-select (single)', () => {
+  it('lets Enter follow a help link without opening the menu', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-select label="Country" help-text="Read">
+        <material-option value="us">United States</material-option>
+        <a slot="help-link" href="#countries">Country list</a>
+      </material-select>
+    `);
+    await page.focus('material-select a');
+    await page.keyboard.press('Enter');
+    await page.waitForChanges();
+    expect(await page.evaluate(() => location.hash)).toBe('#countries');
+    const input = await page.find('material-select >>> #input');
+    expect(input.getAttribute('aria-expanded')).toBe('false');
+  });
+
   it('renders the label and the placeholder, with a combobox role', async () => {
     const page = await newE2EPage();
     await page.setContent(`

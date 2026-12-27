@@ -20,7 +20,7 @@ import {
   State,
   h,
 } from '@stencil/core';
-import { nativeHints } from '../../utils/field';
+import { isHelpLinkEvent, nativeHints } from '../../utils/field';
 import { defaultDateInputFormat, gettext } from '../../utils/i18n';
 import { formatDate, fromISO } from '../../utils/date-utils';
 import { passFocus } from '../../utils/focus';
@@ -137,6 +137,7 @@ export class MaterialDateRangeField {
   };
 
   private handleFieldClick = (e: MouseEvent) => {
+    if (isHelpLinkEvent(e)) return;
     const path = e.composedPath();
     if (path.some((n) => n instanceof HTMLElement && (n as HTMLElement).tagName === 'MATERIAL-ICON-BUTTON')) {
       return;
@@ -209,6 +210,7 @@ export class MaterialDateRangeField {
           error={this.error}
           onClick={this.handleFieldClick as unknown as (e: MouseEvent) => void}
         >
+          <slot name="help-link" slot="help-link" />
           {showClear && (
             <material-icon-button
               slot="trailing"

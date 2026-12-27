@@ -192,6 +192,7 @@ export class MaterialFileField {
           error={this.error}
           dimmed={this.pendingClear}
         >
+          <slot name="help-link" slot="help-link" />
           {showDownload && (
             <a
               slot="leading"

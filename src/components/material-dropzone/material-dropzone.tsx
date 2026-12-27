@@ -369,8 +369,8 @@ export class MaterialDropzone {
   render() {
     const drop = this.dropLabel || gettext('Drag files here');
     const browse = this.browseLabel || gettext('browse');
-    const subText = this.error ? this.errorText : this.helpText;
-    const errors = [this.error && this.errorText, ...this.refusals].filter(Boolean);
+    const errorText = this.error && this.errorText;
+    const subText = errorText || this.helpText;
     const name = controlName(this);
 
     return (
@@ -400,9 +400,10 @@ export class MaterialDropzone {
           </span>
         </div>
 
-        {!this.error && this.helpText && <div class="dz-help">{this.helpText}</div>}
+        {!errorText && this.helpText && <div class="dz-help">{this.helpText}<slot name="help-link" /></div>}
         <div role="alert">
-          {errors.map((text) => <div class="dz-help is-error">{text}</div>)}
+          {errorText && <div class="dz-help is-error">{errorText}<slot name="help-link" /></div>}
+          {this.refusals.map((text) => <div class="dz-help is-error">{text}</div>)}
         </div>
         <Live text={this.status} />
 

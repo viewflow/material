@@ -222,7 +222,9 @@ export class MaterialMaskedField {
           error={this.error}
           onValueInput={this.handleTextInput as unknown as (e: Event) => void}
           onValueChange={this.handleTextChange as unknown as (e: Event) => void}
-        />
+        >
+          <slot name="help-link" slot="help-link" />
+        </material-textfield>
 
         <input
           ref={(el) => {

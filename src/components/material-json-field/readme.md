@@ -41,6 +41,13 @@ Type: `Promise<Json>`
 
 
 
+## Slots
+
+| Slot          | Description |
+| ------------- | ----------- |
+| `"help-link"` |             |
+
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

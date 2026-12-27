@@ -96,6 +96,23 @@ describe('material-checkbox', () => {
     expect(sub.getAttribute('class')).toContain('normal');
   });
 
+  it('keeps the help link clickable during validation without toggling the checkbox', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-checkbox required label="Agree" help-text="Read">
+        <a slot="help-link" href="#terms">Terms</a>
+      </material-checkbox>
+    `);
+    const checkbox = await page.find('material-checkbox');
+    const link = await page.find('material-checkbox a');
+    await checkbox.callMethod('reportValidity');
+    await page.waitForChanges();
+    await link.click();
+    await page.waitForChanges();
+    expect(await page.evaluate(() => location.hash)).toBe('#terms');
+    expect(await checkbox.getProperty('checked')).toBe(false);
+  });
+
   it('error + errorText renders error sub-text and aria-invalid, overriding helpText', async () => {
     const page = await newE2EPage();
     await page.setContent(`

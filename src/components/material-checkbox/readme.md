@@ -85,6 +85,13 @@ Type: `Promise<void>`
 
 
 
+## Slots
+
+| Slot          | Description |
+| ------------- | ----------- |
+| `"help-link"` |             |
+
+
 ## Dependencies
 
 ### Used by

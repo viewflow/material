@@ -21,7 +21,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
-import { nativeHints } from '../../utils/field';
+import { isHelpLinkEvent, nativeHints } from '../../utils/field';
 import { passFocus } from '../../utils/focus';
 import {
   getFormat,
@@ -263,6 +263,7 @@ export class MaterialNumberField {
   }
 
   private handleKeyDown = (e: KeyboardEvent) => {
+    if (isHelpLinkEvent(e)) return;
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       this.nudge(1);
@@ -298,6 +299,7 @@ export class MaterialNumberField {
           trailingText={this.suffix}
           onValueChange={this.handleTextChange as unknown as (e: Event) => void}
         >
+          <slot name="help-link" slot="help-link" />
           <material-icon-button
             slot="trailing"
             size="s"

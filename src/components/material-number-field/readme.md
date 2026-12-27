@@ -40,6 +40,13 @@
 | `valueChange` |             | `CustomEvent<{ value: string; number: number \| null; }>` |
 
 
+## Slots
+
+| Slot          | Description |
+| ------------- | ----------- |
+| `"help-link"` |             |
+
+
 ## Dependencies
 
 ### Depends on

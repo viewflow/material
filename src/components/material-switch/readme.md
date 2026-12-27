@@ -31,6 +31,13 @@
 | `checkedChange` |             | `CustomEvent<{ checked: boolean; }>` |
 
 
+## Slots
+
+| Slot          | Description |
+| ------------- | ----------- |
+| `"help-link"` |             |
+
+
 ## Shadow Parts
 
 | Part       | Description |

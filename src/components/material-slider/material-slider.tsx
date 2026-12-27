@@ -477,7 +477,7 @@ export class MaterialSlider {
             part={this.error ? 'error-text' : 'help-text'}
             class={{ subtext: true, error: this.error }}
           >
-            {subText}
+            {subText}<slot name="help-link" />
           </div>
         )}
       </div>

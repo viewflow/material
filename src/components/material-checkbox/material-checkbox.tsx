@@ -317,7 +317,7 @@ export class MaterialCheckbox {
       </button>
     );
 
-    if (!this.label) return button;
+    if (!this.label && !subText) return button;
 
     // Layout: items-start anchors the 48dp target to the top of the row, and
     // mt-3 (12px) drops the primary label by half-target − half-line-height so
@@ -329,10 +329,10 @@ export class MaterialCheckbox {
       <label class={this.disabled ? 'row disabled' : 'row'}>
         {button}
         <span class="text-col">
-          <span id="label" class="primary-label">{this.label}{requiredMark(this.required)}</span>
+          {this.label && <span id="label" class="primary-label">{this.label}{requiredMark(this.required)}</span>}
           {subText && (
             <span id={descId} class={inError ? 'sub-text error' : 'sub-text normal'}>
-              {subText}
+              {subText}<slot name="help-link" />
             </span>
           )}
         </span>

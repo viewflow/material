@@ -34,6 +34,13 @@
 | `fileChange` |             | `CustomEvent<{ file: File \| null; files: File[]; cleared: boolean; }>` |
 
 
+## Slots
+
+| Slot          | Description |
+| ------------- | ----------- |
+| `"help-link"` |             |
+
+
 ## Dependencies
 
 ### Depends on

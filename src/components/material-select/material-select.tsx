@@ -24,7 +24,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { Field, FieldTone, Supporting, keepFocus, markTabbed } from '../../utils/field';
+import { Field, FieldTone, Supporting, isHelpLinkEvent, keepFocus, markTabbed } from '../../utils/field';
 import { FieldChip } from '../../utils/field-chips';
 import { passFocus } from '../../utils/focus';
 import { gettext } from '../../utils/i18n';
@@ -641,6 +641,7 @@ export class MaterialSelect {
   }
 
   private handleHostKeyDown = (e: KeyboardEvent) => {
+    if (isHelpLinkEvent(e)) return;
     if (this.open) this.menuKeyHandler(e);
     else this.triggerKeyHandler(e);
   };

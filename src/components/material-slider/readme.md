@@ -42,6 +42,13 @@
 | `valueCommit` |             | `CustomEvent<{ value: number; } \| { valueLow: number; valueHigh: number; }>` |
 
 
+## Slots
+
+| Slot          | Description |
+| ------------- | ----------- |
+| `"help-link"` |             |
+
+
 ## Shadow Parts
 
 | Part                | Description |

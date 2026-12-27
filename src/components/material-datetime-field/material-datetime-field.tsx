@@ -437,6 +437,7 @@ export class MaterialDatetimeField {
           error={this.error}
           onValueChange={this.handleTextChange as unknown as (e: Event) => void}
         >
+          <slot name="help-link" slot="help-link" />
           <material-icon-button
             slot="trailing"
             size="s"
