@@ -13,7 +13,11 @@
 | `availableLabel` | `available-label` |                                                                      | `string`                        | `''`        |
 | `chosenLabel`    | `chosen-label`    |                                                                      | `string`                        | `''`        |
 | `disabled`       | `disabled`        |                                                                      | `boolean`                       | `false`     |
+| `error`          | `error`           |                                                                      | `boolean`                       | `false`     |
+| `errorText`      | `error-text`      |                                                                      | `string \| undefined`           | `undefined` |
 | `filter`         | `filter`          | Per-side search boxes.                                               | `boolean`                       | `true`      |
+| `helpText`       | `help-text`       |                                                                      | `string \| undefined`           | `undefined` |
+| `label`          | `label`           |                                                                      | `string \| undefined`           | `undefined` |
 | `name`           | `name`            |                                                                      | `string \| undefined`           | `undefined` |
 | `options`        | --                | Options provided from JS instead of slotted material-options.        | `TransferOption[] \| undefined` | `undefined` |
 | `required`       | `required`        |                                                                      | `boolean`                       | `false`     |

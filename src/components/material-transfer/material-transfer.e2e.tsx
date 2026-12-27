@@ -44,6 +44,8 @@ describe('material-transfer', () => {
     await page.setContent(transferMarkup);
     const el = await page.find('material-transfer');
     const change = await page.spyOnEvent('valueChange');
+    const nativeChange = await page.spyOnEvent('change');
+    const input = await page.spyOnEvent('input');
 
     const anna = await page.find('material-transfer >>> .listbox[aria-label="Available users"] .row');
     await anna.click();
@@ -55,9 +57,33 @@ describe('material-transfer', () => {
 
     expect(await el.callMethod('getValues')).toEqual(['1', '2']);
     expect(change).toHaveReceivedEventDetail({ values: ['1', '2'] });
+    expect(nativeChange).toHaveReceivedEventTimes(1);
+    expect(input).toHaveReceivedEventTimes(1);
     expect(await page.evaluate(() =>
       new FormData(document.getElementById('f') as HTMLFormElement).getAll('members'),
     )).toEqual(['1', '2']);
+  });
+
+  it('posts selected values under the current row name until cleared or disabled', async () => {
+    const page = await newE2EPage();
+    await page.setContent(transferMarkup);
+    const el = await page.find('material-transfer');
+    const entries = () => page.evaluate(() =>
+      Array.from(new FormData(document.getElementById('f') as HTMLFormElement).entries()),
+    );
+    el.setAttribute('name', 'rows-0-members');
+    await page.waitForChanges();
+    expect(await entries()).toEqual([['rows-0-members', '2']]);
+    el.setAttribute('disabled', '');
+    await page.waitForChanges();
+    expect(await entries()).toEqual([]);
+    el.removeAttribute('disabled');
+    await page.waitForChanges();
+    expect(await entries()).toEqual([['rows-0-members', '2']]);
+    const remove = await page.find('material-transfer >>> .controls material-icon-button:last-child >>> button');
+    await remove.click();
+    await page.waitForChanges();
+    expect(await entries()).toEqual([]);
   });
 
   it('double-clicking a chosen row moves it back to available', async () => {
@@ -92,14 +118,21 @@ describe('material-transfer', () => {
     const page = await newE2EPage();
     await page.setContent(`
       <form id="f">
-        <material-transfer name="members" required>
+        <material-transfer name="members" label="Members" help-text="Select a member" required>
           <material-option value="1" label="Anna"></material-option>
         </material-transfer>
       </form>
     `);
     expect(await page.evaluate(() =>
-      (document.getElementById('f') as HTMLFormElement).checkValidity(),
+      (document.getElementById('f') as HTMLFormElement).reportValidity(),
     )).toBe(false);
+    await page.waitForChanges();
+    const group = await page.find('material-transfer >>> .grid');
+    expect(group.getAttribute('aria-label')).toBe('Members');
+    expect(group.getAttribute('aria-invalid')).toBe('true');
+    expect(group.getAttribute('aria-describedby')).toBe('description');
+    const alert = await page.find('material-transfer >>> [role="alert"]');
+    expect(alert.textContent).toBe('Please choose at least one option');
 
     const row = await page.find('material-transfer >>> .listbox[aria-label="Available"] .row');
     await row.click();
@@ -111,5 +144,7 @@ describe('material-transfer', () => {
     expect(await page.evaluate(() =>
       (document.getElementById('f') as HTMLFormElement).checkValidity(),
     )).toBe(true);
+    expect(group.hasAttribute('aria-invalid')).toBe(false);
+    expect((await page.find('material-transfer >>> #description')).textContent).toBe('Select a member');
   });
 });

@@ -16,6 +16,7 @@ import {
   Event,
   EventEmitter,
   Host,
+  Listen,
   Method,
   Prop,
   State,
@@ -23,7 +24,9 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { controlName } from '../../utils/form-events';
+import { requiredMark, Supporting } from '../../utils/field';
+import { controlName, dispatchNativeEvents } from '../../utils/form-events';
+import { defineValiditySurface, handleInvalidEvent } from '../../utils/native-validation';
 import { gettext } from '../../utils/i18n';
 import { Live } from '../../utils/live';
 import { Ripple } from '../../utils/ripple';
@@ -75,6 +78,10 @@ export class MaterialTransfer {
   @AttachInternals() internals!: ElementInternals;
 
   @Prop() name?: string;
+  @Prop() label?: string;
+  @Prop() helpText?: string;
+  @Prop({ mutable: true, reflect: true }) error = false;
+  @Prop() errorText?: string;
   /** Accessible name of the whole control. A `<label for>` gives one too. */
   @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
   @Prop({ attribute: 'available-label' }) availableLabel = '';
@@ -99,6 +106,7 @@ export class MaterialTransfer {
   @State() active: Record<Side, number> = { available: -1, chosen: -1 };
   @State() slotRevision = 0;
   @State() private announced = '';
+  @State() private nativeError = '';
 
   @Event() valueChange!: EventEmitter<{ values: string[] }>;
 
@@ -115,18 +123,16 @@ export class MaterialTransfer {
   }
 
   connectedCallback() {
+    defineValiditySurface(this.el, this.internals);
     this.syncFormValue();
   }
 
-  @Watch('values')
-  onValuesChange() {
-    this.syncFormValue();
-  }
-
-  @Watch('disabled')
-  @Watch('required')
-  onFlagsChange() {
-    this.syncFormValue();
+  @Listen('invalid')
+  handleInvalid(e: Event) {
+    const report = handleInvalidEvent(e, this.el, this.internals, false);
+    if (!report) return;
+    this.nativeError = report.message;
+    if (report.shouldFocus) this.panelEls.available?.focus();
   }
 
   formDisabledCallback(d: boolean) {
@@ -134,6 +140,7 @@ export class MaterialTransfer {
   }
 
   formResetCallback() {
+    this.nativeError = '';
     this.values = [...this.defaultValues];
     this.highlighted = { available: new Set(), chosen: new Set() };
   }
@@ -142,8 +149,14 @@ export class MaterialTransfer {
     if (state != null) this.values = state.split('\x1f').filter(Boolean);
   }
 
-  private syncFormValue() {
+  // FormData entries include the name, which can change when a row is renumbered.
+  @Watch('name')
+  @Watch('values')
+  @Watch('disabled')
+  @Watch('required')
+  syncFormValue() {
     if (this.disabled) {
+      this.nativeError = '';
       this.internals.setFormValue(null);
       this.internals.setValidity({});
       return;
@@ -158,6 +171,7 @@ export class MaterialTransfer {
         this.panelEls.available ?? this.el,
       );
     } else {
+      this.nativeError = '';
       this.internals.setValidity({});
     }
   }
@@ -210,6 +224,7 @@ export class MaterialTransfer {
       valuesToMove.filter((v) => !this.allOptions().find((o) => o.value === v)?.disabled),
     );
     if (!movable.size) return;
+    this.error = false;
     const chosen = new Set(this.values);
     for (const v of movable) {
       if (to === 'chosen') chosen.add(v);
@@ -219,6 +234,7 @@ export class MaterialTransfer {
     this.values = this.allOptions().filter((o) => chosen.has(o.value)).map((o) => o.value);
     // Moved items arrive highlighted on the other side — easy to move back.
     const from: Side = to === 'chosen' ? 'available' : 'chosen';
+    this.active = { ...this.active, [from]: Math.min(this.active[from], this.visibleOptions(from).length - 1) };
     this.highlighted = {
       ...this.highlighted,
       [from]: new Set([...this.highlighted[from]].filter((v) => !movable.has(v))),
@@ -226,6 +242,7 @@ export class MaterialTransfer {
     } as Record<Side, Set<string>>;
     this.announced = `${this.title('chosen')}: ${this.values.length}`;
     this.valueChange.emit({ values: this.values });
+    dispatchNativeEvents(this.el, { input: true, change: true });
   }
 
   private moveHighlighted(to: Side) {
@@ -396,6 +413,8 @@ export class MaterialTransfer {
   }
 
   render() {
+    const invalid = this.error || !!this.nativeError;
+    const description = this.nativeError || (this.error ? this.errorText : this.helpText);
     const availHl = this.highlighted.available.size;
     const chosenHl = this.highlighted.chosen.size;
     const availVisible = this.visibleOptions('available').some((o) => !o.disabled);
@@ -422,7 +441,14 @@ export class MaterialTransfer {
 
     return (
       <Host>
-        <div class="grid" role="group" aria-label={controlName(this)}>
+        {this.label && <div class="label">{this.label}{requiredMark(this.required)}</div>}
+        <div
+          class="grid"
+          role="group"
+          aria-label={controlName(this) || this.label}
+          aria-describedby={description ? 'description' : undefined}
+          aria-invalid={invalid ? 'true' : undefined}
+        >
           {this.renderPanel('available')}
 
           <div class="controls" role="group" aria-label={gettext('Move items')}>
@@ -434,6 +460,7 @@ export class MaterialTransfer {
 
           {this.renderPanel('chosen')}
         </div>
+        <Supporting tone={invalid ? 'error' : 'idle'} text={description} alert={invalid} />
         <Live text={this.announced} />
 
         {/* Slotted material-options are data only — never displayed. */}

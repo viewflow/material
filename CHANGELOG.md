@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-transfer` stacks the lists in narrow forms, shows field labels,
+  hints and validation errors, and emits native `input` and `change` events.
+  Renaming a field in a formset now updates its submitted name.
 - `material-autocomplete` loads more matches as you scroll or move down with
   the keyboard when the server returns `pagination.more`. Clearing a search
   restores the start of the list.
