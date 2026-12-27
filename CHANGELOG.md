@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-breadcrumbs` keeps separators outside the clickable and underlined
+  part of each link.
 - `material-transfer` stacks the lists in narrow forms, shows field labels,
   hints and validation errors, and emits native `input` and `change` events.
   Renaming a field in a formset now updates its submitted name.
