@@ -58,6 +58,7 @@
         ⌘/Ctrl+B/I/U work natively; the link button opens a URL bar
       </p>
       <material-rich-text id="rt-basic" label="Note" name="note"
+        toolbar="p h1 h2 h3 blockquote bold italic ul ol link unlink clear undo redo"
         value="&lt;p&gt;Call with &lt;b&gt;Acme Corp&lt;/b&gt; went well — they want the &lt;i&gt;Q3 proposal&lt;/i&gt; by Friday.&lt;/p&gt;&lt;ul&gt;&lt;li&gt;send pricing&lt;/li&gt;&lt;li&gt;book follow-up&lt;/li&gt;&lt;/ul&gt;"
         help-text="Visible to the whole team" class="w-full block">
       </material-rich-text>
@@ -67,7 +68,7 @@
     <section class="grid sm:grid-cols-2 gap-8">
       <div>
         <p class="text-sm text-on-surface-variant mb-3">empty with placeholder · required</p>
-        <material-rich-text label="Comment" name="comment" required
+        <material-rich-text label="Comment" name="comment" required toolbar="bold italic link unlink"
                             placeholder="Write a comment…" class="w-full block"></material-rich-text>
       </div>
       <div>

@@ -16,6 +16,97 @@ import { newE2EPage } from '@stencil/core/testing';
 // relies on a real contenteditable editing surface.
 
 describe('material-rich-text', () => {
+  it('keeps the default actions and accepts only named tools in the requested order', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-rich-text></material-rich-text>
+      <material-rich-text toolbar="italic bold unknown insertHTML italic link"></material-rich-text>
+      <material-rich-text toolbar=""></material-rich-text>
+    `);
+    const toolbars = await page.$$eval('material-rich-text', (fields) => fields.map((field) => {
+      const bar = field.shadowRoot!.querySelector('.toolbar');
+      return bar && Array.from(bar.querySelectorAll('button'), (button) => button.title);
+    }));
+    expect(toolbars).toEqual([
+      ['Bold', 'Italic', 'Underline', 'Strikethrough', 'Bulleted list', 'Numbered list',
+        'Insert link', 'Remove link', 'Clear formatting', 'Undo', 'Redo'],
+      ['Italic', 'Bold', 'Insert link'],
+      null,
+    ]);
+  });
+
+  it('changes an existing block without losing inline formatting or the next paragraph', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <form><material-rich-text name="body" toolbar="h1 h2 h3 blockquote p"
+        value="&lt;p&gt;&lt;b&gt;News&lt;/b&gt;&lt;/p&gt;&lt;p&gt;Text&lt;/p&gt;"></material-rich-text></form>
+    `);
+    const values = await page.evaluate(() => {
+      const root = document.querySelector('material-rich-text')!.shadowRoot!;
+      const editor = root.querySelector<HTMLElement>('.editor')!;
+      editor.focus();
+      return Array.from(root.querySelectorAll<HTMLButtonElement>('.toolbar button'), (button) => {
+        button.click();
+        return new FormData(document.querySelector('form')!).get('body');
+      });
+    });
+    expect(values).toEqual(['h1', 'h2', 'h3', 'blockquote', 'p'].map(
+      (tag) => `<${tag}><b>News</b></${tag}><p>Text</p>`,
+    ));
+  });
+
+  it('keeps links in the same tab by default and does not retarget identical URLs', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-rich-text toolbar="link" value="&lt;p&gt;First&lt;/p&gt;&lt;p&gt;Second&lt;/p&gt;"></material-rich-text>
+    `);
+    for (const index of [0, 1]) {
+      await page.evaluate((i) => {
+        const root = document.querySelector('material-rich-text')!.shadowRoot!;
+        root.querySelector<HTMLElement>('.editor')!.focus();
+        document.getSelection()!.selectAllChildren(root.querySelectorAll('p')[i]);
+        root.querySelector<HTMLButtonElement>('.toolbar button')!.click();
+      }, index);
+      await page.waitForChanges();
+      await page.evaluate((newTab) => {
+        const root = document.querySelector('material-rich-text')!.shadowRoot!;
+        root.querySelector('input')!.value = 'https://example.org/';
+        if (newTab) root.querySelector('material-checkbox')!.checked = true;
+        root.querySelector('form')!.requestSubmit();
+      }, index === 1);
+      await page.waitForChanges();
+    }
+    const links = await page.evaluate(() => {
+      const root = document.querySelector('material-rich-text')!.shadowRoot!;
+      return Array.from(root.querySelectorAll('a'), (a) => [a.textContent, a.target, a.rel]);
+    });
+    expect(links).toEqual([['First', '', ''], ['Second', '_blank', 'noopener noreferrer']]);
+  });
+
+  it('rejects a script URL and inserts a plain link at the caret without inline styles', async () => {
+    const page = await newE2EPage();
+    await page.setContent('<material-rich-text toolbar="link" value="&lt;p&gt;Visit us&lt;/p&gt;"></material-rich-text>');
+    await page.evaluate(() => {
+      const root = document.querySelector('material-rich-text')!.shadowRoot!;
+      root.querySelector<HTMLElement>('.editor')!.focus();
+      root.querySelector<HTMLButtonElement>('.toolbar button')!.click();
+    });
+    await page.waitForChanges();
+    const value = await page.evaluate(() => {
+      const field = document.querySelector('material-rich-text')!;
+      const root = field.shadowRoot!;
+      const input = root.querySelector('input')!;
+      const form = root.querySelector('form')!;
+      input.value = 'javascript:alert(1)';
+      form.requestSubmit();
+      const before = field.value;
+      input.value = 'https://example.org/';
+      form.requestSubmit();
+      return [before, root.querySelector('a')?.outerHTML];
+    });
+    expect(value).toEqual(['<p>Visit us</p>', '<a href="https://example.org/">https://example.org/</a>']);
+  });
+
   it('renders label/toolbar/editor and posts the HTML value with the form', async () => {
     const page = await newE2EPage();
     await page.setContent(`

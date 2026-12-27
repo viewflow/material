@@ -30,7 +30,7 @@
 }
 
 .body > :not(.label) { pointer-events: auto; }
-.label ~ .toolbar { margin-top: 1.5rem; }
+.label ~ .toolbar, .label + .editor-wrap { margin-top: 1.5rem; }
 
 /* --- toolbar ---------------------------------------------------------- */
 
@@ -104,13 +104,15 @@
 .link-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 0.25rem;
   padding-block: 0.25rem;
   border-bottom: 1px solid var(--md-sys-color-outline-variant);
 }
 
 .link-input {
-  flex: 1;
+  flex: 1 1 12rem;
+  min-width: 0;
   border: 0;
   outline: none;
   background: transparent;
@@ -119,6 +121,13 @@
   color: inherit;
   padding: 0.25rem;
 }
+
+.link-input:focus-visible {
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  border-radius: var(--md-sys-shape-corner-xs);
+}
+
+.link-bar .tb-btn { margin-inline-start: auto; }
 
 /* --- editable area -------------------------------------------------------- */
 
@@ -149,6 +158,25 @@
 
 .editor p {
   margin: 0 0 0.5rem;
+}
+
+.editor :is(h1, h2, h3, blockquote) { margin: 0 0 0.5rem; }
+.editor h1 {
+  font-size: var(--md-sys-typescale-headline-small-size);
+  line-height: var(--md-sys-typescale-headline-small-line-height);
+}
+.editor h2 {
+  font-size: var(--md-sys-typescale-title-large-size);
+  line-height: var(--md-sys-typescale-title-large-line-height);
+}
+.editor h3 {
+  font-size: var(--md-sys-typescale-title-medium-size);
+  line-height: var(--md-sys-typescale-title-medium-line-height);
+}
+.editor blockquote {
+  border-inline-start: 0.1875rem solid var(--md-sys-color-primary);
+  padding-inline-start: 1rem;
+  color: var(--md-sys-color-on-surface-variant);
 }
 
 .placeholder {

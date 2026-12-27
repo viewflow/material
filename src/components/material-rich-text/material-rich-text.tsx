@@ -30,9 +30,7 @@ import { gettext } from '../../utils/i18n';
 import { Ripple } from '../../utils/ripple';
 import { passFocus } from '../../utils/focus';
 
-// Rich text editor — contenteditable with an MD3 toolbar. Scoped to CRM
-// note/description fields: inline marks, lists, links, undo. It is NOT a
-// page builder; for heavy documents integrate a dedicated editor instead.
+// Rich text editor for notes and descriptions, with a configurable MD3 toolbar.
 //
 // Form-associated: posts the HTML string under `name`. The HTML comes from
 // the browser's editing engine — the SERVER MUST SANITIZE it before storing
@@ -44,30 +42,33 @@ import { passFocus } from '../../utils/focus';
 // and swapping to a Selection-API engine later stays an internal change.
 
 interface ToolbarAction {
+  name: string;
+  group: 'block' | 'mark' | 'list' | 'link' | 'clear' | 'history';
   icon: string;
   label: string;
-  command: string;
-  state?: string; // queryCommandState key for the pressed indicator
+  command?: string;
 }
 
-const MARKS: ToolbarAction[] = [
-  { icon: 'format_bold', label: 'Bold', command: 'bold', state: 'bold' },
-  { icon: 'format_italic', label: 'Italic', command: 'italic', state: 'italic' },
-  { icon: 'format_underlined', label: 'Underline', command: 'underline', state: 'underline' },
-  { icon: 'strikethrough_s', label: 'Strikethrough', command: 'strikeThrough', state: 'strikeThrough' },
+const ACTIONS: ToolbarAction[] = [
+  { name: 'p', group: 'block', icon: 'format_paragraph', label: 'Paragraph' },
+  { name: 'h1', group: 'block', icon: 'format_h1', label: 'Heading 1' },
+  { name: 'h2', group: 'block', icon: 'format_h2', label: 'Heading 2' },
+  { name: 'h3', group: 'block', icon: 'format_h3', label: 'Heading 3' },
+  { name: 'blockquote', group: 'block', icon: 'format_quote', label: 'Block quote' },
+  { name: 'bold', group: 'mark', icon: 'format_bold', label: 'Bold' },
+  { name: 'italic', group: 'mark', icon: 'format_italic', label: 'Italic' },
+  { name: 'underline', group: 'mark', icon: 'format_underlined', label: 'Underline' },
+  { name: 'strike', group: 'mark', icon: 'strikethrough_s', label: 'Strikethrough', command: 'strikeThrough' },
+  { name: 'ul', group: 'list', icon: 'format_list_bulleted', label: 'Bulleted list', command: 'insertUnorderedList' },
+  { name: 'ol', group: 'list', icon: 'format_list_numbered', label: 'Numbered list', command: 'insertOrderedList' },
+  { name: 'link', group: 'link', icon: 'link', label: 'Insert link' },
+  { name: 'unlink', group: 'link', icon: 'link_off', label: 'Remove link' },
+  { name: 'clear', group: 'clear', icon: 'format_clear', label: 'Clear formatting', command: 'removeFormat' },
+  { name: 'undo', group: 'history', icon: 'undo', label: 'Undo' },
+  { name: 'redo', group: 'history', icon: 'redo', label: 'Redo' },
 ];
-
-const LISTS: ToolbarAction[] = [
-  { icon: 'format_list_bulleted', label: 'Bulleted list', command: 'insertUnorderedList', state: 'insertUnorderedList' },
-  { icon: 'format_list_numbered', label: 'Numbered list', command: 'insertOrderedList', state: 'insertOrderedList' },
-];
-
-const UNLINK: ToolbarAction = { icon: 'link_off', label: 'Remove link', command: 'unlink' };
-const CLEAR: ToolbarAction = { icon: 'format_clear', label: 'Clear formatting', command: 'removeFormat' };
-const HISTORY: ToolbarAction[] = [
-  { icon: 'undo', label: 'Undo', command: 'undo' },
-  { icon: 'redo', label: 'Redo', command: 'redo' },
-];
+const tools = new Map(ACTIONS.map((action) => [action.name, action] as const));
+const DEFAULT_TOOLBAR = 'bold italic underline strike ul ol link unlink clear undo redo';
 
 @Component({
   tag: 'material-rich-text',
@@ -87,6 +88,9 @@ export class MaterialRichText {
   /** HTML string. Server-rendered initial content goes here. */
   @Prop({ mutable: true }) value = '';
 
+  /** Space-separated actions in display order. Add p, h1, h2, h3 or blockquote for blocks. An empty string hides the toolbar. */
+  @Prop() toolbar: string = DEFAULT_TOOLBAR;
+
   @Prop({ mutable: true, reflect: true }) disabled = false;
   @Prop({ reflect: true }) required = false;
   @Prop({ reflect: true, attribute: 'readonly' }) readOnly = false;
@@ -96,19 +100,28 @@ export class MaterialRichText {
 
   @State() activeStates: Record<string, boolean> = {};
   @State() linkBarOpen = false;
-  @State() linkUrl = '';
+  @State() tabStop = 0;
   @State() empty = true;
 
   @Event() valueChange!: EventEmitter<{ value: string }>;
   @Event() valueInput!: EventEmitter<{ value: string }>;
 
   private editor?: HTMLElement;
+  private savedRange?: Range;
+  private insertingLink = false;
   private focused = false;
   private defaultValue = '';
+
+  private get actions() {
+    return Array.from(new Set((this.toolbar ?? DEFAULT_TOOLBAR).split(/\s+/)))
+      .map((name) => tools.get(name))
+      .filter((action): action is ToolbarAction => !!action);
+  }
 
   componentWillLoad() {
     passFocus(this.el);
     this.defaultValue = this.value;
+    this.empty = this.isEmptyHtml(this.value);
   }
 
   componentDidLoad() {
@@ -178,10 +191,43 @@ export class MaterialRichText {
 
   // --- editing ------------------------------------------------------------
 
-  private exec(command: string, arg?: string) {
-    if (this.disabled || this.readOnly) return;
+  private selection() {
+    const root = this.el.shadowRoot as ShadowRoot & { getSelection?(): Selection | null };
+    return root.getSelection?.() ?? document.getSelection();
+  }
+
+  private editorRange() {
+    const selection = this.selection();
+    const range = selection?.rangeCount ? selection.getRangeAt(0) : undefined;
+    return range && this.editor?.contains(range.commonAncestorContainer) ? range : undefined;
+  }
+
+  private focusEditor() {
+    const range = this.savedRange;
     this.editor?.focus();
-    document.execCommand(command, false, arg);
+    const selection = this.selection();
+    if (selection && range && this.editor?.contains(range.commonAncestorContainer)) {
+      selection.removeAllRanges();
+      selection.addRange(range);
+    }
+    this.savedRange = undefined;
+  }
+
+  private exec(action: ToolbarAction) {
+    if (this.disabled || this.readOnly) return;
+    if (action.name === 'link') {
+      this.linkBarOpen = !this.linkBarOpen;
+      if (this.linkBarOpen) {
+        this.savedRange = this.editorRange()?.cloneRange() ?? this.savedRange;
+      } else {
+        this.focusEditor();
+      }
+      return;
+    }
+    this.linkBarOpen = false;
+    this.focusEditor();
+    if (action.group === 'block') document.execCommand('formatBlock', false, action.name);
+    else document.execCommand(action.command ?? action.name);
     this.pullFromEditor(false);
     this.refreshStates();
   }
@@ -194,16 +240,26 @@ export class MaterialRichText {
     (change ? this.valueChange : this.valueInput).emit({ value: html });
   }
 
-  private handleInput = () => this.pullFromEditor(false);
+  private handleInput = () => {
+    // createLink fires input before we can set the target and rel attributes.
+    if (!this.insertingLink) this.pullFromEditor(false);
+  };
 
   private handleFocus = (e: FocusEvent) => {
     markTabbed(e);
+    this.savedRange = undefined;
     this.focused = true;
+    this.refreshStates();
   };
 
   private handleBlur = (e: FocusEvent) => {
     const next = e.relatedTarget as Node | null;
-    if (next && this.el.shadowRoot?.contains(next)) return; // toolbar click
+    if (next && this.el.shadowRoot?.contains(next)) {
+      // Tab to the toolbar or URL input without losing the selected text.
+      this.savedRange = this.editorRange()?.cloneRange() ?? this.savedRange;
+      return;
+    }
+    this.savedRange = undefined;
     this.focused = false;
     this.linkBarOpen = false;
     this.pullFromEditor(true);
@@ -211,49 +267,109 @@ export class MaterialRichText {
 
   @Listen('selectionchange', { target: 'document' })
   onSelectionChange() {
-    if (this.focused) this.refreshStates();
+    if (this.el.shadowRoot?.activeElement === this.editor) this.refreshStates();
   }
 
   private refreshStates() {
     const states: Record<string, boolean> = {};
-    for (const a of [...MARKS, ...LISTS]) {
-      if (!a.state) continue;
-      try {
-        states[a.state] = document.queryCommandState(a.command);
-      } catch {
-        states[a.state] = false;
-      }
+    const block = document.queryCommandValue('formatBlock').toLowerCase();
+    for (const a of this.actions) {
+      if (a.group === 'block') states[a.name] = block === a.name;
+      if (a.group === 'mark' || a.group === 'list') states[a.name] = document.queryCommandState(a.command ?? a.name);
     }
     this.activeStates = states;
   }
 
   // --- links ----------------------------------------------------------------
 
-  private toggleLinkBar = () => {
-    if (this.disabled || this.readOnly) return;
-    this.linkBarOpen = !this.linkBarOpen;
-    this.linkUrl = '';
-  };
-
-  private applyLink = (e?: Event) => {
-    e?.preventDefault();
-    const url = this.linkUrl.trim();
-    if (url) this.exec('createLink', url);
+  @Listen('focusout')
+  onExit(e: FocusEvent) {
+    // Focus can leave the component from the toolbar or its link form.
     this.linkBarOpen = false;
-    this.linkUrl = '';
+    if (this.focused) this.handleBlur(e);
+  }
+
+  private applyLink = (event: Event) => {
+    event.preventDefault();
+    if (this.disabled || this.readOnly) return;
+    const data = new FormData(event.currentTarget as HTMLFormElement);
+    const url = String(data.get('url')).trim();
+    if (!/^(https?:\/\/|mailto:|tel:)/i.test(url)) return;
+
+    this.focusEditor();
+    this.linkBarOpen = false;
+    this.insertingLink = true;
+    try {
+      this.insertLink(url, data.has('newTab'));
+    } finally {
+      this.insertingLink = false;
+    }
+    this.pullFromEditor(false);
   };
 
-  private toolbarButton(a: ToolbarAction) {
-    const pressed = !!(a.state && this.activeStates[a.state]);
+  private insertLink(url: string, newTab: boolean) {
+    const configure = (link: HTMLAnchorElement) => {
+      if (newTab) {
+        link.target = '_blank';
+        link.relList.add('noopener', 'noreferrer');
+      } else {
+        link.removeAttribute('target');
+      }
+    };
+    const range = this.editorRange();
+    if (range && !range.collapsed) {
+      document.execCommand('createLink', false, url);
+      // A selection across paragraphs can produce more than one anchor.
+      const linked = this.editorRange();
+      this.editor?.querySelectorAll('a').forEach((link) => {
+        if (linked?.intersectsNode(link) && link.getAttribute('href') === url) configure(link);
+      });
+    } else {
+      const link = document.createElement('a');
+      link.href = url;
+      link.textContent = url;
+      configure(link);
+      document.execCommand('insertHTML', false, link.outerHTML);
+      // Chromium can copy the surrounding paragraph's font size onto the link.
+      const inserted = this.editorRange()?.endContainer.parentElement?.closest('a');
+      if (inserted?.href === link.href) inserted.removeAttribute('style');
+    }
+  }
+
+  private handleToolbarKey = (event: KeyboardEvent) => {
+    const toolbar = event.currentTarget as HTMLElement;
+    const buttons = Array.from(toolbar.querySelectorAll('button'));
+    const index = buttons.indexOf(event.target as HTMLButtonElement);
+    const step = getComputedStyle(toolbar).direction === 'rtl' ? -1 : 1;
+    let next: number;
+    switch (event.key) {
+      case 'Home': next = 0; break;
+      case 'End': next = buttons.length - 1; break;
+      case 'ArrowRight': next = index + step; break;
+      case 'ArrowLeft': next = index - step; break;
+      default: return;
+    }
+    event.preventDefault();
+    this.tabStop = (next + buttons.length) % buttons.length;
+    buttons[this.tabStop].focus();
+  };
+
+  private toolbarButton(a: ToolbarAction, active: boolean) {
+    const isLink = a.name === 'link';
+    const toggle = a.group === 'block' || a.group === 'mark' || a.group === 'list';
+    const pressed = isLink ? this.linkBarOpen : !!this.activeStates[a.name];
     return (
       <button
+        key={a.name}
         type="button"
         class={pressed ? 'tb-btn pressed' : 'tb-btn'}
-        aria-pressed={a.state ? String(pressed) : undefined}
+        tabIndex={active ? 0 : -1}
+        aria-pressed={toggle ? String(pressed) : undefined}
+        aria-expanded={isLink ? String(this.linkBarOpen) : undefined}
         title={gettext(a.label)}
         disabled={this.disabled || this.readOnly}
         onMouseDown={keepFocus}
-        onClick={() => this.exec(a.command)}
+        onClick={() => this.exec(a)}
         data-ripple
       >
         <Ripple />
@@ -263,47 +379,43 @@ export class MaterialRichText {
   }
 
   render() {
+    const actions = this.actions;
     const subText = this.error ? this.errorText : this.helpText;
     const tone: FieldTone = this.disabled ? 'disabled' : this.error ? 'error' : 'idle';
 
     return (
       <Host>
         <Field variant="outlined" tone={tone} label={this.label} required={this.required} floated>
-          <div class="toolbar" role="toolbar" aria-label={gettext('Formatting')}>
-            {MARKS.map((a) => this.toolbarButton(a))}
-            <span class="tb-divider" aria-hidden="true"></span>
-            {LISTS.map((a) => this.toolbarButton(a))}
-            <span class="tb-divider" aria-hidden="true"></span>
-            <button
-              type="button"
-              class={this.linkBarOpen ? 'tb-btn pressed' : 'tb-btn'}
-              title={gettext('Insert link')}
-              aria-expanded={this.linkBarOpen ? 'true' : 'false'}
-              disabled={this.disabled || this.readOnly}
-              onMouseDown={keepFocus}
-              onClick={this.toggleLinkBar}
-              data-ripple
-            >
-              <Ripple />
-              <span class="tb-icon" aria-hidden="true">link</span>
-            </button>
-            {this.toolbarButton(UNLINK)}
-            <span class="tb-divider" aria-hidden="true"></span>
-            {this.toolbarButton(CLEAR)}
-            <span class="tb-spacer"></span>
-            {HISTORY.map((a) => this.toolbarButton(a))}
-          </div>
+          {actions.length > 0 && (
+            <div class="toolbar" role="toolbar" aria-label={gettext('Formatting')} onKeyDown={this.handleToolbarKey}>
+              {actions.map((a, i) => [
+                i > 0 && a.group !== actions[i - 1].group && (
+                  <span class={a.group === 'history' ? 'tb-spacer' : 'tb-divider'} aria-hidden="true"></span>
+                ),
+                this.toolbarButton(a, i === Math.min(this.tabStop, actions.length - 1)),
+              ])}
+            </div>
+          )}
 
-          {this.linkBarOpen && (
-            <form class="link-bar" onSubmit={this.applyLink}>
+          {this.linkBarOpen && !this.disabled && !this.readOnly && (
+            <form class="link-bar" onSubmit={this.applyLink} onKeyDown={(e) => {
+              if (e.key === 'Escape') {
+                e.preventDefault();
+                this.linkBarOpen = false;
+                this.focusEditor();
+              }
+            }}>
               <input
                 class="link-input"
+                name="url"
                 type="url"
+                required
+                pattern="(https?://|mailto:|tel:).+"
                 placeholder="https://…"
                 aria-label={gettext('Link URL')}
-                value={this.linkUrl}
-                onInput={(e: InputEvent) => (this.linkUrl = (e.target as HTMLInputElement).value)}
+                ref={(input) => input?.focus()}
               />
+              <material-checkbox name="newTab" label={gettext('Open in a new tab')} />
               <button type="submit" class="tb-btn" title={gettext('Apply link')}>
                 <span class="tb-icon" aria-hidden="true">check</span>
               </button>

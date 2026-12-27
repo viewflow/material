@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-rich-text` accepts a space-separated `toolbar` to choose and order
+  actions, including paragraphs, headings and block quotes. The link form can
+  open a link in a new tab.
 - `material-breadcrumbs` keeps separators outside the clickable and underlined
   part of each link.
 - `material-transfer` stacks the lists in narrow forms, shows field labels,
