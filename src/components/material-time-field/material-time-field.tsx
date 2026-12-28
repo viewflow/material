@@ -73,6 +73,9 @@ export class MaterialTimeField {
   @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
   /** ISO 24h `HH:MM`. Always the canonical form for form posts. */
   @Prop({ mutable: true, reflect: true }) value = '';
+
+  /** Enable current time shortcuts in this IANA zone, UTC offset or "local" browser time. */
+  @Prop() timeZone?: string;
   /** `'12'` (AM/PM) or `'24'`. Defaults to the locale via Intl. */
   @Prop({ mutable: true, reflect: true }) mode?: MaterialTimeFieldMode;
   /** Step granularity as `HH:MM`. `00:15` = quarter-hour steps. Default
@@ -205,7 +208,7 @@ export class MaterialTimeField {
     try {
       const d = parseDateTimeAny(this.effectiveInputFormats(), raw);
       const iso = toISOTime(d);
-      const total = d.getHours() * 60 + d.getMinutes();
+      const total = d.hour * 60 + d.minute;
       const lo = this.minimum ? this.toMinutes(this.minimum) : null;
       const hi = this.maximum ? this.toMinutes(this.maximum) : null;
       if ((lo != null && total < lo) || (hi != null && total > hi)) {
@@ -226,7 +229,7 @@ export class MaterialTimeField {
       this.valueChange.emit({ value: iso });
     } catch {
       this.error = true;
-      this.liveError = this.invalidLabel || withExample(gettext('Invalid time'), this.formatValue(nowISOTime()));
+      this.liveError = this.invalidLabel || withExample(gettext('Invalid time'), this.formatValue(nowISOTime(this.timeZone)));
     }
   };
 
@@ -285,6 +288,7 @@ export class MaterialTimeField {
 
         <material-dialog ref={this.setDialogRef} aria-label={gettext('Select time')}>
           <material-time-picker
+            timeZone={this.timeZone}
             ref={this.setPickerRef}
             mode={this.effectiveMode()}
             precision={this.precision}

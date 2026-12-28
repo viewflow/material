@@ -28,7 +28,22 @@ export function daysInMonth(year: number, month0: number): number {
   return new Date(year, month0 + 1, 0).getDate();
 }
 
-export function formatDate(format: string, value: Date): string {
+// A local input is a calendar date and a clock reading. Constructing a Date
+// would move a skipped hour forward according to the browser's DST rules.
+interface DateParts {
+  year: number; month: number; day: number;
+  hour: number; minute: number; second: number;
+}
+
+function parts(value: Date | DateParts): DateParts {
+  return value instanceof Date ? {
+    year: value.getFullYear(), month: value.getMonth(), day: value.getDate(),
+    hour: value.getHours(), minute: value.getMinutes(), second: value.getSeconds(),
+  } : value;
+}
+
+export function formatDate(format: string, value: Date | DateParts): string {
+  const d = parts(value);
   const monthsAbbr = monthNames('short');
   let out = '';
   for (let i = 0; i < format.length; i++) {
@@ -36,15 +51,15 @@ export function formatDate(format: string, value: Date): string {
     if (ch !== '%') { out += ch; continue; }
     const spec = format[i + 1];
     switch (spec) {
-      case 'd': out += pad2(value.getDate()); break;
-      case 'm': out += pad2(value.getMonth() + 1); break;
-      case 'b': out += monthsAbbr[value.getMonth()]; break;
-      case 'Y': out += String(value.getFullYear()); break;
-      case 'I': out += pad2(value.getHours() % 12 || 12); break;
-      case 'H': out += pad2(value.getHours()); break;
-      case 'M': out += pad2(value.getMinutes()); break;
-      case 'S': out += pad2(value.getSeconds()); break;
-      case 'p': out += value.getHours() >= 12 ? 'pm' : 'am'; break;
+      case 'd': out += pad2(d.day); break;
+      case 'm': out += pad2(d.month + 1); break;
+      case 'b': out += monthsAbbr[d.month]; break;
+      case 'Y': out += String(d.year); break;
+      case 'I': out += pad2(d.hour % 12 || 12); break;
+      case 'H': out += pad2(d.hour); break;
+      case 'M': out += pad2(d.minute); break;
+      case 'S': out += pad2(d.second); break;
+      case 'p': out += d.hour >= 12 ? 'pm' : 'am'; break;
       case '%': out += '%'; break;
       default:
         if (spec) out += `%${spec}`;
@@ -79,9 +94,7 @@ function lookupMonthName(part: string): number {
   return -1;
 }
 
-interface ParsedFields {
-  day: number; month: number; year: number;
-  hour: number; minute: number; second: number;
+interface ParsedFields extends DateParts {
   hour12: boolean; isPM: boolean | null;
 }
 
@@ -149,7 +162,7 @@ function assignSpec(spec: string, part: string, out: ParsedFields): void {
   }
 }
 
-export function parseDateTime(format: string, value: string): Date {
+export function parseDateTime(format: string, value: string): DateParts {
   const specs = (format.match(FORMAT_SPEC_RE) ?? []).filter(s => s !== '%%');
   if (specs.length === 0) {
     throw new Error(`Format "${format}" has no recognised specs`);
@@ -241,18 +254,15 @@ export function parseDateTime(format: string, value: string): Date {
     }
   }
 
-  const d = new Date(out.year, out.month, out.day, hour, out.minute, out.second);
-  if (hasDateSpec && (
-    d.getFullYear() !== out.year ||
-    d.getMonth() !== out.month ||
-    d.getDate() !== out.day
-  )) {
+  if (hasDateSpec && (out.year < 1 || out.month < 0 || out.month > 11 ||
+    out.day < 1 || out.day > daysInMonth(out.year, out.month))) {
     throw new Error(`Date "${value}" is out of range`);
   }
-  return d;
+  out.hour = hour;
+  return out;
 }
 
-export function parseDateTimeAny(formats: string[], value: string): Date {
+export function parseDateTimeAny(formats: string[], value: string): DateParts {
   let lastErr: unknown;
   for (const f of formats) {
     try { return parseDateTime(f, value); }
@@ -261,8 +271,9 @@ export function parseDateTimeAny(formats: string[], value: string): Date {
   throw lastErr instanceof Error ? lastErr : new Error(`No format matched "${value}"`);
 }
 
-export function toISO(d: Date): string {
-  return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
+export function toISO(value: Date | DateParts): string {
+  const d = parts(value);
+  return `${String(d.year).padStart(4, '0')}-${pad2(d.month + 1)}-${pad2(d.day)}`;
 }
 
 export function fromISO(s: string): Date | null {
@@ -277,13 +288,41 @@ export function fromISO(s: string): Date | null {
   return dt;
 }
 
-export function todayISO(): string {
-  return toISO(new Date());
+const clocks = new Map<string, Intl.DateTimeFormat>();
+
+/** Read both parts from the same instant, including when a dialog crosses midnight. */
+export function currentISO(timeZone?: string, now = new Date()): string {
+  if (!timeZone || timeZone === 'local') return toISODateTime(now);
+  const offset = /^([+-])(\d\d):(\d\d)$/.exec(timeZone);
+  if (offset) {
+    const minutes = (Number(offset[2]) * 60 + Number(offset[3])) * (offset[1] === '-' ? -1 : 1);
+    return new Date(now.getTime() + minutes * 60000).toISOString().slice(0, 16);
+  }
+  let clock = clocks.get(timeZone);
+  if (!clock) {
+    try {
+      clock = new Intl.DateTimeFormat('en', {
+        timeZone, year: 'numeric', month: '2-digit', day: '2-digit',
+        hourCycle: 'h23', hour: '2-digit', minute: '2-digit',
+      });
+    } catch {
+      return toISODateTime(now);
+    }
+    clocks.set(timeZone, clock);
+  }
+  const p: Record<string, string> = {};
+  for (const part of clock.formatToParts(now)) p[part.type] = part.value;
+  return `${p.year}-${p.month}-${p.day}T${p.hour}:${p.minute}`;
+}
+
+export function todayISO(timeZone?: string): string {
+  return currentISO(timeZone).slice(0, 10);
 }
 
 /** ISO 24h time `HH:MM`. Date's calendar fields are ignored. */
-export function toISOTime(d: Date): string {
-  return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+export function toISOTime(value: Date | DateParts): string {
+  const d = parts(value);
+  return `${pad2(d.hour)}:${pad2(d.minute)}`;
 }
 
 /** Parse `HH:MM` (24h, zero-padded). Returns a Date on 1970-01-01 with the
@@ -295,17 +334,17 @@ export function fromISOTime(s: string): Date | null {
   return new Date(1970, 0, 1, parseInt(m[1], 10), parseInt(m[2], 10), 0);
 }
 
-export function nowISOTime(): string {
-  return toISOTime(new Date());
+export function nowISOTime(timeZone?: string): string {
+  return currentISO(timeZone).slice(11);
 }
 
 /** ISO `YYYY-MM-DDTHH:MM` (HTML `datetime-local` shape, no seconds, no zone). */
-export function toISODateTime(d: Date): string {
+export function toISODateTime(d: Date | DateParts): string {
   return `${toISO(d)}T${toISOTime(d)}`;
 }
 
 /** Parse `YYYY-MM-DDTHH:MM`. Strict — returns null for malformed input. */
-export function fromISODateTime(s: string): Date | null {
+export function fromISODateTime(s: string): DateParts | null {
   if (!s) return null;
   const m = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)$/.exec(s);
   if (!m) return null;
@@ -314,9 +353,8 @@ export function fromISODateTime(s: string): Date | null {
   const day = parseInt(m[3], 10);
   const h = parseInt(m[4], 10);
   const mi = parseInt(m[5], 10);
-  const dt = new Date(y, mo, day, h, mi, 0);
-  if (dt.getFullYear() !== y || dt.getMonth() !== mo || dt.getDate() !== day) return null;
-  return dt;
+  if (mo < 0 || mo > 11 || day < 1 || day > daysInMonth(y, mo)) return null;
+  return { year: y, month: mo, day, hour: h, minute: mi, second: 0 };
 }
 
 /** Add `n` months to an ISO date (clamping day to the new month's length). */

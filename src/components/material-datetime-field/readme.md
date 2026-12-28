@@ -33,6 +33,7 @@
 | `readOnly`     | `readonly`      |                                                                                                                      | `boolean`                   | `false`      |
 | `required`     | `required`      |                                                                                                                      | `boolean`                   | `false`      |
 | `timeLabel`    | `time-label`    |                                                                                                                      | `string`                    | `''`         |
+| `timeZone`     | `time-zone`     | Enable Today and Now in this IANA zone, UTC offset or "local" browser time.                                          | `string \| undefined`       | `undefined`  |
 | `value`        | `value`         | ISO `YYYY-MM-DDTHH:MM`. Always the canonical form for form posts.                                                    | `string`                    | `''`         |
 | `variant`      | `variant`       |                                                                                                                      | `"filled" \| "outlined"`    | `'outlined'` |
 

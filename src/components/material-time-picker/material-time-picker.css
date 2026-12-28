@@ -289,6 +289,7 @@ button:disabled { cursor: default; }
 }
 
 .actions > material-icon-button { margin-inline-end: auto; }
+.actions--now material-button::part(button) { padding-inline: 0.5rem; }
 
 /* Google puts the dial beside the fields when the screen is wide. Without the
    container the picker is in a place whose width it does not know. */

@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- Set `time-zone` on date and time pickers to enable Today and Now in that
+  zone. Use `local` for the browser clock. Typed datetimes keep the hour
+  entered even when the browser skips that hour for daylight saving time.
 - Fields can display a link beside their help text through the `help-link` slot.
 - `material-rich-text` accepts a space-separated `toolbar` to choose and order
   actions, including paragraphs, headings and block quotes. The link form can

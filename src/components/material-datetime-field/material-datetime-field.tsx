@@ -34,14 +34,15 @@ import {
   defaultTimeFormat,
 } from '../../utils/i18n';
 import {
+  currentISO,
   formatDate,
   fromISO,
   fromISODateTime,
   fromISOTime,
-  nowISOTime,
+  inRange,
   parseDateTimeAny,
-  toISODateTime,
   todayISO,
+  toISODateTime,
 } from '../../utils/date-utils';
 import { isServerRendered } from '../../utils/light-dom';
 import { passFocus } from '../../utils/focus';
@@ -58,6 +59,7 @@ interface MaterialCalendarLike extends HTMLElement {
 interface MaterialTimePickerLike extends HTMLElement {
   value: string;
   view: 'dial' | 'input';
+  setFocus(): Promise<void>;
 }
 
 interface MaterialDialogLike extends HTMLElement {
@@ -88,6 +90,9 @@ export class MaterialDatetimeField {
   @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
   /** ISO `YYYY-MM-DDTHH:MM`. Always the canonical form for form posts. */
   @Prop({ mutable: true, reflect: true }) value = '';
+
+  /** Enable Today and Now in this IANA zone, UTC offset or "local" browser time. */
+  @Prop() timeZone?: string;
   /** `'12'` or `'24'`. Defaults to the locale via Intl. */
   @Prop({ mutable: true, reflect: true }) mode?: MaterialDatetimeFieldMode;
 
@@ -251,24 +256,29 @@ export class MaterialDatetimeField {
     e?.stopPropagation();
     if (this.disabled || this.readOnly) return;
 
-    const seedISO = this.value || `${todayISO()}T${this.snapTime(nowISOTime())}`;
-    const seed = fromISODateTime(seedISO);
-    if (seed) {
-      this.pendingDate = seedISO.slice(0, 10);
-      this.pendingTime = seedISO.slice(11, 16);
-    }
-
     this.view = this.viewFromCursor();
     this.typing = false;
+    if (fromISODateTime(this.value)) this.setPending(this.value);
+    else this.pickNow();
+    // After the render: the dialog focuses the first control it finds.
+    requestAnimationFrame(() => this.dialog?.show());
+  };
 
+  private setPending(iso: string) {
+    this.pendingDate = iso.slice(0, 10);
+    this.pendingTime = iso.slice(11, 16);
     if (this.calendar) {
       this.calendar.min = this.minDate;
       this.calendar.max = this.maxDate;
       this.calendar.value = this.pendingDate;
     }
     if (this.picker) this.picker.value = this.pendingTime;
-    // After the render: the dialog focuses the first control it finds.
-    requestAnimationFrame(() => this.dialog?.show());
+  }
+
+  private pickNow = () => {
+    const now = currentISO(this.timeZone);
+    this.setPending(now.slice(0, 11) + this.snapTime(now.slice(11)));
+    if (this.view === 'time') this.picker?.setFocus();
   };
 
   private snapTime(hhmm: string): string {
@@ -407,7 +417,7 @@ export class MaterialDatetimeField {
     } catch {
       this.error = true;
       this.liveError = this.invalidLabel
-        || withExample(gettext('Invalid datetime'), this.formatValue(`${todayISO()}T${nowISOTime()}`));
+        || withExample(gettext('Invalid datetime'), this.formatValue(currentISO(this.timeZone)));
     }
   };
 
@@ -465,6 +475,7 @@ export class MaterialDatetimeField {
         >
           <div class="dtf__body">
             <material-calendar
+              timeZone={this.timeZone}
               ref={this.setCalendarRef}
               hidden={!isDate}
               min={this.minDate}
@@ -472,6 +483,7 @@ export class MaterialDatetimeField {
               onDateSelect={this.handleCalendarSelect as unknown as (e: Event) => void}
             />
             <material-time-picker
+              timeZone={this.timeZone}
               ref={this.setPickerRef}
               hidden={isDate}
               mode={this.effectiveMode()}
@@ -502,6 +514,15 @@ export class MaterialDatetimeField {
               />
             )}
             <span class="dtf__actions-spacer" />
+            {this.timeZone && (
+              <material-button
+                type="button"
+                variant="text"
+                label={gettext('Now')}
+                disabled={!inRange(todayISO(this.timeZone), this.minDate, this.maxDate)}
+                onClick={this.pickNow}
+              />
+            )}
             {/* type="button": this component renders into light DOM
                 (shadow: false), so when the field sits inside a consumer's
                 <form> these buttons would otherwise associate with it and

@@ -17,6 +17,16 @@
 :where(material-date-field) { display: block; }
 :where(material-date-field)[hidden] { display: none; }
 
+/* A full-screen dialog already has its own close button and the calendar
+   provides its own inset around the days. */
+@media (max-width: 599px) {
+  :where(material-date-field) material-dialog [data-dialog-close]:not([data-dialog-close="ok"]) { display: none; }
+  :where(material-date-field) material-dialog > material-calendar {
+    margin-inline: -1.5rem;
+    max-width: calc(100% + 3rem);
+  }
+}
+
 /* Docked dropdown surface — positioned by trackAnchored (spec: docked
    picker container on surface-container-high, elevation 2). */
 :where(material-date-field) .date-popup {

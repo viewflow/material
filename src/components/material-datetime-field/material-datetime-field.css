@@ -36,3 +36,12 @@
 }
 
 :where(material-datetime-field) .dtf__actions-spacer { flex: 1; }
+
+/* The full-screen dialog already has a close button in its toolbar. */
+@media (max-width: 599px) {
+  :where(material-datetime-field) .dtf__actions [data-dialog-close] { display: none; }
+  :where(material-datetime-field) .dtf__actions { gap: 0; }
+  :where(material-datetime-field) .dtf__actions material-icon-button { --btn-fill: 2.5rem; }
+  :where(material-datetime-field) .dtf__actions material-button::part(button) { padding-inline: 0.5rem; }
+  :where(material-datetime-field) .dtf__body { margin-inline: -1.5rem; }
+}

@@ -33,6 +33,7 @@ import { trackAnchored } from '../../utils/anchor-position';
 import {
   formatDate,
   fromISO,
+  inRange,
   parseDateTimeAny,
   toISO,
   todayISO,
@@ -77,6 +78,9 @@ export class MaterialDateField {
   @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
   /** ISO `YYYY-MM-DD`. Always the canonical form for form posts. */
   @Prop({ mutable: true, reflect: true }) value = '';
+
+  /** Enable current date shortcuts in this IANA zone, UTC offset or "local" browser time. */
+  @Prop() timeZone?: string;
   @Prop() min = '';
   @Prop() max = '';
   /** strftime-style display format used when rendering `value` back into
@@ -174,7 +178,7 @@ export class MaterialDateField {
   private openDialog = (e?: MouseEvent) => {
     e?.stopPropagation();
     if (this.disabled || this.readOnly) return;
-    this.pending = this.value || todayISO();
+    this.pending = this.value || todayISO(this.timeZone);
     if (this.isDocked()) {
       this.openDocked();
       // A click without the pointer: the keyboard goes on in the calendar.
@@ -260,7 +264,7 @@ export class MaterialDateField {
   };
 
   private confirm = () => {
-    if (this.pending) {
+    if (this.pending && inRange(this.pending, this.min, this.max)) {
       this.value = this.pending;
       this.valueChange.emit({ value: this.pending });
       this.error = false;
@@ -319,7 +323,7 @@ export class MaterialDateField {
       this.valueChange.emit({ value: iso });
     } catch {
       this.error = true;
-      this.liveError = this.invalidLabel || withExample(gettext('Invalid date'), this.formatValue(todayISO()));
+      this.liveError = this.invalidLabel || withExample(gettext('Invalid date'), this.formatValue(todayISO(this.timeZone)));
     }
   };
 
@@ -378,6 +382,7 @@ export class MaterialDateField {
           ref={(el) => (this.popupEl = el)}
         >
           <material-calendar
+            timeZone={this.timeZone}
             ref={(el) => {
               this.dockedCalendar = el as MaterialCalendarLike;
             }}
@@ -393,6 +398,7 @@ export class MaterialDateField {
           headline={headline}
         >
           <material-calendar
+            timeZone={this.timeZone}
             ref={this.setCalendarRef}
             min={this.min}
             max={this.max}

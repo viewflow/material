@@ -56,6 +56,9 @@ export class MaterialCalendar {
    *  Ignored in `range` mode — see `startValue` / `endValue`. */
   @Prop({ mutable: true, reflect: true }) value = '';
 
+  /** Enable current date shortcuts in this IANA zone, UTC offset or "local" browser time. */
+  @Prop() timeZone?: string;
+
   /** Range-selection mode: the first pick opens the range, the second closes it
    *  in either direction, and once both ends are set a pick moves whichever end
    *  is nearer — so an existing range is adjustable instead of restarting from
@@ -158,7 +161,7 @@ export class MaterialCalendar {
 
   componentWillLoad() {
     if (!this.displayMonth) {
-      const seed = fromISO(this.range ? this.startValue : this.value) ?? new Date();
+      const seed = fromISO(this.range ? this.startValue : this.value) ?? fromISO(todayISO(this.timeZone))!;
       this.displayMonth = `${seed.getFullYear()}-${pad2(seed.getMonth() + 1)}`;
     }
   }
@@ -305,6 +308,12 @@ export class MaterialCalendar {
     this.dateSelect.emit({ value: iso });
   };
 
+  private pickToday = () => {
+    const today = todayISO(this.timeZone);
+    this.displayMonth = today.slice(0, 7);
+    this.selectDate(today);
+  };
+
   private toggleMonths = () => {
     this.mode = this.mode === 'months' ? 'days' : 'months';
   };
@@ -337,7 +346,7 @@ export class MaterialCalendar {
   }
 
   private moveFocusTo(advance: (cur: Date) => Date) {
-    const cur = fromISO(this.focusedDate || this.value || todayISO());
+    const cur = fromISO(this.focusedDate || this.value || todayISO(this.timeZone));
     if (!cur) return;
     const target = advance(cur);
     const iso = toISO(target);
@@ -406,7 +415,7 @@ export class MaterialCalendar {
         return;
       case 'Home': {
         e.preventDefault();
-        const cur = fromISO(this.focusedDate || this.value || todayISO());
+        const cur = fromISO(this.focusedDate || this.value || todayISO(this.timeZone));
         if (!cur) return;
         const offset = (cur.getDay() - this.fdow() + 7) % 7;
         this.moveFocus(-offset);
@@ -414,7 +423,7 @@ export class MaterialCalendar {
       }
       case 'End': {
         e.preventDefault();
-        const cur = fromISO(this.focusedDate || this.value || todayISO());
+        const cur = fromISO(this.focusedDate || this.value || todayISO(this.timeZone));
         if (!cur) return;
         const offset = 6 - ((cur.getDay() - this.fdow() + 7) % 7);
         this.moveFocus(offset);
@@ -547,7 +556,18 @@ export class MaterialCalendar {
             </span>
           </button>
         </div>
-        <div class="cal__nav">
+        <div class={{ cal__nav: true, 'cal__nav--today': !!this.timeZone && !this.range }}>
+          {this.timeZone && !this.range && (
+            <material-icon-button
+              size="s"
+              variant="standard"
+              icon="today"
+              title={gettext('Today')}
+              aria-label={gettext('Today')}
+              disabled={navInactive || !inRange(todayISO(this.timeZone), this.min, this.max)}
+              onClick={this.pickToday}
+            />
+          )}
           <material-icon-button
             size="s"
             variant="standard"
@@ -577,7 +597,7 @@ export class MaterialCalendar {
     const weekdays = weekdayNames('long', locale);
     const order = Array.from({ length: 7 }, (_, i) => (fdow + i) % 7);
 
-    const today = todayISO();
+    const today = todayISO(this.timeZone);
     const cells: { iso: string; day: number; outside: boolean }[] = [];
     const firstOfMonth = new Date(year, month, 1);
     const lead = (firstOfMonth.getDay() - fdow + 7) % 7;

@@ -65,6 +65,9 @@ export class MaterialTimePicker {
    *  and moves to the nearest one that `precision` and the limits allow. */
   @Prop({ mutable: true, reflect: true }) value = '';
 
+  /** Enable current time shortcuts in this IANA zone, UTC offset or "local" browser time. */
+  @Prop() timeZone?: string;
+
   /** `'12'` (AM/PM) or `'24'`. Anything else picks what the locale prefers. */
   @Prop({ mutable: true, reflect: true }) mode: MaterialTimePickerMode = '24';
 
@@ -153,13 +156,22 @@ export class MaterialTimePicker {
   @Watch('minimum')
   @Watch('maximum')
   snap() {
+    this.value = format(this.snapped(this.value));
+  }
+
+  private snapped(value: string): number {
     const { step, from, to } = this.limits();
-    const time = Math.round((parse(this.value) ?? parse(nowISOTime())!) / step) * step;
-    this.value = format(Math.max(
+    const time = Math.round((parse(value) ?? parse(nowISOTime(this.timeZone))!) / step) * step;
+    return Math.max(
       Math.ceil(from / step) * step,
       Math.min(Math.floor(to / step) * step, time),
-    ));
+    );
   }
+
+  private pickNow = () => {
+    this.typed = {};
+    this.pick(this.snapped(nowISOTime(this.timeZone)));
+  };
 
   @Watch('view')
   onViewChange(next: MaterialTimePickerView, prev: MaterialTimePickerView) {
@@ -303,7 +315,7 @@ export class MaterialTimePicker {
           </div>
           {dial && this.renderDial()}
           {wrong && <div class="error" role="alert">{gettext('Invalid time')}</div>}
-          <div class="actions" part="actions">
+          <div class={{ actions: true, 'actions--now': !!this.timeZone }} part="actions">
             {!this.low && (
               <material-icon-button
                 size="s"
@@ -314,6 +326,9 @@ export class MaterialTimePicker {
               />
             )}
             {!this.hideActions && [
+              this.timeZone && (
+                <material-button type="button" variant="text" label={gettext('Now')} onClick={this.pickNow} />
+              ),
               <material-button
                 type="button"
                 variant="text"
