@@ -84,6 +84,7 @@ Type: `Promise<void>`
  - [material-date-field](../material-date-field)
  - [material-date-range-field](../material-date-range-field)
  - [material-datetime-field](../material-datetime-field)
+ - [material-diagram](../material-diagram)
  - [material-time-field](../material-time-field)
 
 ### Depends on
@@ -97,6 +98,7 @@ graph TD;
   material-date-field --> material-dialog
   material-date-range-field --> material-dialog
   material-datetime-field --> material-dialog
+  material-diagram --> material-dialog
   material-time-field --> material-dialog
   style material-dialog fill:#f9f,stroke:#333,stroke-width:4px
 ```

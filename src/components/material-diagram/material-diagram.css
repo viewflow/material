@@ -1,0 +1,79 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+@import "../../utils/focus-ring.css";
+
+:host { display: block; min-width: 0; }
+:host([hidden]) { display: none; }
+
+.preview {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  place-items: center;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--md-sys-color-on-surface);
+  cursor: zoom-in;
+  border-radius: 1rem;
+}
+
+.preview ::slotted(*) {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: min(32rem, 55dvh);
+  object-fit: contain;
+}
+
+.preview span {
+  position: absolute;
+  inset-block-start: 0.5rem;
+  inset-inline-end: 0.5rem;
+  border-radius: 50%;
+  padding: 0.5rem;
+  font: 1.5rem/1 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
+  background: var(--md-sys-color-surface-container-highest);
+}
+
+.preview:focus-visible, .viewport:focus-visible {
+  outline: var(--md-focus-ring-width, 3px) solid var(--md-sys-color-secondary);
+  outline-offset: 2px;
+  animation: var(--md-focus-ring-animation);
+}
+
+.viewer {
+  height: 100%;
+  contain: size;
+  display: grid;
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 1rem;
+}
+
+.viewport {
+  position: relative;
+  min-width: 0;
+  display: flex;
+  overflow: auto;
+  overscroll-behavior: contain;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+  border-radius: 1rem;
+}
+.viewport:active { cursor: grabbing; }
+.frame { margin: auto; flex: none; overflow: clip; }
+.drawing { width: max-content; transform-origin: 0 0; pointer-events: none; }
+.drawing ::slotted(*) { display: block; max-width: none; max-height: none; }
+material-toolbar { justify-self: center; }

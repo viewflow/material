@@ -255,6 +255,34 @@
       </material-dialog>
     </section>
 
+    <section class="space-y-4">
+      <h2 class="text-lg font-semibold">Full-screen diagram</h2>
+      <p>Open the delivery map. Pinch or use + and − to zoom, drag or use the arrow keys to pan, and press 0 to fit.</p>
+      <material-diagram label="Depot routes">
+        <svg width="1960" height="800" viewBox="0 0 1960 800" role="img" aria-label="From the depot via North and South hubs to four delivery zones">
+          <g stroke="currentColor" fill="none" stroke-width="6">
+            <path d="M260 400H450Q490 400 490 360V245Q490 205 530 205H840M450 400Q490 400 490 440V555Q490 595 530 595H840"/>
+            <path d="M840 205H1220L1430 95H1730M1220 205L1430 315H1730M840 595H1220L1430 485H1730M1220 595L1430 705H1730"/>
+          </g>
+          <g fill="var(--md-sys-color-primary-container)">
+            <rect x="50" y="330" width="320" height="140" rx="70"/>
+            <rect x="720" y="145" width="360" height="120" rx="60"/>
+            <rect x="720" y="535" width="360" height="120" rx="60"/>
+            <rect x="1550" y="35" width="360" height="120" rx="60"/>
+            <rect x="1550" y="255" width="360" height="120" rx="60"/>
+            <rect x="1550" y="425" width="360" height="120" rx="60"/>
+            <rect x="1550" y="645" width="360" height="120" rx="60"/>
+          </g>
+          <g fill="var(--md-sys-color-on-primary-container)" font-size="42" text-anchor="middle">
+            <text x="210" y="415">Depot</text>
+            <text x="900" y="220">North hub</text><text x="900" y="610">South hub</text>
+            <text x="1730" y="110">Hillcrest</text><text x="1730" y="330">North Park</text>
+            <text x="1730" y="500">Riverside</text><text x="1730" y="720">Harbor</text>
+          </g>
+        </svg>
+      </material-diagram>
+    </section>
+
     <!-- ────────────────────── form method="dialog" ────────────────────── -->
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">Basic — slotted <code>&lt;form method="dialog"&gt;</code></h2>

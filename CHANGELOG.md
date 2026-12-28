@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-diagram` opens a drawing in a full-screen dialog. Zoom with
+  the toolbar, pinch or + and −. Use the arrow keys to pan and 0 to fit.
+
 - Set `time-zone` on date and time pickers to enable Today and Now in that
   zone. Use `local` for the browser clock. Typed datetimes keep the hour
   entered even when the browser skips that hour for daylight saving time.

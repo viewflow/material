@@ -66,6 +66,7 @@
  - [material-date-field](../material-date-field)
  - [material-date-range-field](../material-date-range-field)
  - [material-datetime-field](../material-datetime-field)
+ - [material-diagram](../material-diagram)
  - [material-dialog](../material-dialog)
  - [material-dropzone](../material-dropzone)
  - [material-file-field](../material-file-field)
@@ -86,6 +87,7 @@ graph TD;
   material-date-field --> material-icon-button
   material-date-range-field --> material-icon-button
   material-datetime-field --> material-icon-button
+  material-diagram --> material-icon-button
   material-dialog --> material-icon-button
   material-dropzone --> material-icon-button
   material-file-field --> material-icon-button
