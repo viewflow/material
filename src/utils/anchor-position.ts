@@ -157,9 +157,14 @@ export function trackAnchored(
       SPATIAL,
     );
   }
+  // Results can shrink to one row and chips can wrap without a window resize.
+  const resize = new ResizeObserver(schedule);
+  resize.observe(floater);
+  if (anchor instanceof Element) resize.observe(anchor);
   window.addEventListener('resize', schedule);
   window.addEventListener('scroll', onScroll, true);
   return () => {
+    resize.disconnect();
     if (frame) cancelAnimationFrame(frame);
     window.removeEventListener('resize', schedule);
     window.removeEventListener('scroll', onScroll, true);

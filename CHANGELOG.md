@@ -6,6 +6,10 @@ year and the week of a release.
 
 ## Unreleased
 
+- Autocomplete results stay next to the field as the list shrinks or chips
+  wrap. In a multi-select, press ↓ then Space to toggle a match. Space
+  also accepts a single result when it cannot start another word.
+
 - `material-textfield` hides Safari's Contacts button and preserves the
   field's `autocomplete` setting.
 

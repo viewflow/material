@@ -415,7 +415,7 @@ export class MaterialAutocomplete {
       const start = page === 1 ? 0 : this.remoteOptions.length;
       this.remoteOptions = start ? [...this.remoteOptions, ...rows] : rows;
       this.nextPage = rows.length > 0 && data?.pagination?.more === true ? page + 1 : undefined;
-      if (page === 1) this.highlightedIndex = rows.length ? 0 : -1;
+      if (page === 1) this.highlightedIndex = this.firstHighlight(rows);
       else if (this.advanceOnLoad && rows.length && this.highlightedIndex === start - 1) {
         this.highlightedIndex = start;
         this.scrollHighlightedIntoView();
@@ -447,6 +447,12 @@ export class MaterialAutocomplete {
 
   // --- open/close -----------------------------------------------------------
 
+  // While typing a multi-select filter, the first Down enters the results.
+  private firstHighlight(rows: AutocompleteOption[]) {
+    if (!rows.length) return -1;
+    return this.multiple && this.query() && !this.advanceOnLoad ? -1 : 0;
+  }
+
   private setOpen(open: boolean) {
     if (this.open === open) return;
     if (open && (this.disabled || this.readOnly)) return;
@@ -456,7 +462,7 @@ export class MaterialAutocomplete {
       const displayed = this.displayedOptions();
       const selected = this.multiple ? null : this.value;
       const selIdx = displayed.findIndex((o) => o.value === selected);
-      this.highlightedIndex = selIdx >= 0 ? selIdx : (displayed.length ? 0 : -1);
+      this.highlightedIndex = selIdx >= 0 ? selIdx : this.firstHighlight(displayed);
       if (this.src && !this.dirty && !this.everFetched && this.minChars === 0) this.fetchRemote('');
     }
   }
@@ -572,7 +578,7 @@ export class MaterialAutocomplete {
     if (enough) {
       this.scheduleSearch();
       if (!this.src) {
-        this.highlightedIndex = this.displayedOptions().length ? 0 : -1;
+        this.highlightedIndex = this.firstHighlight(this.displayedOptions());
       }
     }
   };
@@ -592,7 +598,7 @@ export class MaterialAutocomplete {
   };
 
   private handleKeyDown = (e: KeyboardEvent) => {
-    if (this.disabled || this.readOnly) return;
+    if (this.disabled || this.readOnly || e.isComposing) return;
     const displayed = this.displayedOptions();
 
     switch (e.key) {
@@ -603,7 +609,10 @@ export class MaterialAutocomplete {
           this.setOpen(true);
           return;
         }
-        if (!displayed.length) return;
+        if (!displayed.length) {
+          this.advanceOnLoad = this.loading && e.key === 'ArrowDown';
+          return;
+        }
         const delta = e.key === 'ArrowDown' ? 1 : -1;
         if (delta > 0 && this.nextPage && this.highlightedIndex === displayed.length - 1) {
           this.advanceOnLoad = true;
@@ -615,16 +624,25 @@ export class MaterialAutocomplete {
         this.scrollHighlightedIntoView();
         return;
       }
+      case ' ':
       case 'Enter': {
-        if (!this.open) {
+        if (e.key === ' ') {
+          if (!this.open || !this.multiple) return;
+          // Let a space start another word unless an arrow picked a row.
+          if (this.highlightedIndex < 0) {
+            if (displayed.length !== 1 || this.nextPage) return;
+            if (this.inputEl?.selectionStart !== this.inputText.length) return;
+            if (displayed[0].label.toLowerCase().includes(this.query().toLowerCase() + ' ')) return;
+          }
+        } else if (!this.open) {
           // Native parity: Enter in a closed field submits the surrounding
           // form (implicit submission doesn't cross the shadow boundary).
           this.internals.form?.requestSubmit();
           return;
         }
         e.preventDefault();
-        const o = displayed[this.highlightedIndex];
-        if (o) this.pick(o);
+        const o = displayed[Math.max(0, this.highlightedIndex)];
+        if (o && !e.repeat) this.pick(o);
         return;
       }
       case 'Escape': {

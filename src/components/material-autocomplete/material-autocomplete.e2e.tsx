@@ -392,6 +392,37 @@ describe('material-autocomplete', () => {
     expect(chips[0].textContent).toBe('Ada Lovelace');
   });
 
+  it('multiple: Space accepts a unique result or an arrow choice and still separates words', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-autocomplete multiple>
+        <material-option value="RU">Russia</material-option>
+        <material-option value="CR">Costa Rica</material-option>
+        <material-option value="RO">Romania</material-option>
+      </material-autocomplete>
+    `);
+    const picker = await page.find('material-autocomplete');
+    await setAutocompleteQuery(page, 'russ');
+    await page.keyboard.press('Space');
+    await page.waitForChanges();
+    expect(await picker.getProperty('values')).toEqual(['RU']);
+
+    await setAutocompleteQuery(page, 'Costa');
+    await page.keyboard.press('Space');
+    await page.waitForChanges();
+    const input = await page.find('material-autocomplete >>> #input');
+    expect(await input.getProperty('value')).toBe('Costa ');
+    expect(await picker.getProperty('values')).toEqual(['RU']);
+
+    await setAutocompleteQuery(page, 'r');
+    await page.waitForChanges();
+    expect((await page.find('material-autocomplete >>> #input')).getAttribute('aria-activedescendant')).toBeNull();
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Space');
+    await page.waitForChanges();
+    expect(await picker.getProperty('values')).toEqual([]);
+  });
+
   it('the `options` property supplies rows instead of slotted material-option elements', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-autocomplete label="Pick"></material-autocomplete>`);
