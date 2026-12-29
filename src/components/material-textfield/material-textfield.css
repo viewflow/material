@@ -15,8 +15,8 @@
 /* What browsers put into dates and times is higher than a line of text. */
 .input { height: 3.5rem; }
 
-/* Safari can offer a contact even when the field opts out of autofill. */
-.input[autocomplete="off" i]::-webkit-contacts-auto-fill-button {
+/* Hide Safari's Contacts button while keeping the field's autofill hints. */
+.input::-webkit-contacts-auto-fill-button {
   display: none !important;
 }
 
