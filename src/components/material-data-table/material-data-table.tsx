@@ -93,8 +93,8 @@ import { watchChildren } from '../../utils/light-dom';
 //                      `materialCellEdit`.
 //   th[data-hide-below="720"]
 //                    — responsive columns: hidden while the HOST (container,
-//                      not viewport) is narrower than the px threshold. While
-//                      any column is hidden every row gets a trailing "…"
+//                      not viewport) is narrower than the threshold (px or
+//                      rem). While any column is hidden every row gets a
 //                      button that folds out an inline detail row with the
 //                      hidden fields (never one-column card stacking). Form
 //                      controls in the detail copy are display-only — keep
@@ -213,7 +213,7 @@ export class MaterialDataTable {
   @State() private scrolls = false;
 
   connectedCallback() {
-    this.observer = watchChildren(this.el, () => this.queueSync());
+    this.observer = watchChildren(this.el, () => this.queueSync(), ['data-hide-below']);
     this.el.addEventListener('scroll', this.onScroll, { passive: true });
     this.measured = new WeakSet();
     this.resizeObs = new ResizeObserver(() => this.queueSync());
@@ -435,7 +435,7 @@ export class MaterialDataTable {
     el.ariaLabelledByElements = this.scrolls ? table?.ariaLabelledByElements ?? (title ? [title] : null) : null;
   }
 
-  /** Data columns — the injected "…" column is not one of them. */
+  /** Data columns exclude the injected disclosure column. */
   private headerCells(): HTMLTableCellElement[] {
     return Array.from(this.el.querySelectorAll<HTMLTableCellElement>('thead tr:first-child > th'))
       .filter((th) => !th.classList.contains('cell-more'));
@@ -696,19 +696,26 @@ export class MaterialDataTable {
 
   /** Hide every column whose th[data-hide-below] exceeds the host width —
    *  container-based, so a table in a split pane collapses independently of
-   *  the viewport. While anything is hidden, rows carry a "…" detail toggle. */
+   *  the viewport. While anything is hidden, rows carry a detail toggle. */
   private applyResponsive() {
     const table = this.el.querySelector('table');
     if (!table) return;
     const ths = this.headerCells();
     const w = this.el.clientWidth;
+    const rem = ths.some((th) => th.dataset.hideBelow?.endsWith('rem'))
+      ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1;
     const hidden = ths.map((th) => {
-      const below = parseFloat(th.dataset.hideBelow ?? '');
+      const size = th.dataset.hideBelow ?? '';
+      const below = parseFloat(size) * (size.endsWith('rem') ? rem : 1);
       return !Number.isNaN(below) && w > 0 && w < below;
     });
+    const key = hidden.join(',');
+    // Resizing can remove the focused disclosure or a link in its detail row.
+    const focused = key !== this.hiddenKey && table.matches(':focus-within')
+      ? table.querySelector('tr.detail-row:focus-within, .row-more:focus') : null;
+    const owner = focused?.matches('tr') ? focused.previousElementSibling : focused?.closest('tr');
     this.syncMoreCells(table, hidden.some(Boolean));
     // the hidden set changed → open fold-outs are stale, close them
-    const key = hidden.join(',');
     if (key !== this.hiddenKey) {
       this.hiddenKey = key;
       table.querySelectorAll('tr.detail-row').forEach((r) => r.remove());
@@ -723,6 +730,12 @@ export class MaterialDataTable {
       if (!this.isFullRow(row)) continue;
       hidden.forEach((hide, i) => row.cells[i].classList.toggle('col-hidden', hide));
     }
+    if (owner && !focused?.isConnected) {
+      const target = owner.querySelector<HTMLElement>('.row-more') ??
+        owner.querySelector<HTMLElement>('a[href], .cell-edit') ??
+        owner.querySelector<HTMLElement>('button, input:not([type=hidden]), material-checkbox');
+      target?.focus({ preventScroll: true });
+    }
     // frozen widths: keep the explicit table width in step with visibility
     if (table.style.tableLayout === 'fixed') {
       const visible = ths.filter((_, i) => !hidden[i]);
@@ -731,7 +744,7 @@ export class MaterialDataTable {
     }
   }
 
-  /** Add/remove the trailing "…" column (idempotent, swept by the observer). */
+  /** Add/remove the disclosure column (idempotent, swept by the observer). */
   private syncMoreCells(table: HTMLTableElement, active: boolean) {
     this.moreActive = active;
     if (!active) {
@@ -755,7 +768,7 @@ export class MaterialDataTable {
       btn.className = 'row-more';
       btn.setAttribute('aria-expanded', 'false');
       btn.setAttribute('aria-label', gettext('More fields'));
-      btn.textContent = 'more_horiz';
+      btn.textContent = 'expand_more';
       td.appendChild(btn);
       row.appendChild(td);
     }
@@ -776,7 +789,13 @@ export class MaterialDataTable {
     ths.forEach((th, i) => {
       if (!th.classList.contains('col-hidden')) return;
       const dt = document.createElement('dt');
-      dt.textContent = th.textContent?.trim() ?? '';
+      const sort = th.querySelector('a[href]');
+      if (sort) {
+        dt.dataset.sort = th.getAttribute('aria-sort') ?? '';
+        dt.append(sort.cloneNode(true));
+      } else {
+        dt.textContent = th.textContent?.trim() ?? '';
+      }
       const dd = document.createElement('dd');
       dd.append(...Array.from(tr.cells[i].cloneNode(true).childNodes));
       dl.append(dt, dd);

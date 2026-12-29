@@ -579,6 +579,7 @@ material-data-table .row-more {
   font-size: 1.25rem;
   line-height: 1;
   color: inherit;
+  transition: transform var(--md-motion-spatial), background-color var(--md-motion-effects);
 }
 
 material-data-table .row-more:hover {
@@ -592,6 +593,7 @@ material-data-table .row-more:focus-visible {
 }
 
 material-data-table .row-more[aria-expanded='true'] {
+  transform: rotate(180deg);
   background: var(--md-sys-color-secondary-container);
   color: var(--md-sys-color-on-secondary-container);
 }
@@ -603,7 +605,9 @@ material-data-table tbody tr.detail-row td {
 
 material-data-table tr.detail-row dl {
   display: grid;
-  grid-template-columns: max-content 1fr;
+  grid-template-columns: fit-content(45%) minmax(0, 1fr);
+  align-items: center;
+  overflow-wrap: anywhere;
   gap: 0.375rem 1.25rem;
   margin: 0;
   font-size: 0.875rem;
@@ -613,6 +617,31 @@ material-data-table tr.detail-row dl {
 material-data-table tr.detail-row dt {
   font-weight: 500;
   color: var(--_detail);
+}
+
+material-data-table tbody tr.detail-row > td a {
+  color: var(--_link);
+}
+
+material-data-table tbody tr.detail-row > td dt a {
+  display: inline-flex;
+  gap: 0.25rem;
+  align-items: center;
+  min-height: 1.5rem;
+  color: var(--_detail);
+}
+
+material-data-table tr.detail-row dt a::after {
+  content: 'swap_vert' / '';
+  font: 1rem/1 'Material Symbols Outlined';
+}
+
+material-data-table tr.detail-row dt[data-sort='ascending'] a::after {
+  content: 'arrow_upward' / '';
+}
+
+material-data-table tr.detail-row dt[data-sort='descending'] a::after {
+  content: 'arrow_downward' / '';
 }
 
 material-data-table tr.detail-row dd {

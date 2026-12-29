@@ -161,6 +161,40 @@ describe('material-data-table', () => {
       expect(heights).toEqual([48, 56, 56, 56]);
     });
 
+    it('replaces the detail when the page changes which column fits', async () => {
+      const page = await open(`
+        <material-data-table style="width: 400px">
+          <table>
+            <thead><tr>
+              <th>Name</th><th data-hide-below="30rem"><a href="?sort=area">Area</a></th>
+              <th data-hide-below="20rem">Code</th>
+            </tr></thead>
+            <tbody><tr><td><a href="/a">A</a></td><td>25</td><td>US</td></tr></tbody>
+          </table>
+        </material-data-table>
+      `);
+      await page.focus('.row-more');
+      await page.keyboard.press('Enter');
+      await page.waitForChanges();
+      expect((await page.find('dt a')).getAttribute('href')).toBe('?sort=area');
+      expect((await page.find('dd')).textContent).toBe('25');
+      await page.evaluate(() => {
+        const cells = document.querySelectorAll<HTMLElement>('th[data-hide-below]');
+        cells[0].dataset.hideBelow = '20rem';
+        cells[1].dataset.hideBelow = '30rem';
+      });
+      await page.waitForChanges();
+      expect(await page.find('.detail-row')).toBeNull();
+      expect((await page.find('.row-more')).getAttribute('aria-expanded')).toBe('false');
+      await page.keyboard.press('Space');
+      await page.waitForChanges();
+      expect((await page.find('dd')).textContent).toBe('US');
+      await page.$eval('th.col-hidden', (el) => el.removeAttribute('data-hide-below'));
+      await page.waitForChanges();
+      expect(await page.find('.row-more')).toBeNull();
+      expect(await page.evaluate(() => document.activeElement?.textContent)).toBe('A');
+    });
+
     it('the first and last visible cells of a group have its outer corners', async () => {
       const page = await open(`
         <material-data-table style="width: 400px">

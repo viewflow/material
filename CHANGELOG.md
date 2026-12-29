@@ -6,6 +6,10 @@ year and the week of a release.
 
 ## Unreleased
 
+- Table columns accept `data-hide-below` in rem as well as pixels. Changing
+  the threshold updates the table in place. Use the row chevron to see
+  hidden values and follow their sort links.
+
 - `material-diagram` opens a drawing in a full-screen dialog. Zoom with
   the toolbar, pinch or + and −. Use the arrow keys to pan and 0 to fit.
 
