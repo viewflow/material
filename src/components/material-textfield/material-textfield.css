@@ -15,6 +15,11 @@
 /* What browsers put into dates and times is higher than a line of text. */
 .input { height: 3.5rem; }
 
+/* Safari can offer a contact even when the field opts out of autofill. */
+.input[autocomplete="off" i]::-webkit-contacts-auto-fill-button {
+  display: none !important;
+}
+
 /* The number type's own arrows. */
 .input::-webkit-outer-spin-button,
 .input::-webkit-inner-spin-button {

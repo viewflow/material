@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-textfield` hides Safari's Contacts button when a field sets
+  `autocomplete="off"`.
+
 - Add a `<template data-row-detail>` to a table cell to show related
   information below its row. The same button reveals collapsed columns.
 
