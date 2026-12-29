@@ -99,6 +99,9 @@ import { watchChildren } from '../../utils/light-dom';
 //                      hidden fields (never one-column card stacking). Form
 //                      controls in the detail copy are display-only — keep
 //                      .cell-edit columns always visible.
+//   td > template[data-row-detail]
+//                    — extra content for the same disclosure, even when all
+//                      columns fit. The attribute can name the row's button.
 
 export interface DataTableSelectionDetail {
   /** `value` of every checked row checkbox, in DOM order. */
@@ -342,6 +345,7 @@ export class MaterialDataTable {
    *  checkbox in the row's first cell. Checkboxes elsewhere in a row are
    *  ordinary cell content and stay out of the selection protocol. */
   private rowCheckbox(tr: HTMLTableRowElement): CheckboxLike | null {
+    if (tr.closest('tr.detail-row')) return null;
     const explicit = tr.querySelector<CheckboxLike>('[data-row-select]');
     if (explicit) return explicit;
     return tr.cells[0]?.querySelector<CheckboxLike>(CHECKBOX_SELECTOR) ?? null;
@@ -437,7 +441,7 @@ export class MaterialDataTable {
 
   /** Data columns exclude the injected disclosure column. */
   private headerCells(): HTMLTableCellElement[] {
-    return Array.from(this.el.querySelectorAll<HTMLTableCellElement>('thead tr:first-child > th'))
+    return Array.from(this.el.querySelector('table')?.tHead?.rows[0]?.cells ?? [])
       .filter((th) => !th.classList.contains('cell-more'));
   }
 
@@ -741,9 +745,9 @@ export class MaterialDataTable {
   }
 
   /** Add/remove the disclosure column (idempotent, swept by the observer). */
-  private syncMoreCells(table: HTMLTableElement, active: boolean) {
-    this.moreActive = active;
-    if (!active) {
+  private syncMoreCells(table: HTMLTableElement, hasHidden: boolean) {
+    this.moreActive = hasHidden || !!table.querySelector(':scope > tbody > tr > td > template[data-row-detail]');
+    if (!this.moreActive) {
       table.querySelectorAll('.cell-more').forEach((c) => c.remove());
       table.querySelectorAll('tr.detail-row').forEach((r) => r.remove());
       return;
@@ -755,22 +759,35 @@ export class MaterialDataTable {
       th.setAttribute('aria-hidden', 'true');
       headRow.appendChild(th);
     }
+    const count = this.headerCells().length;
     for (const row of Array.from(table.tBodies[0]?.rows ?? [])) {
-      if (row.classList.contains('detail-row') || row.cells.length !== this.headerCells().length) continue;
-      const td = document.createElement('td');
-      td.className = 'cell-more';
+      if (row.matches('.detail-row, .row-group, .v-spacer') || row.cells[0]?.colSpan > 1) continue;
+      let td = row.cells[count];
+      if (!td && row.cells.length === count) {
+        td = row.insertCell();
+        td.className = 'cell-more';
+      }
+      if (!td?.classList.contains('cell-more')) continue;
+
+      const template = row.querySelector<HTMLElement>(':scope > td > template[data-row-detail]');
+      if (!hasHidden && !template) {
+        // Keep the column aligned, but offer no button for an empty detail.
+        if (td.firstChild) td.replaceChildren();
+        if (row.nextElementSibling?.matches('.detail-row')) row.nextElementSibling.remove();
+        continue;
+      }
+      if (td.firstChild) continue;
       const btn = document.createElement('button');
       btn.type = 'button';
       btn.className = 'row-more';
       btn.setAttribute('aria-expanded', 'false');
-      btn.setAttribute('aria-label', gettext('More fields'));
+      btn.setAttribute('aria-label', template?.dataset.rowDetail || gettext('More fields'));
       btn.textContent = 'expand_more';
       td.appendChild(btn);
-      row.appendChild(td);
     }
   }
 
-  /** Fold out an inline detail row with the currently hidden fields. The
+  /** Show any hidden fields and the row's own detail template. The field
    *  copies are display-only: name/id are stripped so hidden form controls
    *  (which still post while display:none) aren't duplicated. */
   private toggleRowDetail(btn: HTMLElement, tr: HTMLTableRowElement) {
@@ -790,6 +807,7 @@ export class MaterialDataTable {
       else dt.textContent = th.textContent?.trim() ?? '';
       const dd = document.createElement('dd');
       dd.append(...Array.from(tr.cells[i].cloneNode(true).childNodes));
+      dd.querySelector('template[data-row-detail]')?.remove();
       dl.append(dt, dd);
     });
     dl.querySelectorAll('[name], [id]').forEach((n) => {
@@ -806,7 +824,9 @@ export class MaterialDataTable {
     }
     const td = detail.insertCell();
     td.colSpan = ths.filter((th) => !th.classList.contains('col-hidden')).length + 1 - td.cellIndex;
-    td.appendChild(dl);
+    if (dl.childElementCount) td.appendChild(dl);
+    const template = tr.querySelector<HTMLTemplateElement>(':scope > td > template[data-row-detail]');
+    if (template) td.appendChild(document.importNode(template.content, true));
     tr.after(detail);
     btn.setAttribute('aria-expanded', 'true');
   }

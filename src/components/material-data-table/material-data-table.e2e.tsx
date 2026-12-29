@@ -161,6 +161,41 @@ describe('material-data-table', () => {
       expect(heights).toEqual([48, 56, 56, 56]);
     });
 
+    it('offers one disclosure for related content and collapsed columns', async () => {
+      const page = await open(`
+        <material-data-table style="width: 400px">
+          <table>
+            <thead><tr><th>Name</th><th>Code</th></tr></thead>
+            <tbody>
+              <tr><td>Denmark<template data-row-detail="Cities in Denmark">
+                <a href="/city">Aarhus</a>
+                <label><input type="checkbox" checked disabled>Port city</label>
+              </template></td><td>DK</td></tr>
+              <tr><td>France</td><td>FR</td></tr>
+            </tbody>
+          </table>
+        </material-data-table>
+      `);
+      expect(await page.findAll('.row-more')).toHaveLength(1);
+      expect((await page.find('.row-more')).getAttribute('aria-label')).toBe('Cities in Denmark');
+      await page.click('.row-more');
+      await page.waitForChanges();
+      expect((await page.find('.detail-row a')).textContent).toBe('Aarhus');
+      expect(await (await page.find('material-data-table')).callMethod('getSelected')).toEqual([]);
+      expect(await page.find('.detail-row dl')).toBeNull();
+      await page.$eval('th:nth-child(2)', (el) => el.setAttribute('data-hide-below', '500'));
+      await page.waitForChanges();
+      expect(await page.findAll('.row-more')).toHaveLength(2);
+      await page.click('.row-more');
+      await page.waitForChanges();
+      expect((await page.find('.detail-row dd')).textContent).toBe('DK');
+      expect((await page.find('.detail-row a')).getAttribute('href')).toBe('/city');
+      await page.$eval('th:nth-child(2)', (el) => el.removeAttribute('data-hide-below'));
+      await page.waitForChanges();
+      expect(await page.findAll('.row-more')).toHaveLength(1);
+      expect(await page.find('.detail-row')).toBeNull();
+    });
+
     it('replaces the detail when the page changes which column fits', async () => {
       const page = await open(`
         <material-data-table style="width: 400px">

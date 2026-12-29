@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- Add a `<template data-row-detail>` to a table cell to show related
+  information below its row. The same button reveals collapsed columns.
+
 - Table columns accept `data-hide-below` in rem as well as pixels. Changing
   the threshold updates the table in place. Use the row chevron to see
   hidden values and follow their sort links.
