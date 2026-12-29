@@ -723,11 +723,7 @@ export class MaterialDataTable {
         .forEach((b) => b.setAttribute('aria-expanded', 'false'));
     }
     for (const row of Array.from(table.rows)) {
-      if (row.classList.contains('detail-row')) {
-        row.cells[0].colSpan = ths.length + 1;
-        continue;
-      }
-      if (!this.isFullRow(row)) continue;
+      if (row.classList.contains('detail-row') || !this.isFullRow(row)) continue;
       hidden.forEach((hide, i) => row.cells[i].classList.toggle('col-hidden', hide));
     }
     if (owner && !focused?.isConnected) {
@@ -760,7 +756,7 @@ export class MaterialDataTable {
       headRow.appendChild(th);
     }
     for (const row of Array.from(table.tBodies[0]?.rows ?? [])) {
-      if (row.cells.length !== this.headerCells().length) continue; // has one already / colspan row
+      if (row.classList.contains('detail-row') || row.cells.length !== this.headerCells().length) continue;
       const td = document.createElement('td');
       td.className = 'cell-more';
       const btn = document.createElement('button');
@@ -790,12 +786,8 @@ export class MaterialDataTable {
       if (!th.classList.contains('col-hidden')) return;
       const dt = document.createElement('dt');
       const sort = th.querySelector('a[href]');
-      if (sort) {
-        dt.dataset.sort = th.getAttribute('aria-sort') ?? '';
-        dt.append(sort.cloneNode(true));
-      } else {
-        dt.textContent = th.textContent?.trim() ?? '';
-      }
+      if (sort) dt.append(sort.cloneNode(true));
+      else dt.textContent = th.textContent?.trim() ?? '';
       const dd = document.createElement('dd');
       dd.append(...Array.from(tr.cells[i].cloneNode(true).childNodes));
       dl.append(dt, dd);
@@ -806,10 +798,15 @@ export class MaterialDataTable {
     });
     const detail = document.createElement('tr');
     detail.className = 'detail-row';
-    const td = document.createElement('td');
-    td.colSpan = ths.length + 1;
+    // Let the selection cell set the inset, even with a custom checkbox.
+    if (ths[0].matches('.cell-select:not(.col-hidden)')) {
+      const inset = detail.insertCell();
+      inset.className = 'cell-select';
+      inset.setAttribute('aria-hidden', 'true');
+    }
+    const td = detail.insertCell();
+    td.colSpan = ths.filter((th) => !th.classList.contains('col-hidden')).length + 1 - td.cellIndex;
     td.appendChild(dl);
-    detail.appendChild(td);
     tr.after(detail);
     btn.setAttribute('aria-expanded', 'true');
   }

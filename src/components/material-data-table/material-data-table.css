@@ -625,23 +625,9 @@ material-data-table tbody tr.detail-row > td a {
 
 material-data-table tbody tr.detail-row > td dt a {
   display: inline-flex;
-  gap: 0.25rem;
   align-items: center;
   min-height: 1.5rem;
   color: var(--_detail);
-}
-
-material-data-table tr.detail-row dt a::after {
-  content: 'swap_vert' / '';
-  font: 1rem/1 'Material Symbols Outlined';
-}
-
-material-data-table tr.detail-row dt[data-sort='ascending'] a::after {
-  content: 'arrow_upward' / '';
-}
-
-material-data-table tr.detail-row dt[data-sort='descending'] a::after {
-  content: 'arrow_downward' / '';
 }
 
 material-data-table tr.detail-row dd {
