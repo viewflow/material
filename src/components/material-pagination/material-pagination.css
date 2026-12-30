@@ -28,6 +28,7 @@
 :where(material-pagination) .item {
   position: relative;
   display: inline-flex;
+  box-sizing: border-box;
   align-items: center;
   justify-content: center;
   min-width: 2.5rem;
@@ -73,6 +74,23 @@
   text-align: center;
   color: var(--md-sys-color-on-surface-variant);
   user-select: none;
+}
+
+/* The table assigns whatever space remains after the row count and actions.
+   Keep the current page and its neighbours together as that space narrows. */
+@container md-table-pages (width < 25rem) {
+  :where(material-pagination) > .gap,
+  :where(material-pagination) > .item:not(.nav, .current, :has(+ .current), .current + .item) {
+    display: none;
+  }
+}
+
+@container md-table-pages (width < 14rem) {
+  :where(material-pagination) > .item:not(.nav, .current) { display: none; }
+}
+
+@container md-table-pages (width < 8.5rem) {
+  :where(material-pagination) > .current { display: none; }
 }
 
 :where(material-pagination) .chevron {

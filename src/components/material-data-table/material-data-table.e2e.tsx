@@ -144,6 +144,32 @@ describe('material-data-table', () => {
       return page;
     };
 
+    it('keeps the row count and page links together as the table narrows', async () => {
+      const page = await open(`
+        <material-data-table>
+          <table><tbody><tr><td>Giza</td></tr></tbody></table>
+          <footer>
+            <span>16–20 of 527</span>
+            <material-pagination page="4" pages="106" href-template="?page={page}"></material-pagination>
+          </footer>
+        </material-data-table>
+      `);
+      // The test page has no Material Symbols font.
+      await page.addStyleTag({ content: 'material-pagination .chevron { width: 1em; overflow: hidden }' });
+      for (const [width, count] of [[40, 8], [28, 5], [19, 3], [40, 8]]) {
+        await page.$eval('material-data-table', (table, rem) => {
+          (table as HTMLElement).style.width = `${rem}rem`;
+        }, width);
+        const links = await page.$$eval('footer a.item', (items) =>
+          items.filter(item => item.offsetWidth).map(item => [item.offsetTop, item.offsetWidth, item.offsetHeight]),
+        );
+        expect(links).toHaveLength(count);
+        expect(links.every(([top, w, h]) => top === links[0][0] && w === h)).toBe(true);
+        expect(await page.$eval('footer', el => el.scrollWidth <= el.clientWidth)).toBe(true);
+        expect(await page.$eval('[aria-current="page"]', el => el.textContent)).toBe('4');
+      }
+    });
+
     it('a row is as high as in the spec, whatever is in it', async () => {
       const page = await open(`
         <material-data-table>
