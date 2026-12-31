@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-checkbox` and `material-radio` stay in line and keep their 48px
+  target when a long label wraps.
+
 - Autocomplete results stay next to the field as the list shrinks or chips
   wrap. In a multi-select, press ↓ then Space to toggle a match. Space
   also accepts a single result when it cannot start another word.

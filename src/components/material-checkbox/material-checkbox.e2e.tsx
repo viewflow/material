@@ -339,4 +339,19 @@ describe('material-checkbox', () => {
       });
     });
   });
+
+  it('a label that wraps does not move or squeeze the control', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<div style="width: 240px">
+      <material-checkbox value="a" label="Yes"></material-checkbox>
+      <material-checkbox value="b" label="A cart for moving instruments between the stages"></material-checkbox></div>`);
+    const [short, long] = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('material-checkbox')).map((el) => {
+        const { x, width } = el.shadowRoot!.querySelector('.target')!.getBoundingClientRect();
+        return { x, width };
+      }),
+    );
+    expect(long).toEqual(short);
+    expect(long.width).toBe(48);
+  });
 });

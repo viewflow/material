@@ -26,6 +26,7 @@
 
 .target {
   display: inline-grid;
+  flex-shrink: 0; /* a long label wraps instead */
   place-items: center;
   box-sizing: border-box;
   width: 3rem;

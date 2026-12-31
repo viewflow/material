@@ -176,4 +176,19 @@ describe('material-radio', () => {
       });
     });
   });
+
+  it('a label that wraps does not move or squeeze the control', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<div style="width: 240px">
+      <material-radio value="a" label="Yes"></material-radio>
+      <material-radio value="b" label="A cart for moving instruments between the stages"></material-radio></div>`);
+    const [short, long] = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>('material-radio')).map((el) => {
+        const { x, width } = el.shadowRoot!.querySelector('.target')!.getBoundingClientRect();
+        return { x, width };
+      }),
+    );
+    expect(long).toEqual(short);
+    expect(long.width).toBe(48);
+  });
 });
