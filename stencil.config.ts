@@ -82,6 +82,7 @@ if (process.argv.includes('--e2e') && !process.env.PUPPETEER_EXECUTABLE_PATH && 
  */
 const VALUE_ELEMENTS = [
   'material-autocomplete',
+  'material-code-field',
   'material-date-field',
   'material-datetime-field',
   'material-json-field',

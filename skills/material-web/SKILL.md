@@ -1,11 +1,11 @@
 ---
 name: material-web
-description: Build UIs with advanced-material-web — 79 Material 3 web components (forms, data-table, JSON editor, dialogs, navigation, date/time pickers, stepper, tree, search, carousel, snackbar). Server-first and form-associated: components enhance plain HTML and post real values through a normal <form>, themeable via CSS custom properties with no build step. Use whenever the user is building a page, form, table, dialog, or app shell with these <material-*> elements, wiring one into a project, or asking which component fits a UI need.
+description: Build UIs with advanced-material-web — 80 Material 3 web components (forms, data-table, JSON editor, dialogs, navigation, date/time pickers, stepper, tree, search, carousel, snackbar). Server-first and form-associated: components enhance plain HTML and post real values through a normal <form>, themeable via CSS custom properties with no build step. Use whenever the user is building a page, form, table, dialog, or app shell with these <material-*> elements, wiring one into a project, or asking which component fits a UI need.
 ---
 
 ## What this is
 
-`advanced-material-web` — 79 Material 3 custom elements (`<material-*>`). Each ships its own shadow-DOM CSS inside a lazy-loaded JS chunk: no framework, no bundler required.
+`advanced-material-web` — 80 Material 3 custom elements (`<material-*>`). Each ships its own shadow-DOM CSS inside a lazy-loaded JS chunk: no framework, no bundler required.
 
 Four properties shape every component, and they are not the defaults you'd assume:
 
@@ -25,7 +25,7 @@ Four properties shape every component, and they are not the defaults you'd assum
 | Reference | Components |
 | --- | --- |
 | `forms.md` | `textfield` `textarea` `select` (+`option`, `optgroup`) `autocomplete` `checkbox` `radio-group` (+`radio`) `switch` `slider` |
-| `fields.md` | `number-field` `masked-field` `date-field` `date-range-field` `time-field` `datetime-field` `time-picker` `calendar` `file-field` `dropzone` `rich-text` `json-field` |
+| `fields.md` | `number-field` `masked-field` `code-field` `date-field` `date-range-field` `time-field` `datetime-field` `time-picker` `calendar` `file-field` `dropzone` `rich-text` `json-field` |
 | `actions.md` | `button` `icon-button` `button-group` `split-button` `fab` `fab-menu` (+`fab-menu-item`) `chip` `chip-set` |
 | `navigation.md` | `app-bar` `search-app-bar` `toolbar` `tabs` (+`tab`) `navigation-bar` `navigation-rail` `navigation-item` `navigation-group` `breadcrumbs` `pagination` |
 | `overlays.md` | `dialog` `bottom-sheet` `side-sheet` `menu` (+`menu-item`) `tooltip` `snackbar` (+`snackbar-host`) `chat` (+`message` `prompt`) `proposal` |
@@ -42,7 +42,7 @@ Cross-cutting: `theming.md` (six contrast themes, rem density, re-skinning, RTL)
 
 ## Choosing a component
 
-- Text → `textfield`; multi-line → `textarea`; number/currency → `number-field`; phone/card pattern → `masked-field`.
+- Text → `textfield`; multi-line → `textarea`; number/currency → `number-field`; phone/card pattern → `masked-field`; one-time code → `code-field`.
 - One of many → `select`; typeahead or remote → `autocomplete`; large two-sided pick → `transfer`.
 - Date → `date-field`; range → `date-range-field`; inline month grid → `calendar`.
 - Tabular → `data-table` (wrap a real `<table>`); hierarchical → `tree`; a JSON/config object → `json-field`.

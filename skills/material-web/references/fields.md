@@ -31,6 +31,18 @@ Fixed-pattern text input (phone, card, plate). `mask` is **required**.
 - `unmask` — post the raw value (digits only) instead of the formatted string.
 - Event: `valueChange` (`{value, raw, complete}`) — `value` formatted, `raw` unmasked, `complete` true when the mask is fully filled.
 
+## material-code-field
+
+A one-time code, such as the six digits of a second factor. It is one input: a phone fills it from the message, a paste works, and Tab stops once.
+
+```html
+<material-code-field name="otp_token" label="Code from the app" required></material-code-field>
+```
+
+- `length` (default 6), `type` — `numeric` (default) | `alphanumeric`. The value is one string, with its zeros at the start; spaces and dashes of a pasted code go.
+- `autocomplete` is `one-time-code` unless you set another.
+- Events: `valueInput` and `valueChange` (`{value}`), `materialCodeComplete` (`{value}`) when the last character is there. The form is not sent by itself; call `requestSubmit()` there only if a wrong code can be tried again.
+
 ## material-date-field
 
 Single date; text entry plus a picker surface. Posts ISO `YYYY-MM-DD`.

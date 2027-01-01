@@ -136,7 +136,7 @@ in [`docs/frameworks.md`](docs/frameworks.md#editor-and-tooling-metadata).
 | Group | Elements | Reference |
 |-------|----------|-----------|
 | Actions | button, icon-button, fab, fab-menu, split-button, button-group, chip, chip-set | [actions.md](skills/material-web/references/actions.md) |
-| Text fields | textfield, textarea, number-field, masked-field, date-field, time-field, datetime-field, date-range-field, file-field, json-field | [fields.md](skills/material-web/references/fields.md) |
+| Text fields | textfield, textarea, number-field, masked-field, code-field, date-field, time-field, datetime-field, date-range-field, file-field, json-field | [fields.md](skills/material-web/references/fields.md) |
 | Selection | checkbox, radio, switch, slider, select, autocomplete, dropzone | [forms.md](skills/material-web/references/forms.md) |
 | Navigation | app-bar, toolbar, navigation-bar, navigation-rail, navigation-group, navigation-item, tabs, breadcrumbs, pagination, stepper, timeline | [navigation.md](skills/material-web/references/navigation.md) |
 | Overlays | dialog, bottom-sheet, side-sheet, menu, tooltip, snackbar, command-palette | [overlays.md](skills/material-web/references/overlays.md) |

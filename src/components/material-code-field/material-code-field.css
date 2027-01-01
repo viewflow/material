@@ -1,0 +1,108 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+@import "../../utils/field.css";
+
+:host {
+  display: block;
+  --field-soft: var(--md-sys-color-on-surface-variant);
+}
+
+:host([hidden]) { display: none !important; }
+
+/* Above the cells, not in the box as in a text field. */
+.label {
+  position: static;
+  display: block;
+  margin-block-end: 0.5rem;
+  transform: none;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+}
+.label.error { color: var(--md-sys-color-error); }
+.label.disabled { color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent); }
+
+/* A code is read from left to right in every language. */
+.code {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--length), minmax(0, 3rem));
+  gap: 0.5rem;
+  width: fit-content;
+  max-width: 100%;
+  direction: ltr;
+}
+
+#input {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  /* iOS zooms into a page for a smaller text. */
+  font-size: 1rem;
+  opacity: 0;
+  cursor: text;
+}
+#input:disabled { cursor: not-allowed; }
+
+.cell {
+  display: grid;
+  place-items: center;
+  height: 3.5rem;
+  border-radius: 0.75rem;
+  outline: 1px solid var(--md-sys-color-outline);
+  outline-offset: -1px;
+  color: var(--md-sys-color-on-surface);
+  font-size: 1.5rem;
+  line-height: 2rem;
+  font-variant-numeric: tabular-nums;
+}
+.code:hover:not(.disabled) .cell { background: color-mix(in srgb, var(--md-sys-color-on-surface) 8%, transparent); }
+.code.error .cell { outline-color: var(--md-sys-color-error); }
+.code.disabled .cell {
+  outline-color: color-mix(in srgb, var(--md-sys-color-on-surface) 12%, transparent);
+  color: color-mix(in srgb, var(--md-sys-color-on-surface) 38%, transparent);
+}
+.code .cell.active {
+  outline: 3px solid var(--md-sys-color-primary);
+  outline-offset: -3px;
+}
+.code.error .cell.active { outline-color: var(--md-sys-color-error); }
+.cell.active.empty::after {
+  content: '';
+  height: 1.5rem;
+  /* Forced colors paint over a background. */
+  border-inline-start: 1px solid;
+  animation: caret 1s steps(1) infinite;
+}
+
+.supporting {
+  margin-top: 0.25rem;
+  padding-inline: 0;
+}
+
+@keyframes caret { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .cell.active.empty::after { animation: none; }
+}
+
+@media (forced-colors: active) {
+  .code .cell.active { outline-color: Highlight; }
+  .code.disabled .cell { outline-color: GrayText; color: GrayText; }
+  .label.disabled { color: GrayText; }
+}

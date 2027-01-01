@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-code-field` takes a one-time code in cells, with one paste or from
+  a message on a phone.
 - `custom-values` on a multiple `material-autocomplete` makes it a field for
   tags: new values with Enter, a comma or from a pasted list.
 - `max-items` on a multiple select or autocomplete limits the selection, and

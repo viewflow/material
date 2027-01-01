@@ -52,6 +52,18 @@
 
   <main class="max-w-5xl mx-auto px-8 py-10">
     <div class="grid sm:grid-cols-2 gap-x-8 gap-y-10">
+      <section id="code">
+        <p class="text-sm text-on-surface-variant mb-3">
+          one-time code — <code>material-code-field</code>. Type, or paste
+          <code>001 234</code>. An arrow or a click goes to a digit to replace
+        </p>
+        <div class="space-y-4">
+          <material-code-field name="otp" label="Code from the app" help-text="It is valid for 30 seconds" required></material-code-field>
+          <material-code-field name="backup" label="Backup code" type="alphanumeric" length="8" value="a0B7"></material-code-field>
+          <material-code-field name="wrong" label="Code from the message" length="4" value="0012" error error-text="This code has expired"></material-code-field>
+        </div>
+      </section>
+
       <section>
         <p class="text-sm text-on-surface-variant mb-3">
           phone — literals (+7, parens, dashes) appear as digits arrive;
