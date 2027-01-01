@@ -1,9 +1,9 @@
 # ![Advanced Material Web](https://raw.githubusercontent.com/viewflow/material/main/assets/advanced-material-web.svg)
 
-[![npm](https://img.shields.io/npm/v/advanced-material-web?style=flat-square&color=eaddff&labelColor=352552)](https://www.npmjs.com/package/advanced-material-web)
-[![Material 3 Expressive](https://img.shields.io/badge/Material_3-Expressive-eaddff?style=flat-square&labelColor=352552)](https://m3.material.io/)
-[![80 components](https://img.shields.io/badge/components-80-eaddff?style=flat-square&labelColor=352552)](https://material.viewflow.io/docs/)
-[![AGPLv3 with exception](https://img.shields.io/badge/AGPLv3-with_exception-94f5df?style=flat-square&labelColor=352552)](https://github.com/viewflow/material/blob/main/LICENSE_EXCEPTION)
+[![npm](https://img.shields.io/npm/v/advanced-material-web?style=flat-square&color=d6e3ff&labelColor=0b1f3f)](https://www.npmjs.com/package/advanced-material-web)
+[![Material 3 Expressive](https://img.shields.io/badge/Material_3-Expressive-d6e3ff?style=flat-square&labelColor=0b1f3f)](https://m3.material.io/)
+[![80 components](https://img.shields.io/badge/components-80-d6e3ff?style=flat-square&labelColor=0b1f3f)](https://material.viewflow.io/docs/)
+[![AGPLv3 with exception](https://img.shields.io/badge/AGPLv3-with_exception-ffd58a?style=flat-square&labelColor=0b1f3f)](https://github.com/viewflow/material/blob/main/LICENSE_EXCEPTION)
 
 **Material 3 web components for business apps.** Data tables, date ranges,
 autocomplete, file uploads, charts and approval histories come in the same
