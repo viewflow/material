@@ -4,7 +4,7 @@ What to know when you update from 26.30 or later. For older versions, see the
 [commits](https://github.com/viewflow/material/commits/main). Versions are the
 year and the week of a release.
 
-## Unreleased
+## 27.1.0 — 2027-01-01
 
 - `material-code-field` takes a one-time code in cells, with one paste or from
   a message on a phone.

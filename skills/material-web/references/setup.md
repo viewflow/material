@@ -17,9 +17,9 @@ One self-contained ESM file; every `<material-*>` registers on load:
 ```html
 <html lang="en" class="light">
 <head>
-  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/css/theme.css">
-  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/fonts/icons.css">
-  <script type="module" src="https://unpkg.com/advanced-material-web@26.52"></script>
+  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@27.1/css/theme.css">
+  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@27.1/fonts/icons.css">
+  <script type="module" src="https://unpkg.com/advanced-material-web@27.1"></script>
 </head>
 <body>
   <material-button variant="filled" label="It works"></material-button>
@@ -27,7 +27,7 @@ One self-contained ESM file; every `<material-*>` registers on load:
 </html>
 ```
 
-`https://unpkg.com/advanced-material-web@26.52` resolves to the single eager bundle (`cdn/material.min.js`, ~700 KB, 185 KB compressed, all 80 components). For pages using a handful of components, prefer the lazy loader — small entry, chunks on demand: `https://unpkg.com/advanced-material-web@26.52/dist/material/material.esm.js`.
+`https://unpkg.com/advanced-material-web@27.1` resolves to the single eager bundle (`cdn/material.min.js`, ~700 KB, 185 KB compressed, all 80 components). For pages using a handful of components, prefer the lazy loader — small entry, chunks on demand: `https://unpkg.com/advanced-material-web@27.1/dist/material/material.esm.js`.
 
 ## Page wiring (self-hosted, no build step)
 

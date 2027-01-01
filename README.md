@@ -26,10 +26,10 @@ Save this as an HTML file and open it:
 <!DOCTYPE html>
 <html lang="en" class="light">
 <head>
-  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/css/theme.css">
-  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/css/material.css">
-  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@26.52/fonts/icons.css">
-  <script type="module" src="https://unpkg.com/advanced-material-web@26.52"></script>
+  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@27.1/css/theme.css">
+  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@27.1/css/material.css">
+  <link rel="stylesheet" href="https://unpkg.com/advanced-material-web@27.1/fonts/icons.css">
+  <script type="module" src="https://unpkg.com/advanced-material-web@27.1"></script>
 </head>
 <body style="margin: 2rem; font-family: system-ui">
   <form method="get" class="md-grid">
