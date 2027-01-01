@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-split-button` fills the width you give it. The button with the label
+  grows, the arrow keeps its size.
+
 - `material-list-item` has an `action` slot for a button beside the row. The
   button is in the same list item, but not in the link of an item with `href`.
 

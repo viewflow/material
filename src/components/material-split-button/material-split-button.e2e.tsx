@@ -29,6 +29,20 @@ describe('material-split-button', () => {
     expect(trailing.getAttribute('aria-expanded')).toBe('false');
   });
 
+  it('grows with the host and keeps the size of the arrow', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-split-button label="Save"></material-split-button>
+      <div style="display: flex; width: 300px"><material-split-button label="Save" style="flex: 1"></material-split-button></div>
+    `);
+    const [small, wide] = await page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-split-button')).map((el) =>
+        ['.leading', '.trailing'].map((part) => el.shadowRoot!.querySelector(part)!.getBoundingClientRect().width)));
+    expect(small[0]).toBeLessThan(100);
+    expect(wide[0] + wide[1]).toBeCloseTo(298, 0);
+    expect(wide[1]).toBe(small[1]);
+  });
+
   it('clicking the primary button emits splitAction', async () => {
     const page = await newE2EPage();
     await page.setContent(`<material-split-button label="Save" type="button"></material-split-button>`);
