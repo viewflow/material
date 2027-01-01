@@ -96,6 +96,55 @@ describe('fields with a textfield and a hidden input', () => {
     expect(await field.sent()).toEqual(['7']);
   });
 
+  it.each([
+    ['material-time-field', 'mode="24"', '', '10:30:00'],
+    ['material-datetime-field', 'format="%Y-%m-%d %H:%M:%S"', '2027-01-01 ', '2027-01-01 10:30:00'],
+  ])('%s does not drop seconds', async (tag, attributes, day, whole) => {
+    const iso = (time: string) => day.replace(' ', 'T') + time;
+    // Typed or pasted, with Enter or by leaving the field.
+    const enter = async (field: Awaited<ReturnType<typeof open>>, text: string, by: 'type' | 'paste', then: 'enter' | 'blur') => {
+      await field.type(by === 'type' ? text : '');
+      if (by === 'paste') {
+        await field.page.evaluate((t) => { document.execCommand('insertText', false, t); }, text);
+      }
+      await field[then]();
+      if (then === 'blur') await field.save();
+      return (await field.sent()).pop();
+    };
+
+    for (const [by, then] of [['type', 'enter'], ['paste', 'blur']] as const) {
+      const minutes = await open(`<${tag} name="x" label="X" ${attributes}></${tag}>`);
+      expect(await enter(minutes, `${day}10:30`, by, then)).toBe(iso('10:30'));
+      expect(await enter(minutes, whole, by, then)).toBe(iso('10:30'));
+      for (const wrong of ['10:30:15', '10:30:60']) {
+        await minutes.page.evaluate(() => { (window as never as { sent: string[] }).sent.length = 0; });
+        expect(await enter(minutes, day + wrong, by, then)).toBe(undefined);
+        expect(await minutes.shown()).toBe(day + wrong);
+        expect(await minutes.error()).toBe(true);
+      }
+
+      const seconds = await open(`<${tag} name="x" label="X" precision="00:00:05" ${attributes}></${tag}>`);
+      expect(await enter(seconds, `${day}10:30`, by, then)).toBe(iso('10:30:00'));
+      expect(await enter(seconds, `${day}10:30:15`, by, then)).toBe(iso('10:30:15'));
+      expect(await seconds.shown()).toBe(`${day}10:30:15`);
+      for (const wrong of ['10:30:60', '10:30:16']) {
+        await seconds.page.evaluate(() => { (window as never as { sent: string[] }).sent.length = 0; });
+        expect(await enter(seconds, day + wrong, by, then)).toBe(undefined);
+      }
+    }
+
+    // The server has seconds, the field takes none: they are seen and stay.
+    const kept = await open(`<${tag} name="x" label="X" value="${iso('10:30:15')}" ${attributes}></${tag}>`);
+    expect(await kept.shown()).toBe(`${day}10:30:15`);
+    await kept.save();
+    await kept.type(`${day}11:00`);
+    await kept.blur();
+    await kept.page.evaluate(() => document.forms[0].reset());
+    await kept.page.waitForChanges();
+    await kept.save();
+    expect(await kept.sent()).toEqual([iso('10:30:15'), iso('10:30:15')]);
+  });
+
   it('material-masked-field keeps the order of keys that come within one frame', async () => {
     const field = await open('<material-masked-field name="x" label="X" mask="+7 (###) ###-##-##"></material-masked-field>');
     expect(await field.page.evaluate(async () => {

@@ -34,6 +34,7 @@ import {
   defaultTimeFormat,
 } from '../../utils/i18n';
 import {
+  TimeRule,
   currentISO,
   formatDate,
   fromISO,
@@ -43,6 +44,7 @@ import {
   parseDateTimeAny,
   todayISO,
   toISODateTime,
+  withSeconds,
 } from '../../utils/date-utils';
 import { isServerRendered } from '../../utils/light-dom';
 import { passFocus } from '../../utils/focus';
@@ -97,7 +99,7 @@ export class MaterialDatetimeField {
   @Prop() name?: string;
   @Prop() label?: string;
   @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
-  /** ISO `YYYY-MM-DDTHH:MM`. Always the canonical form for form posts. */
+  /** ISO `YYYY-MM-DDTHH:MM`, or with `:SS` if `precision` has seconds. Always the canonical form for form posts. */
   @Prop({ mutable: true, reflect: true }) value = '';
 
   /** Enable Today and Now in this IANA zone, UTC offset or "local" browser time. */
@@ -114,7 +116,8 @@ export class MaterialDatetimeField {
   @Prop() minTime = '';
   /** Latest time-of-day as `HH:MM`, applied to *every* day in range. */
   @Prop() maxTime = '';
-  /** Time step granularity as `HH:MM`. Default `00:01` allows any minute. */
+  /** Time step granularity as `HH:MM`. Default `00:01` allows any minute. With
+   *  seconds (`00:00:01`) the field shows, takes and posts them too. */
   @Prop() precision = '00:01';
 
   @Prop() format = '';
@@ -158,14 +161,19 @@ export class MaterialDatetimeField {
   }
 
   private effectiveFormat(): string {
-    return this.format || defaultDatetimeFormat(undefined, this.effectiveMode());
+    const format = this.format || defaultDatetimeFormat(undefined, this.effectiveMode());
+    return this.rule().seconds ? withSeconds(format) : format;
   }
 
   private effectiveInputFormats(): string[] {
     if (this.inputFormats?.length) return this.inputFormats;
     const list = datetimeInputFormats(undefined, this.effectiveMode());
-    if (this.format && !list.includes(this.format)) return [this.format, ...list];
-    return list;
+    if (this.format && !list.includes(this.format)) list.unshift(this.format);
+    return this.rule().seconds ? [...new Set([...list.map(withSeconds), ...list])] : list;
+  }
+
+  private rule() {
+    return new TimeRule(this.precision, this.minTime, this.maxTime);
   }
 
   private initial = '';
@@ -216,22 +224,12 @@ export class MaterialDatetimeField {
     const d = fromISODateTime(iso);
     if (!d) return '';
     try {
-      return formatDate(this.effectiveFormat(), d);
+      // Seconds that came from the server are shown, even if none can be typed.
+      const format = this.effectiveFormat();
+      return formatDate(d.second ? withSeconds(format) : format, d);
     } catch {
       return '';
     }
-  }
-
-  private toMinutes(hhmm: string): number | null {
-    const m = /^(\d{1,2}):(\d{1,2})$/.exec(hhmm);
-    if (!m) return null;
-    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-  }
-
-  private parsedStep(): number {
-    const m = /^(\d{1,2}):(\d{1,2})$/.exec(this.precision || '');
-    if (!m) return 1;
-    return Math.max(1, parseInt(m[1], 10) * 60 + parseInt(m[2], 10));
   }
 
   /** Read current cursor position from the textfield's inner input —
@@ -297,35 +295,20 @@ export class MaterialDatetimeField {
   private setPending(iso: string) {
     this.pendingError = '';
     this.pendingDate = iso.slice(0, 10);
-    this.pendingTime = iso.slice(11, 16);
+    this.pendingTime = this.rule().seconds ? iso.slice(11) : iso.slice(11, 16);
     if (this.calendar) {
       this.calendar.min = this.minDate;
       this.calendar.max = this.maxDate;
       this.calendar.value = this.pendingDate;
     }
-    if (this.picker) this.picker.value = this.pendingTime;
+    if (this.picker) this.picker.value = this.pendingTime.slice(0, 5);
   }
 
   private pickNow = () => {
     const now = currentISO(this.timeZone);
-    this.setPending(now.slice(0, 11) + this.snapTime(now.slice(11)));
+    this.setPending(now.slice(0, 11) + this.rule().snapped(now.slice(11)));
     if (this.view === 'time') this.picker?.setFocus();
   };
-
-  private snapTime(hhmm: string): string {
-    const total = this.toMinutes(hhmm);
-    if (total == null) return hhmm;
-    const step = this.parsedStep();
-    let snapped = step > 1 ? Math.round(total / step) * step : total;
-    const lo = this.minTime ? this.toMinutes(this.minTime) : null;
-    const hi = this.maxTime ? this.toMinutes(this.maxTime) : null;
-    if (lo != null && snapped < lo) snapped = lo;
-    if (hi != null && snapped > hi) snapped = hi;
-    snapped = Math.max(0, Math.min(23 * 60 + 59, snapped));
-    const h = Math.floor(snapped / 60);
-    const m = snapped % 60;
-    return `${h < 10 ? '0' : ''}${h}:${m < 10 ? '0' : ''}${m}`;
-  }
 
   private suppressTriggerFocus = (e: MouseEvent) => {
     e.preventDefault();
@@ -365,7 +348,7 @@ export class MaterialDatetimeField {
     return [
       rangeText(day(this.minDate), day(this.maxDate)),
       rangeText(time(this.minTime), time(this.maxTime)),
-      this.parsedStep() > 1 && this.precision,
+      this.rule().step > (this.rule().seconds ? 1 : 60) && this.precision,
     ].filter(Boolean).join(', ');
   }
 
@@ -375,15 +358,8 @@ export class MaterialDatetimeField {
 
   private validateISO(iso: string): boolean {
     if (!fromISODateTime(iso) || !inRange(iso.slice(0, 10), this.minDate, this.maxDate)) return false;
-    const total = this.toMinutes(iso.slice(11, 16));
-    if (total == null) return false;
-    const lo = this.minTime ? this.toMinutes(this.minTime) : null;
-    const hi = this.maxTime ? this.toMinutes(this.maxTime) : null;
-    if (lo != null && total < lo) return false;
-    if (hi != null && total > hi) return false;
-    const step = this.parsedStep();
-    if (step > 1 && total % step !== 0) return false;
-    return true;
+    const time = iso.slice(11);
+    return this.rule().inRange(time) && this.rule().onStep(time);
   }
 
   private setDialogRef = (el?: HTMLElement) => {
@@ -401,7 +377,7 @@ export class MaterialDatetimeField {
   private setPickerRef = (el?: HTMLElement) => {
     if (!el) return;
     this.picker = el as MaterialTimePickerLike;
-    this.picker.value = this.pendingTime || (this.value ? this.value.slice(11, 16) : '');
+    this.picker.value = (this.pendingTime || this.value.slice(11)).slice(0, 5);
   };
 
   private setTextfieldRef = (el?: unknown) => {
@@ -424,7 +400,7 @@ export class MaterialDatetimeField {
     // Inner time-picker valueChange must not surface as this field's event.
     e.stopPropagation();
     const detail = (e as CustomEvent<{ value: string }>).detail;
-    this.pendingTime = detail?.value ?? '';
+    this.pendingTime = this.rule().picked(detail?.value ?? '', this.pendingTime);
     this.pendingError = '';
   };
 
@@ -434,7 +410,12 @@ export class MaterialDatetimeField {
 
   read(text: string) {
     try {
-      const value = toISODateTime(parseDateTimeAny(this.effectiveInputFormats(), text));
+      const d = parseDateTimeAny(this.effectiveInputFormats(), text);
+      const { seconds } = this.rule();
+      if (d.second && !seconds) {
+        return { error: this.invalidLabel || gettext('Enter the time without seconds') };
+      }
+      const value = toISODateTime(d, seconds);
       return this.validateISO(value) ? { value } : { error: this.rangeError() };
     } catch {
       return {
@@ -527,9 +508,7 @@ export class MaterialDatetimeField {
               ref={this.setPickerRef}
               hidden={isDate}
               mode={this.effectiveMode()}
-              precision={this.precision}
-              minimum={this.minTime}
-              maximum={this.maxTime}
+              {...this.rule().picker}
               view={this.typing || this.low ? 'input' : 'dial'}
               hide-actions
               onValueChange={this.handleTimeChange as unknown as (e: Event) => void}

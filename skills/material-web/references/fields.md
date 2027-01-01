@@ -64,7 +64,8 @@ Time entry + dial picker. Posts `HH:MM[:SS]`.
 <material-time-field name="at" label="Time" mode="24"></material-time-field>
 ```
 
-- `mode` — `"12"` | `"24"` (default: what the locale uses). `precision` — the step as `HH:MM` (e.g. `00:15`), `minimum` / `maximum` (`HH:MM`), `format`; `inputFormats` as a JS property (see date-field).
+- `mode` — `"12"` | `"24"` (default: what the locale uses). `precision` — the step as `HH:MM` (e.g. `00:15`), or `HH:MM:SS` (e.g. `00:00:01`) to show, take and post seconds too, in `datetime-field` as well. Without it typed seconds are an error. The picker chooses hours and minutes only.
+- `minimum` / `maximum` (`HH:MM`), `format`; `inputFormats` as a JS property (see date-field).
 - Event: `valueChange` (`{value}`).
 
 ## material-datetime-field

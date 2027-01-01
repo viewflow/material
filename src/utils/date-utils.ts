@@ -330,34 +330,99 @@ export function todayISO(timeZone?: string): string {
   return currentISO(timeZone).slice(0, 10);
 }
 
-/** ISO 24h time `HH:MM`. Date's calendar fields are ignored. */
-export function toISOTime(value: Date | DateParts): string {
+/** ISO 24h time `HH:MM`, or `HH:MM:SS`. Date's calendar fields are ignored. */
+export function toISOTime(value: Date | DateParts, seconds = false): string {
   const d = parts(value);
-  return `${pad2(d.hour)}:${pad2(d.minute)}`;
+  return `${pad2(d.hour)}:${pad2(d.minute)}${seconds ? `:${pad2(d.second)}` : ''}`;
 }
 
-/** Parse `HH:MM` (24h, zero-padded). Returns a Date on 1970-01-01 with the
+/** The seconds since midnight of `H:MM` or `H:MM:SS`. */
+export function toSeconds(time: string | undefined): number | null {
+  const m = /^(\d{1,2}):(\d{1,2})(?::(\d{1,2}))?$/.exec(time || '');
+  return m && (Number(m[1]) * 60 + Number(m[2])) * 60 + Number(m[3] ?? 0);
+}
+
+/** A `precision` of `HH:MM:SS` turns the seconds on. */
+export const hasSeconds = (precision: string) => /^\d+:\d+:\d+$/.test(precision || '');
+
+/** The limits of a time field, and how a time fits them. In seconds. */
+export class TimeRule {
+  readonly seconds: boolean;
+  readonly step: number;
+  private min: number;
+  private max: number;
+
+  constructor(private precision: string, private minimum: string, private maximum: string) {
+    this.seconds = hasSeconds(precision);
+    this.step = toSeconds(precision) || (this.seconds ? 1 : 60);
+    this.min = toSeconds(minimum) ?? 0;
+    this.max = toSeconds(maximum) ?? 24 * 3600 - 1;
+  }
+
+  inRange(time: string): boolean {
+    const total = toSeconds(time);
+    return total !== null && total >= this.min && total <= this.max;
+  }
+
+  onStep(time: string): boolean {
+    return toSeconds(time)! % this.step === 0;
+  }
+
+  /** The nearest time that the step and the limits allow. */
+  snapped(time: string): string {
+    return this.time(Math.round((toSeconds(time) ?? 0) / this.step) * this.step);
+  }
+
+  /** The picker knows hours and minutes. The seconds stay with their minute,
+   *  another minute begins with the first second that is allowed. */
+  picked(time: string, before: string): string {
+    if (!this.seconds || !time) return time;
+    if (before.slice(0, 5) === time) return before.length > 5 ? before : `${before}:00`;
+    return this.time(Math.ceil(Math.max(toSeconds(time)!, this.min) / this.step) * this.step);
+  }
+
+  /** What the picker gets. */
+  get picker() {
+    return {
+      precision: this.step % 60 ? '00:01' : (this.precision || '').slice(0, 5),
+      minimum: (this.minimum || '').slice(0, 5),
+      maximum: (this.maximum || '').slice(0, 5),
+    };
+  }
+
+  private time(total: number): string {
+    const s = Math.min(Math.max(total, this.min), this.max);
+    const time = [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60];
+    return time.slice(0, this.seconds ? 3 : 2).map(pad2).join(':');
+  }
+}
+
+/** `%H:%M` → `%H:%M:%S` */
+export const withSeconds = (format: string) =>
+  format.includes('%S') ? format : format.replace('%M', '%M:%S');
+
+/** Parse `HH:MM` or `HH:MM:SS` (24h, zero-padded). Returns a Date on 1970-01-01 with the
  *  given time, or `null` for malformed / out-of-range input. */
 export function fromISOTime(s: string): Date | null {
   if (!s) return null;
-  const m = /^([01]\d|2[0-3]):([0-5]\d)$/.exec(s);
+  const m = /^([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(s);
   if (!m) return null;
-  return new Date(1970, 0, 1, parseInt(m[1], 10), parseInt(m[2], 10), 0);
+  return new Date(1970, 0, 1, parseInt(m[1], 10), parseInt(m[2], 10), Number(m[3] ?? 0));
 }
 
 export function nowISOTime(timeZone?: string): string {
   return currentISO(timeZone).slice(11);
 }
 
-/** ISO `YYYY-MM-DDTHH:MM` (HTML `datetime-local` shape, no seconds, no zone). */
-export function toISODateTime(d: Date | DateParts): string {
-  return `${toISO(d)}T${toISOTime(d)}`;
+/** ISO `YYYY-MM-DDTHH:MM`, or with `:SS` (HTML `datetime-local` shape, no zone). */
+export function toISODateTime(d: Date | DateParts, seconds = false): string {
+  return `${toISO(d)}T${toISOTime(d, seconds)}`;
 }
 
-/** Parse `YYYY-MM-DDTHH:MM`. Strict — returns null for malformed input. */
+/** Parse `YYYY-MM-DDTHH:MM` or `…:SS`. Strict — returns null for malformed input. */
 export function fromISODateTime(s: string): DateParts | null {
   if (!s) return null;
-  const m = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)$/.exec(s);
+  const m = /^(\d{4})-(\d{2})-(\d{2})T([01]\d|2[0-3]):([0-5]\d)(?::([0-5]\d))?$/.exec(s);
   if (!m) return null;
   const y = parseInt(m[1], 10);
   const mo = parseInt(m[2], 10) - 1;
@@ -365,7 +430,7 @@ export function fromISODateTime(s: string): DateParts | null {
   const h = parseInt(m[4], 10);
   const mi = parseInt(m[5], 10);
   if (mo < 0 || mo > 11 || day < 1 || day > daysInMonth(y, mo)) return null;
-  return { year: y, month: mo, day, hour: h, minute: mi, second: 0 };
+  return { year: y, month: mo, day, hour: h, minute: mi, second: Number(m[6] ?? 0) };
 }
 
 /** Add `n` months to an ISO date (clamping day to the new month's length). */

@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-time-field` and `material-datetime-field` no longer drop typed
+  seconds: they say that they take none. With seconds in `precision`, such as
+  `00:00:01`, they show, take and post them.
 - `strict-step` on `material-number-field` accepts only values that fit the
   step. Without it `step` is still for the arrows.
 - `material-masked-field` no longer swaps characters that are typed very fast.

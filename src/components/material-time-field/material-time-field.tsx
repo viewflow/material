@@ -31,11 +31,13 @@ import {
   withExample,
 } from '../../utils/i18n';
 import {
+  TimeRule,
   formatDate,
   fromISOTime,
   nowISOTime,
   parseDateTimeAny,
   toISOTime,
+  withSeconds,
 } from '../../utils/date-utils';
 import { passFocus } from '../../utils/focus';
 import {
@@ -80,7 +82,7 @@ export class MaterialTimeField {
   @Prop() name?: string;
   @Prop() label?: string;
   @Prop({ attribute: 'aria-label' }) ariaLabel: string | null = null;
-  /** ISO 24h `HH:MM`. Always the canonical form for form posts. */
+  /** ISO 24h `HH:MM`, or `HH:MM:SS` if `precision` has seconds. Always the canonical form for form posts. */
   @Prop({ mutable: true, reflect: true }) value = '';
 
   /** Enable current time shortcuts in this IANA zone, UTC offset or "local" browser time. */
@@ -88,7 +90,8 @@ export class MaterialTimeField {
   /** `'12'` (AM/PM) or `'24'`. Defaults to the locale via Intl. */
   @Prop({ mutable: true, reflect: true }) mode?: MaterialTimeFieldMode;
   /** Step granularity as `HH:MM`. `00:15` = quarter-hour steps. Default
-   *  `00:01` allows any minute. */
+   *  `00:01` allows any minute. With seconds (`00:00:01`) the field shows,
+   *  takes and posts them too. */
   @Prop() precision = '00:01';
   /** Earliest selectable time as `HH:MM`. Empty = no lower bound. */
   @Prop() minimum = '';
@@ -131,14 +134,19 @@ export class MaterialTimeField {
   }
 
   private effectiveFormat(): string {
-    return this.format || defaultTimeFormat(undefined, this.effectiveMode());
+    const format = this.format || defaultTimeFormat(undefined, this.effectiveMode());
+    return this.rule().seconds ? withSeconds(format) : format;
   }
 
   private effectiveInputFormats(): string[] {
     if (this.inputFormats?.length) return this.inputFormats;
     const list = timeInputFormats(undefined, this.effectiveMode());
-    if (this.format && !list.includes(this.format)) return [this.format, ...list];
-    return list;
+    if (this.format && !list.includes(this.format)) list.unshift(this.format);
+    return this.rule().seconds ? [...new Set([...list.map(withSeconds), ...list])] : list;
+  }
+
+  private rule() {
+    return new TimeRule(this.precision, this.minimum, this.maximum);
   }
 
   private initial = '';
@@ -178,7 +186,9 @@ export class MaterialTimeField {
     const d = fromISOTime(iso);
     if (!d) return '';
     try {
-      return formatDate(this.effectiveFormat(), d);
+      // Seconds that came from the server are shown, even if none can be typed.
+      const format = this.effectiveFormat();
+      return formatDate(d.getSeconds() ? withSeconds(format) : format, d);
     } catch {
       return '';
     }
@@ -187,7 +197,7 @@ export class MaterialTimeField {
   private openDialog = async (e: Event) => {
     e.stopPropagation();
     if (this.disabled || this.readOnly || !this.picker) return;
-    this.picker.value = this.value;
+    this.picker.value = this.value.slice(0, 5);
     await this.dialog?.show();
     await this.picker.setFocus();
   };
@@ -213,7 +223,7 @@ export class MaterialTimeField {
 
   private handlePickerOk = (e: Event) => {
     const { value } = (e as CustomEvent<{ value: string }>).detail;
-    this.accept(value);
+    this.accept(this.rule().picked(value, this.value));
     this.dialog?.close('ok');
   };
 
@@ -228,17 +238,19 @@ export class MaterialTimeField {
   read(text: string): { value: string } | { error: string } {
     try {
       const d = parseDateTimeAny(this.effectiveInputFormats(), text);
-      const total = d.hour * 60 + d.minute;
-      const lo = this.minimum ? this.toMinutes(this.minimum) : null;
-      const hi = this.maximum ? this.toMinutes(this.maximum) : null;
-      if ((lo != null && total < lo) || (hi != null && total > hi)) {
+      const rule = this.rule();
+      if (d.second && !rule.seconds) {
+        return { error: this.invalidLabel || gettext('Enter the time without seconds') };
+      }
+      const value = toISOTime(d, rule.seconds);
+      if (!rule.inRange(value)) {
         const range = rangeText(this.formatValue(this.minimum), this.formatValue(this.maximum));
         return { error: this.invalidLabel || `${gettext('Time outside allowed range')}: ${range}` };
       }
-      if (total % this.parsedStep() !== 0) {
+      if (!rule.onStep(value)) {
         return { error: this.invalidLabel || `${gettext('Time not on allowed step')}: ${this.precision}` };
       }
-      return { value: toISOTime(d) };
+      return { value };
     } catch {
       return {
         error: this.invalidLabel
@@ -262,18 +274,6 @@ export class MaterialTimeField {
 
   private handleTyping = (e: Event) =>
     checkTyping(this, (e as CustomEvent<{ value: string }>).detail?.value ?? '');
-
-  private toMinutes(iso: string): number | null {
-    const m = /^(\d{1,2}):(\d{1,2})$/.exec(iso);
-    if (!m) return null;
-    return parseInt(m[1], 10) * 60 + parseInt(m[2], 10);
-  }
-
-  private parsedStep(): number {
-    const m = /^(\d{1,2}):(\d{1,2})$/.exec(this.precision || '');
-    if (!m) return 1;
-    return Math.max(1, parseInt(m[1], 10) * 60 + parseInt(m[2], 10));
-  }
 
   render() {
     const openLabel = this.openLabel || gettext('Open time picker');
@@ -322,9 +322,7 @@ export class MaterialTimeField {
             timeZone={this.timeZone}
             ref={this.setPickerRef}
             mode={this.effectiveMode()}
-            precision={this.precision}
-            minimum={this.minimum}
-            maximum={this.maximum}
+            {...this.rule().picker}
             okLabel={this.okLabel}
             cancelLabel={this.cancelLabel}
             onValueChange={this.handlePickerChange as unknown as (e: Event) => void}

@@ -11,7 +11,7 @@
  */
 
 import {
-  currentISO, formatDate, fromISODateTime, parseDateTime, parseDateTimeAny, toISO, toISODateTime,
+  TimeRule, currentISO, formatDate, fromISODateTime, parseDateTime, parseDateTimeAny, toISO, toISODateTime,
 } from './date-utils';
 import { dateInputFormats, datetimeInputFormats } from './i18n';
 
@@ -91,5 +91,26 @@ describe('typed dates', () => {
         expect(toISO(parseDateTime(format, formatDate(format, day)))).toBe(toISO(day));
       }
     }
+  });
+});
+
+describe('TimeRule', () => {
+  it('without seconds', () => {
+    const rule = new TimeRule('00:15', '09:00', '17:00');
+    expect(rule.picker).toEqual({ precision: '00:15', minimum: '09:00', maximum: '17:00' });
+    expect(['09:00', '17:00', '08:45', '17:15'].map((t) => rule.inRange(t))).toEqual([true, true, false, false]);
+    expect([rule.snapped('10:08'), rule.snapped('08:00'), rule.snapped('23:59')]).toEqual(['10:15', '09:00', '17:00']);
+    expect(rule.picked('10:15', '10:15')).toBe('10:15');
+  });
+
+  it('with seconds', () => {
+    const rule = new TimeRule('00:00:15', '09:00:20', '17:00');
+    expect(rule.picker).toEqual({ precision: '00:01', minimum: '09:00', maximum: '17:00' });
+    expect([rule.inRange('09:00:15'), rule.inRange('09:00:30'), rule.inRange('17:00:01')]).toEqual([false, true, false]);
+    expect([rule.onStep('10:00:45'), rule.onStep('10:00:50')]).toEqual([true, false]);
+    expect(rule.snapped('10:08')).toBe('10:08:00');
+    expect(rule.picked('10:15', '10:15:45')).toBe('10:15:45'); // the same minute
+    expect(rule.picked('10:16', '10:15:45')).toBe('10:16:00');
+    expect(rule.picked('09:00', '')).toBe('09:00:30'); // the first one allowed
   });
 });
