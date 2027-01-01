@@ -23,6 +23,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { dispatchNativeEvents } from '../../utils/form-events';
 import { gettext } from '../../utils/i18n';
 import { watchChildren } from '../../utils/light-dom';
 
@@ -210,6 +211,11 @@ export class MaterialDataTable {
   private lastSelectionKey = '';
   private spacerTop?: HTMLTableRowElement;
   private spacerBottom?: HTMLTableRowElement;
+  /** Between the window of virtual rows and the row with the focus. */
+  private spacerGap?: HTMLTableRowElement;
+  private editedFrom = new WeakMap<Element, string>();
+  private withShift = false;
+  private lastToggled?: CheckboxLike;
   private scrollRaf = 0;
 
   /** The table is larger than its place. */
@@ -275,10 +281,52 @@ export class MaterialDataTable {
     const target = e.target as HTMLElement;
     const edit = target.closest?.('.cell-edit') as (HTMLInputElement | null);
     if (edit && this.el.contains(edit)) {
+      this.editedFrom.set(edit, edit.value);
       this.materialCellEdit.emit({ name: edit.name ?? '', value: edit.value ?? '' });
       return;
     }
     if (target.matches?.('input[type="checkbox"]')) this.handleToggle(target);
+  }
+
+  @Listen('focusin')
+  handleFocusIn(e: FocusEvent) {
+    const edit = e.target as HTMLInputElement;
+    if (edit.matches('.cell-edit')) this.editedFrom.set(edit, edit.value);
+  }
+
+  // Enter and Escape are about the cell, not about the form or the dialog
+  // around the table. The focus stays, so that Tab goes on from here.
+  @Listen('keydown')
+  handleCellKey(e: KeyboardEvent) {
+    const edit = e.target as HTMLInputElement;
+    if (!edit.matches('input.cell-edit, textarea.cell-edit') || e.isComposing || e.defaultPrevented) return;
+    if (edit.type === 'checkbox' || edit.type === 'radio') return;
+    const before = this.editedFrom.get(edit);
+    const edited = before !== undefined && edit.value !== before;
+    if (e.key === 'Escape' && edited) {
+      e.preventDefault();
+      e.stopPropagation();
+      edit.value = before;
+      dispatchNativeEvents(edit, { input: true });
+    } else if (e.key === 'Enter' && edit.localName === 'input') {
+      e.preventDefault();
+      if (!edited) return;
+      edit.blur(); // the browser tells about the change
+      edit.focus({ preventScroll: true });
+    }
+  }
+
+  // With Shift it would select the text between the rows.
+  @Listen('mousedown', { passive: false })
+  handleMouseDown(e: MouseEvent) {
+    const row = (e.target as HTMLElement).closest('tr');
+    if (e.shiftKey && row && this.rowCheckbox(row)?.contains(e.target as Node)) e.preventDefault();
+  }
+
+  // material-checkbox tells about its change before the click comes here.
+  @Listen('click', { capture: true })
+  noteShift(e: MouseEvent) {
+    this.withShift = e.shiftKey;
   }
 
   @Listen('click')
@@ -373,8 +421,24 @@ export class MaterialDataTable {
     }
 
     const tr = target.closest('tr');
-    if (tr && this.rowCheckbox(tr as HTMLTableRowElement) === target) {
-      this.syncSelection(true);
+    const box = tr && this.rowCheckbox(tr as HTMLTableRowElement);
+    if (!box || box !== target) return;
+    if (this.withShift) this.toggleRange(box);
+    this.withShift = false;
+    this.lastToggled = box;
+    this.syncSelection(true);
+  }
+
+  /** From the last toggled row to `box`, all as `box`. */
+  private toggleRange(box: CheckboxLike) {
+    const boxes = this.rowCheckboxes().filter((b) => !b.closest('tr')!.hidden);
+    const from = this.lastToggled ? boxes.indexOf(this.lastToggled) : -1;
+    const to = boxes.indexOf(box);
+    if (from < 0) return;
+    for (const b of boxes.slice(Math.min(from, to), Math.max(from, to) + 1)) {
+      if (b.disabled) continue;
+      b.checked = box.checked;
+      b.indeterminate = false;
     }
   }
 
@@ -892,7 +956,9 @@ export class MaterialDataTable {
   /** Windowed display: rows outside the viewport (± overscan) go
    *  display:none while two spacer rows preserve the scroll height. Rows stay
    *  in the DOM, so form/selection state and fragment swaps are untouched.
-   *  Assumes uniform rows (measured from the first two visible ones). */
+   *  Assumes uniform rows (measured from two visible neighbours). The row with
+   *  the focus stays in its place: hidden, it would lose the focus and what is
+   *  being typed. */
   private virtualize() {
     const tbody = this.el.querySelector('tbody');
     if (!tbody) return;
@@ -901,6 +967,7 @@ export class MaterialDataTable {
       if (this.spacerTop?.isConnected) {
         this.spacerTop.remove();
         this.spacerBottom?.remove();
+        this.spacerGap?.remove();
         for (const row of Array.from(tbody.rows)) row.style.display = '';
       }
       return;
@@ -910,20 +977,22 @@ export class MaterialDataTable {
     if (!this.spacerTop || !this.spacerBottom) {
       this.spacerTop = this.makeSpacer();
       this.spacerBottom = this.makeSpacer();
+      this.spacerGap = this.makeSpacer();
     }
+    const gap = this.spacerGap!;
     if (tbody.firstElementChild !== this.spacerTop) tbody.prepend(this.spacerTop);
     if (tbody.lastElementChild !== this.spacerBottom) tbody.append(this.spacerBottom);
 
     // group-folded rows (hidden attr) are out of the geometry entirely
     const rows = Array.from(tbody.rows).filter(
-      (r) => r !== this.spacerTop && r !== this.spacerBottom && !r.hidden,
+      (r) => !r.classList.contains('v-spacer') && !r.hidden,
     );
     // from row to row, with the gap between them
-    const [first, second] = rows
-      .filter((r) => r.style.display !== 'none')
-      .slice(0, 2)
-      .map((r) => r.getBoundingClientRect().top);
-    const rowH = second - first || (this.dense ? 42 : 58);
+    const plain = (r?: HTMLElement) =>
+      !!r && r.style.display !== 'none' && !r.matches('.detail-row, .row-group');
+    const one = rows.findIndex((r, i) => plain(r) && plain(rows[i + 1]) && r.nextElementSibling === rows[i + 1]);
+    const top = (i: number) => rows[i].getBoundingClientRect().top;
+    const rowH = (one >= 0 && top(one + 1) - top(one)) || (this.dense ? 42 : 58);
 
     // tbody's start inside the scroll content. The top spacer replaces the
     // folded-away rows 1:1, so row i always occupies contentTop + i*rowH.
@@ -937,8 +1006,10 @@ export class MaterialDataTable {
       Math.ceil((this.el.scrollTop + this.el.clientHeight - contentTop) / rowH) + overscan,
     );
 
+    const active = rows.findIndex((r) => r.contains(document.activeElement));
+    const kept = active < start || active >= end ? active : -1;
     rows.forEach((row, i) => {
-      const show = i >= start && i < end;
+      const show = (i >= start && i < end) || i === kept;
       if ((row.style.display === 'none') === show) row.style.display = show ? '' : 'none';
     });
     const fold = (spacer: HTMLTableRowElement, count: number) => {
@@ -946,8 +1017,14 @@ export class MaterialDataTable {
       // it has a gap of its own
       spacer.cells[0].style.height = `calc(${count * rowH}px - 0.125rem)`;
     };
-    fold(this.spacerTop, start);
-    fold(this.spacerBottom, rows.length - end);
+    const above = kept >= 0 && kept < start;
+    const below = kept >= end;
+    if (above && gap.previousElementSibling !== rows[kept]) rows[kept].after(gap);
+    if (below && gap.nextElementSibling !== rows[kept]) rows[kept].before(gap);
+    if (!above && !below) gap.remove();
+    fold(this.spacerTop, above ? kept : start);
+    fold(this.spacerBottom, rows.length - (below ? kept + 1 : end));
+    fold(gap, above ? start - kept - 1 : below ? kept - end : 0);
   }
 
   // --- row link -----------------------------------------------------------

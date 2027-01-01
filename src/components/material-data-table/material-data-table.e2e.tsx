@@ -45,6 +45,59 @@ describe('material-data-table', () => {
     expect((await page.find('material-data-table')).getAttribute('aria-busy')).toBe('true');
   });
 
+  it('Escape takes back what is typed in a cell, Enter keeps it, and the form stays', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<form>${tableMarkup}<button>Save</button></form>`);
+    await page.evaluate(() => {
+      Object.assign(window, { seen: [] });
+      const seen = (window as any).seen;
+      document.forms[0].addEventListener('submit', (e) => { e.preventDefault(); seen.push('submit'); });
+      document.addEventListener('keydown', (e) => seen.push(e.key));
+      document.addEventListener('materialCellEdit', (e) => seen.push((e as CustomEvent).detail.value));
+    });
+    const seen = () => page.evaluate(() => (window as any).seen.splice(0));
+    const cell = await page.find('.cell-edit');
+    await cell.focus();
+    await page.keyboard.type('x');
+    await page.keyboard.press('Escape');
+    expect(await cell.getProperty('value')).toBe('Alpha');
+    await page.keyboard.press('Escape'); // nothing to take back: for the dialog around
+    await page.evaluate(() => document.querySelector('button')!.focus());
+    expect(await seen()).toEqual(['x', 'Escape']);
+
+    await cell.focus();
+    await page.keyboard.press('End');
+    await seen();
+    await page.keyboard.type('!');
+    await page.keyboard.press('Enter');
+    expect(await seen()).toEqual(['!', 'Alpha!', 'Enter']);
+    expect(await page.evaluate(() => document.activeElement!.className)).toBe('cell-edit');
+    await page.keyboard.press('Escape'); // what Enter has kept stays
+    expect(await cell.getProperty('value')).toBe('Alpha!');
+  });
+
+  it.each(['input type="checkbox"', 'material-checkbox'])('Shift+click toggles all rows in between (%s)', async (box) => {
+    const page = await newE2EPage();
+    const rows = [1, 2, 3, 4, 5].map((i) =>
+      `<tr><td class="cell-select"><${box} value="${i}" aria-label="${i}" ${i === 3 ? 'disabled' : ''}></${box.split(' ')[0]}></td><td>Row ${i}</td></tr>`);
+    await page.setContent(`<material-data-table><table><tbody>${rows.join('')}</tbody></table></material-data-table>`);
+    const el = await page.find('material-data-table');
+    const click = async (row: number, shift = false) => {
+      if (shift) await page.keyboard.down('Shift');
+      await page.click(`tbody tr:nth-child(${row}) .cell-select > *`);
+      if (shift) await page.keyboard.up('Shift');
+      await page.waitForChanges();
+    };
+    await click(1);
+    await click(4, true);
+    expect(await el.callMethod('getSelected')).toEqual(['1', '2', '4']);
+    expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
+    await click(2, true);
+    expect(await el.callMethod('getSelected')).toEqual(['1']);
+    await click(5);
+    expect(await el.callMethod('getSelected')).toEqual(['1', '5']);
+  });
+
   it('row checkbox changes emit selected values/count and update select-all indeterminate state', async () => {
     const page = await newE2EPage();
     await page.setContent(tableMarkup);
@@ -447,6 +500,41 @@ describe('material-data-table', () => {
       // a gap above the header, too
       const height = 2 + 50 + 1000 * 58;
       expect(seen).toEqual(seen.map(() => [height, 0]));
+    });
+
+    it('a virtual row keeps its focus and its place when it scrolls out', async () => {
+      const rows = Array.from({ length: 300 }, (_, i) =>
+        `<tr><td><input class="cell-edit" aria-label="Row ${i}" value="${i}"></td></tr>`).join('');
+      const page = await open(`
+        <material-data-table virtual style="max-height: 400px">
+          <table><thead><tr><th>Name</th></tr></thead><tbody>${rows}</tbody></table>
+        </material-data-table>
+      `);
+      const seen = await page.evaluate(async () => {
+        const table = document.querySelector('material-data-table')!;
+        const frame = () => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done)));
+        const all = Array.from(table.querySelectorAll('tbody tr:not(.v-spacer)')) as HTMLElement[];
+        const scroll = async (top: number) => {
+          table.scrollTop = top;
+          await frame();
+          await frame();
+        };
+        await scroll(100 * 58);
+        const input = all[101].querySelector('input')!;
+        input.focus({ preventScroll: true });
+        input.value = 'half';
+        const place = () => Math.round(all[101].getBoundingClientRect().top + table.scrollTop);
+        const before = [place(), table.scrollHeight];
+        const result: boolean[] = [];
+        for (const top of [0, 1e6, 100 * 58]) {
+          await scroll(top);
+          result.push(document.activeElement === input && place() === before[0] && table.scrollHeight === before[1]);
+        }
+        input.blur();
+        await scroll(0);
+        return [...result, all[101].style.display === 'none', table.querySelectorAll('.v-spacer').length];
+      });
+      expect(seen).toEqual([true, true, true, true, 2]);
     });
   });
 });

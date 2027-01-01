@@ -6,6 +6,11 @@ year and the week of a release.
 
 ## Unreleased
 
+- In `material-data-table`, Escape takes back what is being typed in a
+  `.cell-edit` and Enter keeps it without sending the form. Cells that can be
+  edited have a line under them. Shift+click on a row checkbox toggles all rows
+  in between. In a `virtual` table the row with the focus stays while you scroll.
+
 - `material-autocomplete` says when its `src` could not be loaded instead of “No
   results”, and ArrowDown tries again. Deleting the text clears a single value.
   Labels come from the `options` property too, the search looks at the
