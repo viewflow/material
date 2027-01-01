@@ -26,7 +26,7 @@ import {
 } from '@stencil/core';
 import { activateOnLabelClick, controlName, dispatchNativeEvents } from '../../utils/form-events';
 import { Field, FieldTone, Supporting, keepFocus, markTabbed, rowMark } from '../../utils/field';
-import { FieldChip } from '../../utils/field-chips';
+import { FieldChips, hiddenChips, limitText } from '../../utils/field-chips';
 import { Live, resultCount } from '../../utils/live';
 import { gettext } from '../../utils/i18n';
 import { trackAnchored } from '../../utils/anchor-position';
@@ -119,6 +119,11 @@ export class MaterialAutocomplete {
   /** Source of truth in multi mode — same contract as material-select. */
   @Prop({ mutable: true }) values: string[] = [];
 
+  /** With `multiple`: how many can be selected. What is already selected stays. */
+  @Prop({ attribute: 'max-items' }) maxItems?: number;
+  /** With `multiple`: how many chips to show. "+N" opens the rest. */
+  @Prop({ attribute: 'max-chips' }) maxChips?: number;
+
   /** Options provided from JS instead of slotted material-options. */
   @Prop() options?: AutocompleteOption[];
 
@@ -143,6 +148,7 @@ export class MaterialAutocomplete {
   @Prop() openLabel = '';
 
   @State() open = false;
+  @State() private expanded = false;
   @State() inputText = '';
   @State() highlightedIndex = -1;
   @State() loading = false;
@@ -589,6 +595,7 @@ export class MaterialAutocomplete {
     this.labelCache.set(o.value, o.label);
     if (this.multiple) {
       const set = new Set(this.values);
+      if (!set.has(o.value) && this.isFull()) return;
       set.has(o.value) ? set.delete(o.value) : set.add(o.value);
       this.values = [...set];
       this.setInput('');
@@ -604,6 +611,10 @@ export class MaterialAutocomplete {
     this.setOpen(false);
     this.emitChange(changed);
     this.inputEl?.focus();
+  }
+
+  private isFull(): boolean {
+    return this.multiple && this.maxItems != null && this.values.length >= this.maxItems;
   }
 
   private indexOf(o: AutocompleteOption): number {
@@ -750,7 +761,9 @@ export class MaterialAutocomplete {
       case 'Backspace': {
         if (this.multiple && !this.inputEl?.value && this.values.length) {
           e.preventDefault();
-          this.removeValue(this.values[this.values.length - 1]);
+          // The last one is out of sight: show it first.
+          if (!this.expanded && hiddenChips(this.values, this.maxChips)) this.expanded = true;
+          else this.removeValue(this.values[this.values.length - 1]);
         }
         return;
       }
@@ -762,7 +775,7 @@ export class MaterialAutocomplete {
     const path = e.composedPath();
     if (path.some((n) => n instanceof HTMLElement
         && ((n as HTMLElement).tagName === 'MATERIAL-ICON-BUTTON'
-            || (n as HTMLElement).classList?.contains('chip-remove')))) {
+            || (n as HTMLElement).matches?.('.chip-remove, .chip-more')))) {
       return;
     }
     this.inputEl?.focus();
@@ -815,6 +828,7 @@ export class MaterialAutocomplete {
   private renderPopup() {
     const displayed = this.displayedOptions();
     const status = this.statusText();
+    const full = this.isFull();
 
     return (
       <div
@@ -831,19 +845,20 @@ export class MaterialAutocomplete {
       >
         {displayed.map((o, i) => {
           const selected = this.multiple ? this.values.includes(o.value) : o.value === this.value;
+          const disabled = o.disabled || (full && !selected);
           return (
             <div
               class={{
                 row: true,
                 [rowMark()]: i === this.highlightedIndex,
                 selected,
-                disabled: !!o.disabled,
+                disabled: !!disabled,
               }}
               role="option"
               id={`opt-${i}`}
               aria-selected={this.multiple ? null : (selected ? 'true' : 'false')}
               aria-checked={this.multiple ? (selected ? 'true' : 'false') : null}
-              aria-disabled={o.disabled ? 'true' : null}
+              aria-disabled={disabled ? 'true' : null}
               data-ripple
               onClick={() => this.pick(o)}
             >
@@ -877,7 +892,9 @@ export class MaterialAutocomplete {
     const locked = this.disabled || this.readOnly;
     const error = this.error || this.nativeError;
     const tone: FieldTone = this.disabled ? 'disabled' : error ? 'error' : 'idle';
-    const subText = error ? this.errorText || (this.nativeError && this.nativeErrorText) : this.helpText;
+    const limit = this.isFull() ? limitText(this.maxItems!) : '';
+    const subText = error ? this.errorText || (this.nativeError && this.nativeErrorText)
+      : [this.helpText, limit].filter(Boolean).join(' · ');
     // Chips take the place of the placeholder.
     const placeholder = this.multiple && hasSelection ? undefined : this.placeholder;
 
@@ -948,20 +965,22 @@ export class MaterialAutocomplete {
         >
           {this.multiple ? (
             <div class="chips">
-              {this.values.map((v) => (
-                <FieldChip
-                  label={this.labelFor(v)}
-                  disabled={locked}
-                  onRemove={(e) => { e.stopPropagation(); this.removeValue(v); }}
-                />
-              ))}
+              <FieldChips
+                values={this.values}
+                labelFor={(v) => this.labelFor(v)}
+                disabled={locked}
+                max={this.maxChips}
+                expanded={this.expanded}
+                onExpand={(expanded) => (this.expanded = expanded)}
+                onRemove={(v, e) => { e.stopPropagation(); this.removeValue(v); }}
+              />
               {input}
             </div>
           ) : input}
         </Field>
         <Supporting tone={tone} text={subText || undefined} alert={error} />
 
-        <Live text={this.open ? this.statusText() || resultCount(this.displayedOptions().length) : ''} />
+        <Live text={this.open ? limit || this.statusText() || resultCount(this.displayedOptions().length) : ''} />
         {this.renderPopup()}
 
         {/* Slotted material-options are data only — never displayed. */}

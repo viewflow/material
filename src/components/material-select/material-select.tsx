@@ -25,7 +25,7 @@ import {
   h,
 } from '@stencil/core';
 import { Field, FieldTone, Supporting, isHelpLinkEvent, keepFocus, markTabbed } from '../../utils/field';
-import { FieldChip } from '../../utils/field-chips';
+import { FieldChips, hiddenChips, limitText } from '../../utils/field-chips';
 import { passFocus } from '../../utils/focus';
 import { gettext } from '../../utils/i18n';
 import { Live } from '../../utils/live';
@@ -49,6 +49,7 @@ interface MaterialOptionLike extends HTMLElement {
   disabled: boolean;
   selected: boolean;
   multi?: boolean;
+  full?: boolean;
 }
 
 interface MaterialMenuLike extends HTMLElement {
@@ -98,8 +99,14 @@ export class MaterialSelect {
   // arrays don't reflect cleanly; consumers read `el.values` or `el.dataset.values`.
   @Prop({ mutable: true }) values: string[] = [];
 
+  /** With `multiple`: how many can be selected. What is already selected stays. */
+  @Prop({ attribute: 'max-items' }) maxItems?: number;
+  /** With `multiple`: how many chips to show. "+N" opens the rest. */
+  @Prop({ attribute: 'max-chips' }) maxChips?: number;
+
   @State() displayLabel = '';
   @State() open = false;
+  @State() private expanded = false;
   /** The value that has changed without the menu. */
   @State() private announced = '';
   // Inline-validation state — see material-textfield for the rationale.
@@ -223,6 +230,7 @@ export class MaterialSelect {
     this.mirrorValuesAttr();
   }
 
+  @Watch('maxItems')
   @Watch('multiple')
   onMultipleChange() {
     this.applySelection();
@@ -398,7 +406,12 @@ export class MaterialSelect {
     this.displayLabel = match ? this.optionLabel(match) : '';
   }
 
+  private isFull(): boolean {
+    return this.multiple && this.maxItems != null && this.values.length >= this.maxItems;
+  }
+
   private applySelection() {
+    const full = this.isFull();
     const set = new Set(
       this.multiple
         ? this.values
@@ -410,6 +423,7 @@ export class MaterialSelect {
       // options render in between and would drop the attribute for good.
       if (this.seeded) o.selected = set.has(o.value);
       o.multi = this.multiple;
+      o.full = full;
     }
   }
 
@@ -424,6 +438,10 @@ export class MaterialSelect {
   private toggleValue(v: string) {
     if (this.disabled || this.readOnly) return;
     const set = new Set(this.values);
+    if (!set.has(v) && this.isFull()) {
+      this.applySelection(); // a mark that a script has set goes again
+      return;
+    }
     set.has(v) ? set.delete(v) : set.add(v);
     this.values = [...set];
     this.valueChange.emit({ value: this.value, values: this.values });
@@ -617,7 +635,9 @@ export class MaterialSelect {
     // Multi: backspace removes last chip when the control is focused.
     if (this.multiple && e.key === 'Backspace' && this.values.length) {
       e.preventDefault();
-      this.removeValue(this.values[this.values.length - 1])();
+      // The last one is out of sight: show it first.
+      if (!this.expanded && hiddenChips(this.values, this.maxChips)) this.expanded = true;
+      else this.removeValue(this.values[this.values.length - 1])();
       return;
     }
 
@@ -642,6 +662,9 @@ export class MaterialSelect {
 
   private handleHostKeyDown = (e: KeyboardEvent) => {
     if (isHelpLinkEvent(e)) return;
+    // The buttons in the field: of a chip, and "+N".
+    const button = (e.composedPath()[0] as Element).closest?.('.chip-remove, .chip-more');
+    if (button && (e.key === 'Enter' || e.key === ' ')) return;
     if (this.open) this.menuKeyHandler(e);
     else this.triggerKeyHandler(e);
   };
@@ -664,7 +687,8 @@ export class MaterialSelect {
     // empty-errorText-falls-back-to-helpText rationale.
     const error = this.error || this.nativeError;
     const errorText = this.errorText || this.nativeErrorText;
-    const subText = (error && errorText) ? errorText : this.helpText;
+    const limit = this.isFull() ? limitText(this.maxItems!) : '';
+    const subText = (error && errorText) ? errorText : [this.helpText, limit].filter(Boolean).join(' · ');
     const tone: FieldTone = this.disabled ? 'disabled' : error ? 'error' : 'idle';
     const locked = this.disabled || this.readOnly;
     const filled = !!(this.multiple ? this.values.length : this.displayLabel);
@@ -713,16 +737,20 @@ export class MaterialSelect {
           aria-describedby={subText ? 'description' : null}
           onFocus={markTabbed}
         >
-          {!this.multiple ? this.displayLabel : this.values.map(v => {
-            const o = this.findOption(v);
-            return (
-              <FieldChip
-                label={o ? this.optionLabel(o) : v}
-                disabled={locked}
-                onRemove={this.removeValue(v)}
-              />
-            );
-          })}
+          {!this.multiple ? this.displayLabel : (
+            <FieldChips
+              values={this.values}
+              labelFor={(v) => {
+                const o = this.findOption(v);
+                return o ? this.optionLabel(o) : v;
+              }}
+              disabled={locked}
+              max={this.maxChips}
+              expanded={this.expanded}
+              onExpand={(expanded) => (this.expanded = expanded)}
+              onRemove={(v, e) => this.removeValue(v)(e)}
+            />
+          )}
           {!filled && this.placeholder && <span class="placeholder">{this.placeholder}</span>}
         </div>
       </Field>,
@@ -739,7 +767,7 @@ export class MaterialSelect {
         onMaterialOptionRequestSelection={this.handleOptionRequestSelection}
         onMaterialOptionRequestDeselection={this.handleOptionRequestDeselection}
       >
-        <Live text={this.announced} />
+        <Live text={this.open && this.isFull() ? limitText(this.maxItems!) : this.announced} />
         {this.renderField()}
 
         <material-menu

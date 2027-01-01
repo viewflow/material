@@ -218,6 +218,36 @@
       </div>
     </section>
 
+    <section id="limits" class="space-y-4">
+      <h2 class="text-lg font-semibold">Multi — a limit, and a long selection in short</h2>
+      <p class="text-on-surface-variant text-sm">
+        <code>max-items</code> is how many can be selected, <code>max-chips</code> how many
+        chips show before "+N". Both work in <code>material-autocomplete</code> too.
+      </p>
+      <div class="grid sm:grid-cols-2 gap-4 max-w-2xl">
+        <material-select name="reviewers" label="Reviewers" multiple max-items="3" help-text="Who checks the order">
+          <material-option value="ann" selected>Ann Lee</material-option>
+          <material-option value="boris" selected>Boris Orlov</material-option>
+          <material-option value="chen">Chen Wu</material-option>
+          <material-option value="dana">Dana Kim</material-option>
+          <material-option value="elif">Elif Kaya</material-option>
+          <material-option value="farid">Farid Aziz</material-option>
+          <material-option value="greta">Greta Holm</material-option>
+          <material-option value="hugo">Hugo Silva</material-option>
+        </material-select>
+        <material-autocomplete name="team" label="Team" multiple max-chips="2">
+          <material-option value="ann" selected>Ann Lee</material-option>
+          <material-option value="boris" selected>Boris Orlov</material-option>
+          <material-option value="chen" selected>Chen Wu</material-option>
+          <material-option value="dana" selected>Dana Kim</material-option>
+          <material-option value="elif" selected>Elif Kaya</material-option>
+          <material-option value="farid" selected>Farid Aziz</material-option>
+          <material-option value="greta" selected>Greta Holm</material-option>
+          <material-option value="hugo">Hugo Silva</material-option>
+        </material-autocomplete>
+      </div>
+    </section>
+
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">Multi — recipients (filled, pre-filled, growing)</h2>
       <p class="text-on-surface-variant text-sm">

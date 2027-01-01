@@ -47,6 +47,9 @@ export class MaterialOption {
   // renders a checkbox glyph and emits `materialOptionToggle` instead of
   // `materialOptionSelect`, and Enter/Space don't close the menu.
   @Prop({ mutable: true }) multi = false;
+  /** Set by the select when no more can be selected. The focus still gets here.
+   *  @internal */
+  @Prop({ mutable: true }) full = false;
 
   @Event({ bubbles: true, composed: true })
   materialOptionSelect!: EventEmitter<{ value: string }>;
@@ -122,11 +125,12 @@ export class MaterialOption {
     // At the other end when there is an icon in its place.
     const box = this.selected ? 'check_box' : 'check_box_outline_blank';
     const check = icon(this.multi ? box : this.selected ? 'check' : undefined);
+    const disabled = this.disabled || (this.full && !this.selected);
     return (
       <Host
         role="option"
         tabindex={this.disabled ? -1 : 0}
-        aria-disabled={this.disabled ? 'true' : null}
+        aria-disabled={disabled ? 'true' : null}
         aria-selected={this.selected ? 'true' : 'false'}
         aria-checked={this.multi ? (this.selected ? 'true' : 'false') : null}
         onClick={this.activate}
@@ -134,9 +138,9 @@ export class MaterialOption {
         onKeyDown={this.handleKeyDown}
       >
         <div
-          class={{ row: true, selected: this.selected, disabled: this.disabled }}
+          class={{ row: true, selected: this.selected, disabled }}
           data-ripple
-          aria-disabled={this.disabled ? 'true' : null}
+          aria-disabled={disabled ? 'true' : null}
         >
           <Ripple />
           <slot name="leading">{icon(this.leadingIcon) || check}</slot>

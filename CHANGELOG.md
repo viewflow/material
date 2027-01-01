@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- `max-items` on a multiple select or autocomplete limits the selection, and
+  `max-chips` shows some of the chips with a "+N" button for the rest.
 - `clearable` on the text, number, date, time and datetime field shows a button
   that empties the field.
 - `material-chart` draws a table as bars or lines with Chart.js. It is an

@@ -60,6 +60,7 @@ Dropdown built from slotted `material-option` children (a real MD3 menu, not a n
 ```
 
 - `multiple` — checkbox options, renders chips, posts one entry per value; source of truth is `values` (string array).
+- `max-items` — how many can be selected with `multiple`; the field then says so, and the server has to check it too. `max-chips` — how many chips show before a "+N" button; all values post either way.
 - `clearable` (adds an × ), `placeholder`, `variant`, `leading-icon`.
 - Event: `valueChange` (`{value, values}`), `openChange` (`{open}`).
 - `material-option`: `value` (required), `leading-icon` / `trailing-icon`, `supporting-text`, `disabled`, `selected`. `material-optgroup`: just `label`.
@@ -83,7 +84,7 @@ Textfield + suggestion list. Options come from slotted `material-option`s, a JS 
 
 - `src` — remote JSON endpoint; the query string is appended as `?q=` (override the param name with `query-param`). `debounce` (ms, default ~250), `min-chars` (0 = fetch on open). Slotted/`options` lists then only seed the label cache.
 - `options` — set from JS instead of slotting: array of `{value, label, ...}`.
-- `multiple` — chips + one form entry per value (`values` is the source of truth, `value` is a CSV mirror).
+- `multiple` — chips + one form entry per value (`values` is the source of truth, `value` is a CSV mirror). `max-items` and `max-chips` as on the select.
 - `clearable`, `loading-label`, `no-results-label`.
 - Events: `materialSearch` (`{query}`, fires when the user types — use to drive custom fetching), `valueChange` (`{value, values}`), `openChange` (`{open}`).
 
