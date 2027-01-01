@@ -91,6 +91,13 @@ export class MaterialTextfield {
   @Prop() leadingText?: string;
   @Prop() trailingText?: string;
   @Prop() maxLength?: number;
+  /** Checked as on a native input, like the next four. */
+  @Prop() pattern?: string;
+  @Prop() min?: string;
+  @Prop() max?: string;
+  @Prop() step?: string;
+  /** Several addresses with commas between them, for `type="email"`. */
+  @Prop() multiple = false;
   @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
 
   @Event() valueChange!: EventEmitter<{ value: string }>;
@@ -422,6 +429,11 @@ export class MaterialTextfield {
           required={this.required}
           readonly={this.readOnly}
           maxLength={this.maxLength}
+          pattern={this.pattern}
+          min={this.min}
+          max={this.max}
+          step={this.step}
+          multiple={this.multiple}
           aria-label={controlName(this)}
           // Said in any case: for Safari an empty required input is a wrong one.
           aria-invalid={error ? 'true' : 'false'}

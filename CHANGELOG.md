@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-textfield` checks `pattern`, `min`, `max`, `step` and `multiple`
+  as a native input does. It used to ignore them.
 - `material-proposal` shows what an assistant wants to do and lets the user
   approve or decline it. Your application carries it out and sets `status`.
 - `material-chat`, `material-message`, and `material-prompt` make up a panel for

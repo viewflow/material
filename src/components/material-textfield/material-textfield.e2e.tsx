@@ -491,3 +491,53 @@ describe('states of the text fields', () => {
     expect((await paint(page, 0, 'tab')).line).toEqual([highlight, '3px']);
   });
 });
+
+describe('material-textfield native constraints', () => {
+  const open = async (attrs: string) => {
+    const page = await newE2EPage();
+    await page.setContent(`<form><material-textfield name="f" label="F" ${attrs}></material-textfield></form>`);
+    const check = async (value: string) => {
+      (await page.find('material-textfield')).setProperty('value', value);
+      await page.waitForChanges();
+      return page.evaluate(() => document.querySelector('form')!.checkValidity());
+    };
+    return { page, check };
+  };
+
+  it.each([
+    ['pattern="[A-Z]{2,8}"', ['ABC'], ['abc', 'A']],
+    ['type="number" min="2" max="10" step="2"', ['4', '10'], ['21', '3', '0']],
+    ['type="email" multiple', ['a@example.com,b@example.com'], ['a@example.com,b']],
+    ['type="email"', ['a@example.com'], ['a@example.com,b@example.com']],
+  ])('%s', async (attrs, good, bad) => {
+    const { check } = await open(attrs);
+    for (const value of good) expect([value, await check(value)]).toEqual([value, true]);
+    for (const value of bad) expect([value, await check(value)]).toEqual([value, false]);
+  });
+
+  it('follows an attribute that changes or goes away, and says what is wrong in the field', async () => {
+    const { page, check } = await open('pattern="[A-Z]+"');
+    const set = async (value: string | null) => {
+      await page.evaluate((v) => {
+        const el = document.querySelector('material-textfield')!;
+        if (v === null) el.removeAttribute('pattern');
+        else el.setAttribute('pattern', v);
+      }, value);
+      await page.waitForChanges();
+    };
+    const supporting = () => page.evaluate(() =>
+      document.querySelector('material-textfield')!.shadowRoot!.querySelector('#description')?.textContent ?? '');
+    expect(await check('abc')).toBe(false);
+    await page.evaluate(() => document.querySelector('form')!.reportValidity());
+    await page.waitForChanges();
+    expect(await supporting()).not.toBe('');
+    await set('[a-z]+');
+    expect(await check('abc')).toBe(true);
+    await page.waitForChanges();
+    expect(await supporting()).toBe('');
+    await set('[0-9]+');
+    expect(await check('abc')).toBe(false);
+    await set(null);
+    expect(await check('abc')).toBe(true);
+  });
+});
