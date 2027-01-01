@@ -87,15 +87,15 @@
       </div>
     </section>
 
-    <section class="space-y-3">
-      <h2 class="text-lg font-medium">Simulated upload — per-file progress</h2>
+    <section id="upload" class="space-y-3">
+      <h2 class="text-lg font-medium">Simulated upload — cancel and retry one file</h2>
       <p class="text-on-surface-variant text-sm">
-        The demo "uploads" each added file (~2s, third of files fail) and drives
-        the rows via <code>setProgress(file, pct | 'done' | 'error')</code>.
-        Real code does the same around <code>fetch</code>/XHR.
+        With <code>upload</code> the page sends each file on <code>materialFileUpload</code>
+        and drives its row via <code>setProgress()</code>. Here nothing is sent: a file
+        takes about 3 seconds, and every third one fails at first. Add three.
       </p>
       <div class="max-w-xl">
-        <material-dropzone id="dz-upload" name="uploads"></material-dropzone>
+        <material-dropzone id="dz-upload" name="uploads" upload></material-dropzone>
       </div>
     </section>
 
@@ -118,13 +118,12 @@
 # views.py
 for f in request.FILES.getlist('attachments'): ...
 
-// JS-driven upload with progress (upload stays your code):
-zone.addEventListener('fileChange', (e) =&gt; {
-  for (const file of e.detail.added) {
-    uploadWithProgress('/api/upload/', file, pct =&gt; zone.setProgress(file, pct))
-      .then(() =&gt; zone.setProgress(file, 'done'))
-      .catch(err =&gt; zone.setProgress(file, 'error', err.message));
-  }
+// Each file on its own, with Cancel and Retry (sending stays your code):
+zone.addEventListener('materialFileUpload', ({ detail }) =&gt; {
+  const { file, attempt, signal } = detail;
+  send('/api/upload/', file, signal, pct =&gt; zone.setProgress(file, pct, '', attempt))
+    .then(() =&gt; zone.setProgress(file, 'done', '', attempt))
+    .catch(err =&gt; zone.setProgress(file, 'error', err.message, attempt));
 });</code></pre>
     </details>
   </main>
@@ -156,21 +155,18 @@ zone.addEventListener('fileChange', (e) =&gt; {
 
     // ─── simulated upload ───
     const up = document.getElementById('dz-upload');
-    up.addEventListener('fileChange', e => {
-      e.detail.added.forEach((file, n) => {
-        let pct = 0;
-        const fail = (n + 1) % 3 === 0;
-        const timer = setInterval(() => {
-          pct += 8 + Math.random() * 10;
-          if (pct >= 100) {
-            clearInterval(timer);
-            fail ? up.setProgress(file, 'error', 'Server said no (demo)')
-                 : up.setProgress(file, 'done');
-          } else {
-            up.setProgress(file, pct);
-          }
-        }, 150);
-      });
+    up.addEventListener('materialFileUpload', ({ detail: { file, attempt, signal } }) => {
+      let pct = 0;
+      // Every third file fails at the first attempt.
+      const fail = attempt === 1 && (up.count = (up.count || 0) + 1) % 3 === 0;
+      const timer = setInterval(() => {
+        pct += 4 + Math.random() * 6;
+        if (pct < 100) return up.setProgress(file, pct, '', attempt);
+        clearInterval(timer);
+        fail ? up.setProgress(file, 'error', 'Server said no (demo)', attempt)
+             : up.setProgress(file, 'done', '', attempt);
+      }, 200);
+      signal.addEventListener('abort', () => clearInterval(timer));
     });
   </script>
 </body>

@@ -349,4 +349,101 @@ describe('material-dropzone', () => {
     expect(area.getAttribute('role')).toBe('button');
     expect(area.getAttribute('tabindex')).toBe('0');
   });
+
+  describe('upload', () => {
+    type Started = { file: File; attempt: number; signal: AbortSignal };
+    type Zone = HTMLElement & { setProgress(f: File, p: number | string, m?: string, a?: number): Promise<void> };
+    const open = async () => {
+      const page = await newE2EPage();
+      await page.setContent('<form><material-dropzone name="a" upload></material-dropzone></form>');
+      await page.evaluate(() => {
+        const started: unknown[] = [];
+        (window as unknown as { started: unknown[] }).started = started;
+        document.addEventListener('materialFileUpload', (e) => started.push((e as CustomEvent).detail));
+      });
+      await pickFiles(page, [1, 2, 3].map((n) => ({ name: 'scan.pdf', type: 'application/pdf', content: 'x'.repeat(n) })));
+      await page.waitForChanges();
+      return {
+        page,
+        /** What the page reports for the n-th started attempt. */
+        report: async (n: number, progress: number | string) => {
+          await page.evaluate(async (i, p) => {
+            const { file, attempt } = (window as unknown as { started: Started[] }).started[i];
+            await (document.querySelector('material-dropzone') as Zone).setProgress(file, p, '', attempt);
+          }, n, progress);
+          await page.waitForChanges();
+        },
+        press: async (row: number, button: string) => {
+          await page.evaluate((r, b) => {
+            const el = document.querySelectorAll('.dz-row')[r].querySelector<HTMLElement>(b)!;
+            el.focus();
+            el.click();
+          }, row, button);
+          await page.waitForChanges();
+        },
+        rows: () => page.evaluate(() => Array.from(document.querySelectorAll('.dz-sub')).map((el) => el.textContent)),
+        started: () => page.evaluate(() => (window as unknown as { started: Started[] }).started
+          .map((s) => `${s.file.size}/${s.attempt}${s.signal.aborted ? ' aborted' : ''}`)),
+        /** Sizes of the files that the form would send. */
+        posted: () => page.evaluate(() => new FormData(document.forms[0]).getAll('a').map((f) => (f as File).size)),
+        valid: () => page.evaluate(() => document.forms[0].checkValidity()),
+        focused: () => page.evaluate(() => document.activeElement!.className),
+      };
+    };
+
+    it('cancels and retries one of three files with the same name', async () => {
+      const t = await open();
+      expect(await t.started()).toEqual(['1/1', '2/1', '3/1']);
+      await t.report(1, 40);
+      await t.press(1, '.dz-action');
+      expect(await t.rows()).toEqual(['0%', 'Cancelled', '0%']);
+      expect(await t.started()).toEqual(['1/1', '2/1 aborted', '3/1']);
+      await t.report(1, 'done'); // too late
+      expect(await t.rows()).toEqual(['0%', 'Cancelled', '0%']);
+      await t.press(1, '.dz-action');
+      expect(await t.started()).toEqual(['1/1', '2/1 aborted', '3/1', '2/2']);
+      await t.report(1, 'error'); // the first attempt again
+      await t.report(3, 70);
+      expect(await t.rows()).toEqual(['0%', '70%', '0%']);
+      expect(await t.focused()).toContain('dz-action');
+      await t.report(3, 'done');
+      expect(await t.focused()).toContain('dz-remove');
+    });
+
+    it('the form waits, and posts only what is not uploaded', async () => {
+      const t = await open();
+      expect(await t.valid()).toBe(false);
+      await t.report(0, 'done');
+      await t.report(1, 'error');
+      await t.press(2, '.dz-action');
+      expect(await t.valid()).toBe(true);
+      expect(await t.posted()).toEqual([2, 3]);
+      await t.press(1, '.dz-action');
+      expect(await t.valid()).toBe(false);
+      await t.report(3, 'done');
+      expect(await t.posted()).toEqual([3]);
+    });
+
+    it('a removed file and a reset stop what is running', async () => {
+      const t = await open();
+      await t.press(0, '.dz-remove');
+      expect(await t.started()).toEqual(['1/1 aborted', '2/1', '3/1']);
+      expect(await t.focused()).toContain('dz-area');
+      await t.report(0, 'done');
+      expect(await t.rows()).toEqual(['0%', '0%']);
+      await t.page.evaluate(() => document.forms[0].reset());
+      await t.page.waitForChanges();
+      expect(await t.started()).toEqual(['1/1 aborted', '2/1 aborted', '3/1 aborted']);
+      expect(await t.valid()).toBe(true);
+    });
+
+    it('names the file in the buttons', async () => {
+      const t = await open();
+      const labels = () => t.page.evaluate(() => Array.from(document.querySelectorAll('.dz-row:first-child material-icon-button'))
+        .map((b) => b.shadowRoot!.querySelector('button')!.getAttribute('aria-label')));
+      expect(await labels()).toEqual(['Cancel upload scan.pdf', 'Remove file scan.pdf']);
+      await t.report(0, 'error');
+      expect(await labels()).toEqual(['Retry upload scan.pdf', 'Remove file scan.pdf']);
+    });
+  });
 });

@@ -39,16 +39,17 @@ import { passFocus } from '../../utils/focus';
 // JavaScript on the consumer side. Files accumulate across picks/drops;
 // removing a row rebuilds the input's FileList.
 //
-// Upload stays the consumer's job. For JS-driven uploads (fetch/XHR with
-// progress), listen to `fileChange`, upload, and drive the per-file UI:
+// Sending is the page's job. With `upload` each file goes on its own, and the
+// user can cancel or retry it. One listener serves the first try and the next:
 //
-//   zone.addEventListener('fileChange', async (e) => {
-//     for (const f of e.detail.added) {
-//       upload(f, (pct) => zone.setProgress(f, pct))
-//         .then(() => zone.setProgress(f, 'done'))
-//         .catch((err) => zone.setProgress(f, 'error', err.message));
-//     }
+//   zone.addEventListener('materialFileUpload', ({ detail }) => {
+//     const { file, attempt, signal } = detail;
+//     send(file, { signal, onProgress: (pct) => zone.setProgress(file, pct, '', attempt) })
+//       .then(() => zone.setProgress(file, 'done', '', attempt))
+//       .catch((err) => zone.setProgress(file, 'error', err.message, attempt));
 //   });
+//
+// What a stopped attempt still reports is ignored.
 //
 // Validation: `accept` / `max-size` / `max-files` reject files. A line under
 // the area says which and why, unless the page cancels `materialFileReject`
@@ -68,9 +69,11 @@ interface DropItem {
   id: number;
   file: File;
   previewUrl?: string;
-  /** undefined = idle, 0..100 = uploading, 'done' | 'error' = terminal. */
-  progress?: number | 'done' | 'error';
+  /** undefined = idle, 0..100 = uploading, the rest = over. */
+  progress?: number | 'done' | 'error' | 'cancelled';
   message?: string;
+  attempt: number;
+  abort?: AbortController;
 }
 
 export type DropRejectReason = 'type' | 'size' | 'count' | 'custom';
@@ -93,6 +96,9 @@ export class MaterialDropzone {
   @Prop({ attribute: 'max-size' }) maxSize?: number;
   /** Total file count cap. */
   @Prop({ attribute: 'max-files' }) maxFiles?: number;
+  /** The page sends each file by itself, on `materialFileUpload`. The rows get
+   *  Cancel and Retry, and the form posts only what has not been uploaded. */
+  @Prop() upload = false;
   @Prop({ mutable: true, reflect: true }) disabled = false;
   @Prop({ reflect: true }) required = false;
   @Prop() helpText?: string;
@@ -115,6 +121,10 @@ export class MaterialDropzone {
   @Event() fileChange!: EventEmitter<{ files: File[]; added: File[]; removed: File[] }>;
   @Event({ cancelable: true }) materialFileAdd!: EventEmitter<{ file: File }>;
   @Event({ cancelable: true }) materialFileReject!: EventEmitter<{ file: File; reason: DropRejectReason }>;
+
+  /** With `upload`: send this file. `signal` aborts when the user cancels or
+   *  removes it; pass `attempt` back to `setProgress()`. */
+  @Event() materialFileUpload!: EventEmitter<{ file: File; attempt: number; signal: AbortSignal }>;
 
   private fileInput?: HTMLInputElement;
   private nextId = 1;
@@ -157,6 +167,12 @@ export class MaterialDropzone {
 
   private updateValidity() {
     if (!this.internals?.setValidity) return;
+    const area = this.el.querySelector('.dz-area') as HTMLElement ?? undefined;
+    if (this.upload && !this.disabled && this.items.some((i) => typeof i.progress === 'number')) {
+      // The form would send the file a second time.
+      this.internals.setValidity({ customError: true }, gettext('Wait until the files are uploaded'), area);
+      return;
+    }
     if (!this.required || this.items.length > 0 || this.disabled) {
       this.internals.setValidity({});
       return;
@@ -164,7 +180,7 @@ export class MaterialDropzone {
     this.internals.setValidity(
       { valueMissing: true },
       this.errorText || gettext('Please add a file'),
-      this.el.querySelector('.dz-area') as HTMLElement ?? undefined,
+      area,
     );
   }
 
@@ -182,17 +198,54 @@ export class MaterialDropzone {
     if (removed.length) this.fileChange.emit({ files: [], added: [], removed });
   }
 
-  /** Drive the per-file progress UI: 0..100, 'done', or 'error' (+ message). */
+  /** Drive the per-file progress UI: 0..100, 'done', or 'error' (+ message).
+   *  With `attempt`, a report from an earlier attempt is ignored. */
   @Method()
   async setProgress(
     file: File,
     progress: number | 'done' | 'error',
     message?: string,
+    attempt?: number,
   ): Promise<void> {
-    this.items = this.items.map((i) =>
-      i.file === file ? { ...i, progress, message } : i);
+    const item = this.items.find((i) => i.file === file);
+    if (!item || (attempt != null && attempt !== item.attempt)) return;
+    if (this.upload && typeof item.progress !== 'number') return; // cancelled or over
+    const row = this.rowOf(item);
+    this.update(item, { progress, message });
+    if (progress === 'done' && row?.querySelector('.dz-action')?.matches(':focus')) {
+      // Cancel goes away with the focus on it.
+      row.querySelector<HTMLElement>('.dz-remove')?.focus();
+    }
     if (progress === 'done') this.status = `${file.name}: ${gettext('Uploaded')}`;
     if (progress === 'error') this.status = `${file.name}: ${message || gettext('Upload failed')}`;
+  }
+
+  // --- uploading -------------------------------------------------------------
+
+  private rowOf(item: DropItem) {
+    return this.el.querySelector(`.dz-row[data-id="${item.id}"]`);
+  }
+
+  private update(item: DropItem, change: Partial<DropItem>) {
+    this.replaceItems(this.items.map((i) => (i.id === item.id ? { ...i, ...change } : i)));
+  }
+
+  private start(item: DropItem) {
+    const attempt = item.attempt + 1;
+    const abort = new AbortController();
+    this.update(item, { attempt, abort, progress: 0, message: undefined });
+    this.materialFileUpload.emit({ file: item.file, attempt, signal: abort.signal });
+  }
+
+  private cancel(item: DropItem) {
+    this.update(item, { progress: 'cancelled', message: undefined });
+    this.status = `${item.file.name}: ${gettext('Cancelled')}`;
+    item.abort?.abort();
+  }
+
+  private retry(item: DropItem) {
+    this.status = `${item.file.name}: ${gettext('Uploading')}`;
+    this.start(item);
   }
 
   // --- adding / removing --------------------------------------------------------
@@ -243,6 +296,7 @@ export class MaterialDropzone {
     this.status = added.map((file) => file.name).join(', ');
     const newItems = added.map((file) => ({
       id: this.nextId++,
+      attempt: 0,
       file,
       previewUrl: file.type.startsWith('image/') ? URL.createObjectURL(file) : undefined,
     }));
@@ -250,12 +304,12 @@ export class MaterialDropzone {
       this.multiple ? [...this.items, ...newItems] : newItems,
     );
     this.fileChange.emit({ files: this.items.map((i) => i.file), added, removed: [] });
+    if (this.upload) newItems.forEach((item) => this.start(item));
   }
 
   private removeItem(item: DropItem) {
     if (this.disabled) return;
-    if (item.previewUrl) URL.revokeObjectURL(item.previewUrl);
-    this.replaceItems(this.items.filter((i) => i !== item));
+    this.replaceItems(this.items.filter((i) => i.id !== item.id));
     this.refusals = [];
     // The button that had the focus is gone.
     this.el.querySelector<HTMLElement>('.dz-area')?.focus();
@@ -267,12 +321,17 @@ export class MaterialDropzone {
   }
 
   /** Set state AND mirror the list into the native input so the surrounding
-   *  form posts exactly what the rows show. */
+   *  form posts what the rows show, without the files already uploaded. */
   private replaceItems(items: DropItem[]) {
+    const gone = this.items.filter((old) => !items.some((i) => i.id === old.id));
     this.items = items;
+    for (const old of gone) {
+      if (old.previewUrl) URL.revokeObjectURL(old.previewUrl);
+      if (typeof old.progress === 'number') old.abort?.abort();
+    }
     if (!this.fileInput) return;
     const dt = new DataTransfer();
-    for (const i of items) dt.items.add(i.file);
+    for (const i of items) if (!this.upload || i.progress !== 'done') dt.items.add(i.file);
     this.fileInput.files = dt.files;
   }
 
@@ -334,8 +393,9 @@ export class MaterialDropzone {
 
   private renderRow(item: DropItem) {
     const uploading = typeof item.progress === 'number';
+    const action = this.upload && item.progress !== 'done' && item.progress !== undefined;
     return (
-      <div class={{ 'dz-row': true, 'is-error': item.progress === 'error' }} key={String(item.id)}>
+      <div class={{ 'dz-row': true, 'is-error': item.progress === 'error' }} key={String(item.id)} data-id={item.id}>
         {item.previewUrl ? (
           <img class="dz-thumb" src={item.previewUrl} alt="" />
         ) : (
@@ -350,7 +410,7 @@ export class MaterialDropzone {
               ? (item.message || gettext('Upload failed'))
               : uploading
                 ? `${Math.round(item.progress as number)}%`
-                : formatSize(item.file.size)}
+                : item.progress === 'cancelled' ? gettext('Cancelled') : formatSize(item.file.size)}
           </span>
           {uploading && (
             <material-linear-progress
@@ -366,10 +426,24 @@ export class MaterialDropzone {
         {item.progress === 'error' && (
           <span class="dz-status error" aria-hidden="true">error</span>
         )}
+        {action && (
+          <material-icon-button
+            key="action"
+            class="dz-action"
+            size="xs"
+            variant="standard"
+            icon={uploading ? 'stop_circle' : 'refresh'}
+            aria-label={`${uploading ? gettext('Cancel upload') : gettext('Retry upload')} ${item.file.name}`}
+            disabled={this.disabled}
+            onClick={() => (uploading ? this.cancel(item) : this.retry(item))}
+          />
+        )}
         <material-icon-button
+          key="remove"
+          class="dz-remove"
           size="xs"
           variant="standard"
-          icon="close"
+          icon={this.upload ? 'delete' : 'close'}
           aria-label={`${this.removeLabel || gettext('Remove file')} ${item.file.name}`}
           disabled={this.disabled}
           onClick={() => this.removeItem(item)}

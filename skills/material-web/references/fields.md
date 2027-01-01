@@ -142,7 +142,25 @@ Drag-and-drop upload area with previews and per-file progress. `name` **required
 
 - `accept`, `multiple`, `max-files`, `max-size` (bytes).
 - Events: `fileChange` (`{files, added, removed}`), `materialFileAdd` (`{file}`, cancelable to reject), `materialFileReject` (`{file, reason}`).
-- Methods: `getFiles()`, `clear()`, `setProgress(file, fraction | "done")` — drive an upload progress bar per file.
+- Methods: `getFiles()`, `clear()`, `setProgress(file, 0..100 | "done" | "error", message?, attempt?)` — drive an upload progress bar per file.
+
+Without more, the files post with the form. To send each file by itself, add `upload`. The rows then get Cancel and Retry, and one listener serves every attempt:
+
+```js
+zone.addEventListener('materialFileUpload', ({ detail }) => {
+  const { file, attempt, signal } = detail;
+  const body = new FormData();
+  body.append('file', file);
+  fetch('/upload/', { method: 'POST', body, signal, headers: { 'X-CSRFToken': token } })
+    .then((r) => { if (!r.ok) throw new Error(r.statusText); })
+    .then(() => zone.setProgress(file, 'done', '', attempt))
+    .catch((err) => zone.setProgress(file, 'error', err.message, attempt));
+});
+```
+
+- `signal` aborts when the user cancels or removes the file, and on a form reset. Pass `attempt` back: a late answer from a stopped attempt is then ignored.
+- The form is invalid while a file is on its way. It posts the files that failed or were cancelled, and leaves out the uploaded ones. Your server has to keep those, for example in the session.
+- A cancelled request may have reached the server. Removing an uploaded file deletes nothing there: `fileChange` names it in `removed`.
 
 ## material-rich-text
 
