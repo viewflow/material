@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-search` drops the results of the previous query as soon as the text
+  changes. When `src` fails, it says so instead of "No results"
+  (`load-error-label`), and ArrowDown or a click on the bar tries again.
 - The focus ring of an item in the navigation rail and bar follows the pill, and
   the labels of `material-switch` have the letter spacing of the typescale.
 - In a `material-list` without selection, the link of a `material-list-item`

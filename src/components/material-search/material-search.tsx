@@ -130,6 +130,8 @@ export class MaterialSearch {
   @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
   @Prop() noResultsLabel = '';
   @Prop() loadingLabel = '';
+  /** Shown when `src` did not answer or its answer cannot be read. */
+  @Prop() loadErrorLabel = '';
   @Prop() clearLabel = '';
   @Prop() backLabel = '';
 
@@ -137,6 +139,7 @@ export class MaterialSearch {
   @State() compact = false;
   @State() highlightedIndex = -1;
   @State() loading = false;
+  @State() failed = false;
   @State() remoteItems: SearchItem[] = [];
   @State() slotRevision = 0;
 
@@ -290,20 +293,34 @@ export class MaterialSearch {
     );
   }
 
+  /** The results of another query must not be shown or picked. */
+  @Watch('value')
+  dropResults() {
+    window.clearTimeout(this.searchTimer);
+    this.abortCtl?.abort();
+    this.abortCtl = undefined;
+    this.loading = false;
+    this.failed = false;
+    this.everFetched = false;
+    this.remoteItems = [];
+    this.highlightedIndex = -1;
+  }
+
   // --- remote search ----------------------------------------------------------
 
   private scheduleSearch() {
     window.clearTimeout(this.searchTimer);
     const q = this.value.trim();
-    this.searchTimer = window.setTimeout(() => {
-      if (this.src && q && q.length >= this.minChars) this.fetchRemote(q);
-    }, this.src ? this.debounce : 0);
+    if (!this.src || !q || q.length < this.minChars) return;
+    this.loading = true;
+    this.searchTimer = window.setTimeout(() => this.fetchRemote(q), this.debounce);
   }
 
   private async fetchRemote(q: string) {
     this.abortCtl?.abort();
     const ctl = (this.abortCtl = new AbortController());
     this.loading = true;
+    this.failed = false;
     this.everFetched = true;
     try {
       const url = new URL(this.src!, document.baseURI);
@@ -312,12 +329,18 @@ export class MaterialSearch {
         signal: ctl.signal,
         headers: { Accept: 'application/json' },
       });
+      if (!res.ok) throw new Error(res.statusText);
       const data = await res.json();
-      const items: unknown[] = Array.isArray(data) ? data : (data?.results ?? []);
+      const items: unknown[] = Array.isArray(data) ? data : data.results;
+      if (ctl.signal.aborted) return;
       this.remoteItems = items.map((raw) => this.normalizeItem(raw));
       this.highlightedIndex = this.remoteItems.length ? 0 : -1;
-    } catch (err) {
-      if (!ctl.signal.aborted) this.remoteItems = [];
+    } catch {
+      if (ctl.signal.aborted) return;
+      // ArrowDown, a click on the bar, or the next opening tries again.
+      this.failed = true;
+      this.everFetched = false;
+      this.remoteItems = [];
     } finally {
       if (this.abortCtl === ctl) this.loading = false;
     }
@@ -348,7 +371,7 @@ export class MaterialSearch {
     if (open) {
       this.highlightedIndex = -1;
       const q = this.value.trim();
-      if (this.src && q.length >= Math.max(this.minChars, 1) && !this.everFetched) {
+      if (this.src && q.length >= Math.max(this.minChars, 1) && !this.everFetched && !this.loading) {
         this.fetchRemote(q);
       }
     }
@@ -434,13 +457,10 @@ export class MaterialSearch {
 
   private handleInput = (e: InputEvent) => {
     this.value = (e.target as HTMLInputElement).value;
-    this.setOpen(true);
     this.highlightedIndex = -1;
-    this.materialSearchInput.emit({ query: this.value });
     this.scheduleSearch();
-    if (!this.src) {
-      this.highlightedIndex = -1;
-    }
+    this.setOpen(true);
+    this.materialSearchInput.emit({ query: this.value });
   };
 
   private handleFocus = () => {
@@ -469,8 +489,11 @@ export class MaterialSearch {
           this.setOpen(true);
           return;
         }
-        if (!displayed.length) return;
         const delta = e.key === 'ArrowDown' ? 1 : -1;
+        if (!displayed.length) {
+          if (delta > 0) this.retry();
+          return;
+        }
         const from = this.highlightedIndex < 0 ? (delta > 0 ? -1 : 0) : this.highlightedIndex;
         this.highlightedIndex = (from + delta + displayed.length) % displayed.length;
         this.scrollHighlightedIntoView();
@@ -497,10 +520,15 @@ export class MaterialSearch {
     }
   };
 
+  private retry() {
+    if (this.failed) this.fetchRemote(this.value.trim());
+  }
+
   private handleBarClick = () => {
     if (this.disabled) return;
     this.inputEl?.focus();
-    this.setOpen(true);
+    if (this.open) this.retry();
+    else this.setOpen(true);
   };
 
   private scrollHighlightedIntoView() {
@@ -537,6 +565,7 @@ export class MaterialSearch {
     if (this.src && q.length < this.minChars) {
       return gettext('Type at least %s characters').replace('%s', String(this.minChars));
     }
+    if (this.failed) return this.loadErrorLabel || gettext('The results could not be loaded');
     return this.displayedItems().length ? '' : this.noResultsLabel || gettext('No results');
   }
 

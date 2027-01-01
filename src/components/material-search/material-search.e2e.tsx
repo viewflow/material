@@ -338,4 +338,72 @@ describe('material-search', () => {
     const inputAfter = await page.find('material-search >>> input');
     expect(inputAfter.getAttribute('disabled')).not.toBeNull();
   });
+
+  it.each(['docked', 'fullscreen'])('shows only the results of the query, and tells when they failed (%s)', async (layout) => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-search src="/suggest" min-chars="3" debounce="20" layout="${layout}">
+        <material-option>Recent</material-option>
+      </material-search>`);
+    await page.evaluate(() => {
+      (window as any).down = true;
+      (window as any).asked = [];
+      // `slow` answers after everything else, and does not listen to the abort
+      window.fetch = async (url) => {
+        const q = new URL(String(url)).searchParams.get('q')!;
+        (window as any).asked.push(q);
+        if (q === 'slow') await new Promise((done) => setTimeout(done, 300));
+        if (q === 'offline' && (window as any).down) return new Response('{"message":"offline"}', { status: 503 });
+        if (q === 'broken') return new Response('{"message":"what"}');
+        return new Response(JSON.stringify(q === 'empty' ? [] : [{ label: `${q} Ltd` }]));
+      };
+    });
+    const picked = await page.spyOnEvent('materialSelect');
+    const input = await page.find('material-search >>> input');
+    const wait = async (ms = 80) => { await new Promise((done) => setTimeout(done, ms)); await page.waitForChanges(); };
+    const shown = () => page.evaluate(() => {
+      const root = document.querySelector('material-search')!.shadowRoot!;
+      return [
+        Array.from(root.querySelectorAll('.row .label')).map((r) => r.textContent!.trim()).join(),
+        root.querySelector('.status')?.textContent!.trim() ?? '',
+      ];
+    });
+    const type = async (text: string, ms?: number) => {
+      await page.$eval('material-search', (el) => el.shadowRoot!.querySelector('input')!.select());
+      await page.keyboard.type(text);
+      await wait(ms);
+    };
+    await input.click();
+    await type('acme');
+    expect((await shown())[0]).toBe('acme Ltd');
+    for (let i = 0; i < 3; i++) await page.keyboard.press('Backspace');
+    await page.waitForChanges();
+    expect(await shown()).toEqual(['', 'Type at least 3 characters']);
+    await page.keyboard.press('Enter');
+    await wait();
+    expect(picked).not.toHaveReceivedEvent();
+
+    await type('slow');
+    await type('fast', 400);
+    expect((await shown())[0]).toBe('fast Ltd');
+    await type('empty');
+    expect(await shown()).toEqual(['', 'No results']);
+    await type('broken');
+    expect(await shown()).toEqual(['', 'The results could not be loaded']);
+    await type('offline');
+    expect(await shown()).toEqual(['', 'The results could not be loaded']);
+    await page.evaluate(() => { (window as any).down = false; });
+    await page.keyboard.press('ArrowDown');
+    await wait();
+    expect((await shown())[0]).toBe('offline Ltd');
+    expect(await input.getProperty('value')).toBe('offline');
+
+    await type('slow', 40);
+    await page.keyboard.down('Shift');
+    await page.keyboard.press('Home');
+    await page.keyboard.up('Shift');
+    await page.keyboard.press('Backspace');
+    await wait(400);
+    expect((await shown())[0]).toBe('Recent');
+  });
 });

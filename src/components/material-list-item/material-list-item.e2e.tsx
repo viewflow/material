@@ -174,6 +174,7 @@ describe('material-list-item', () => {
     await page.keyboard.press('ArrowUp');
     expect(await focused()).toEqual(['listitem', 'Plain']);
     await page.keyboard.press('ArrowDown');
+    await page.waitForChanges();
     await page.keyboard.press('Tab'); // one stop for the whole list
     expect(await page.evaluate(() => document.activeElement!.localName)).toBe('input');
   });

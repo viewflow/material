@@ -17,6 +17,7 @@
 | `disabled`       | `disabled`         |                                                                         | `boolean`                            | `false`     |
 | `items`          | --                 | Suggestions provided from JS instead of slotted material-options.       | `SearchItem[] \| undefined`          | `undefined` |
 | `layout`         | `layout`           | View layout: auto = full-screen on compact viewports, docked otherwise. | `"auto" \| "docked" \| "fullscreen"` | `'auto'`    |
+| `loadErrorLabel` | `load-error-label` | Shown when `src` did not answer or its answer cannot be read.           | `string`                             | `''`        |
 | `loadingLabel`   | `loading-label`    |                                                                         | `string`                             | `''`        |
 | `minChars`       | `min-chars`        |                                                                         | `number`                             | `0`         |
 | `name`           | `name`             |                                                                         | `string \| undefined`                | `undefined` |
