@@ -105,6 +105,18 @@
       </div>
     </section>
 
+    <section id="seconds" class="space-y-4">
+      <h2 class="text-lg font-semibold">Seconds</h2>
+      <p class="text-sm text-on-surface-variant">
+        <code>precision="00:00:01"</code> shows, takes and posts seconds.
+        Without them in <code>precision</code> typed seconds are an error.
+      </p>
+      <div class="max-w-sm space-y-4">
+        <material-datetime-field label="With seconds" mode="24" precision="00:00:01" value="2027-01-01T10:30:15"></material-datetime-field>
+        <material-datetime-field label="Minutes only" mode="24" help-text="Try a date and time with seconds"></material-datetime-field>
+      </div>
+    </section>
+
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">Lenient manual entry</h2>
       <p class="text-on-surface-variant text-sm">

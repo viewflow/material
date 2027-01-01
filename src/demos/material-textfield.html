@@ -50,6 +50,16 @@
   </header>
 
   <main class="max-w-5xl mx-auto px-8 py-10">
+      <section id="constraints" class="mb-8">
+        <p class="text-sm text-on-surface-variant mb-3">native constraints — <code>pattern</code>, <code>min</code>/<code>max</code>/<code>step</code>, <code>multiple</code>; press Check</p>
+        <form class="grid gap-4 max-w-sm justify-items-start" onsubmit="return false">
+          <material-textfield class="w-full" label="Code" pattern="[A-Z]{2,8}" value="abc" help-text="2 to 8 capital letters"></material-textfield>
+          <material-textfield class="w-full" label="Even number" type="number" min="2" max="10" step="2" value="3" help-text="From 2 to 10"></material-textfield>
+          <material-textfield class="w-full" label="Recipients" type="email" multiple value="a@example.com,b" help-text="Commas between addresses"></material-textfield>
+          <material-button type="submit" variant="tonal" label="Check"></material-button>
+        </form>
+      </section>
+
     <section class="space-y-6">
       <div class="grid grid-cols-[max-content_1fr] gap-x-8 gap-y-6 items-start">
         <code class="text-sm text-on-surface-variant pt-3">filled</code>

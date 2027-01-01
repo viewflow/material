@@ -111,6 +111,17 @@
         <p class="text-xs text-on-surface-variant mt-2">USD valueChange: <span id="usd-log">—</span></p>
       </section>
 
+      <section id="exact">
+        <p class="text-sm text-on-surface-variant mb-3">large decimals are exact; <code>strict-step</code> accepts only whole steps, without it the step is for the arrows</p>
+        <div class="space-y-4">
+          <material-number-field label="Ledger total" value="9007199254740993.01" step="0.01" grouping class="w-full"></material-number-field>
+          <material-number-field label="Pack size, strict-step" min="0" max="200" step="5" strict-step
+                                 help-text="Try 7" class="w-full"></material-number-field>
+          <material-number-field label="Quantity, step for the arrows" min="0" max="200" step="5"
+                                 help-text="7 is fine here" class="w-full"></material-number-field>
+        </div>
+      </section>
+
       <section lang="ar" dir="rtl">
         <p lang="en" class="text-sm text-on-surface-variant mb-3" dir="ltr">RTL — steppers and prefix mirror</p>
         <material-number-field label="الكمية" value="12" min="0" grouping class="w-full"></material-number-field>
