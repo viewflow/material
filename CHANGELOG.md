@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- A button in the footer of `material-data-table` no longer makes the table
+  scroll by 4px and hold up the scrolling of the page.
+
 - `material-checkbox` and `material-radio` stay in line and keep their 48px
   target when a long label wraps.
 

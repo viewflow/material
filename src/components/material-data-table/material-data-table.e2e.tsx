@@ -170,6 +170,16 @@ describe('material-data-table', () => {
       }
     });
 
+    it('a button in the footer does not make the table scroll', async () => {
+      const page = await open(`
+        <material-data-table>
+          <table><tbody><tr><td>Valletta</td></tr></tbody></table>
+          <footer><material-button variant="text">Show all</material-button></footer>
+        </material-data-table>
+      `);
+      expect(await page.$eval('material-data-table', el => el.scrollHeight - el.clientHeight)).toBe(0);
+    });
+
     it('a row is as high as in the spec, whatever is in it', async () => {
       const page = await open(`
         <material-data-table>
