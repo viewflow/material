@@ -65,6 +65,9 @@ export class MaterialTreeItem {
   @Prop() icon?: string;
   @Prop({ attribute: 'supporting-text' }) supportingText?: string;
 
+  /** Why the children are not there, in place of the supporting text. */
+  @Prop({ mutable: true }) loadError = '';
+
   // Pushed down by material-tree — not for consumers.
   @Prop({ mutable: true }) selectable = false;
   @Prop({ mutable: true }) depth = 0;
@@ -113,10 +116,12 @@ export class MaterialTreeItem {
   };
 
   private onKeyDown = (e: KeyboardEvent) => {
+    // A key of a nested item comes by, and the tree takes the Space of a search.
+    if (e.target !== this.el || e.defaultPrevented) return;
     // Enter activates, Space toggles selection; arrows are the tree's job.
     if (e.key === 'Enter') {
       e.preventDefault();
-      this.materialTreeActivate.emit({ value: this.value });
+      if (!this.disabled) this.materialTreeActivate.emit({ value: this.value });
     } else if (e.key === ' ' && this.selectable && !this.disabled) {
       e.preventDefault();
       this.checked = !this.checked;
@@ -136,6 +141,7 @@ export class MaterialTreeItem {
           ? (this.indeterminate ? 'mixed' : String(this.checked))
           : null}
         aria-disabled={this.disabled ? 'true' : null}
+        aria-busy={this.loading ? 'true' : null}
         style={{ '--tree-depth': String(this.depth) }}
         onKeyDown={this.onKeyDown}
       >
@@ -189,7 +195,9 @@ export class MaterialTreeItem {
 
           <span class="text">
             <span class="label">{this.label ?? <slot name="label" />}</span>
-            {this.supportingText && <span class="supporting">{this.supportingText}</span>}
+            {this.loadError
+              ? <span class="supporting error" role="alert">{this.loadError}</span>
+              : this.supportingText && <span class="supporting">{this.supportingText}</span>}
           </span>
 
           {/* Fixed-width cells line up as columns across rows — only the

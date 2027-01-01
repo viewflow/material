@@ -138,6 +138,23 @@
   appearance: none;
 }
 
+/* 24px for the pointer (WCAG 2.5.8) */
+.search-clear {
+  inline-size: 1.5rem;
+  block-size: 1.5rem;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+}
+
+.search-clear:hover { background: color-mix(in srgb, currentColor 8%, transparent); }
+
+.search-clear:focus-visible {
+  outline: 2px solid var(--md-sys-color-primary);
+}
+
 /* --- listbox ------------------------------------------------------------------ */
 
 .listbox {

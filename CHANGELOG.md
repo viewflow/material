@@ -6,6 +6,14 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-tree` says when children could not be loaded, and opening the item
+  again retries. A disabled item stays as it is when its parent is checked, and
+  the parent is then partly checked. Closing a branch keeps the focus, and
+  typing finds an item.
+- In `material-transfer`, Shift+click selects a range, Enter moves all selected
+  rows, Home and End work, and the search can be cleared with a button or
+  Escape. Selected rows that the search hides are not moved, and moved rows are
+  no longer selected on the other side.
 - In `material-data-table`, Escape takes back what is being typed in a
   `.cell-edit` and Enter keeps it without sending the form. Cells that can be
   edited have a line under them. Shift+click on a row checkbox toggles all rows

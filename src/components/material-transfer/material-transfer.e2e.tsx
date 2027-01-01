@@ -149,4 +149,50 @@ describe('material-transfer', () => {
     expect(group.getAttribute('aria-invalid')).toBeNull();
     expect((await page.find('material-transfer >>> #description')).textContent).toBe('Select a member');
   });
+
+  it('moves several rows with Shift+click and Enter, and only those in sight', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<material-transfer name="m">
+      ${['Anna', 'Bert', 'Carl', 'Dora', 'Emil'].map((n, i) => `<material-option value="${i}">${n}</material-option>`).join('')}
+    </material-transfer>`);
+    const el = await page.find('material-transfer');
+    const state = () => page.evaluate(() => {
+      const root = document.querySelector('material-transfer')!.shadowRoot!;
+      return Array.from(root.querySelectorAll('.listbox')).map((list) =>
+        Array.from(list.querySelectorAll('[aria-selected=true] .row-label')).map((r) => r.textContent).join());
+    });
+    const row = (n: number) => page.evaluateHandle((n) =>
+      document.querySelector('material-transfer')!.shadowRoot!.querySelectorAll('.listbox .row')[n], n) as any;
+    await (await row(1)).click();
+    await page.keyboard.down('Shift');
+    await (await row(3)).click();
+    await page.keyboard.up('Shift');
+    await page.waitForChanges();
+    expect(await state()).toEqual(['Bert,Carl,Dora', '']);
+
+    const search = await page.find('material-transfer >>> .search-input');
+    await search.focus();
+    await page.keyboard.type('r'); // hides nobody of the three but Emil and Anna
+    await page.keyboard.type('l'); // only Carl
+    await page.waitForChanges();
+    const choose = await page.find('material-transfer >>> .move-btn:nth-child(2)');
+    await choose.click();
+    await page.waitForChanges();
+    expect(await el.callMethod('getValues')).toEqual(['2']);
+
+    await search.press('Escape');
+    await page.waitForChanges();
+    expect(await search.getProperty('value')).toBe('');
+    expect(await state()).toEqual(['Bert,Dora', '']);
+
+    const list = await page.find('material-transfer >>> .listbox');
+    await list.press('End');
+    await page.waitForChanges();
+    expect(list.getAttribute('aria-activedescendant')).toBe('available-opt-3');
+    await list.press('Home');
+    await list.press('Enter');
+    await page.waitForChanges();
+    expect(await el.callMethod('getValues')).toEqual(['1', '2', '3']);
+    expect(await state()).toEqual(['', '']);
+  });
 });

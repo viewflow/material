@@ -23,8 +23,10 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { watchChildren } from '../../utils/light-dom';
+import { ownChildren, watchChildren } from '../../utils/light-dom';
 import { passFocus } from '../../utils/focus';
+import { gettext } from '../../utils/i18n';
+import { createTypeahead } from '../../utils/typeahead';
 
 // General-purpose tree view — categories, org structures, BOMs. Distinct
 // from material-navigation-group (navigation-only accordion): this is a data
@@ -90,6 +92,7 @@ interface TreeItemLike extends HTMLElement {
   indeterminate: boolean;
   disabled: boolean;
   loading: boolean;
+  loadError: string;
   selectable: boolean;
   depth: number;
 }
@@ -126,7 +129,13 @@ export class MaterialTree {
   private observer?: MutationObserver;
   private syncQueued = false;
   private defaultChecked?: Set<string>;
-  private fetching = new Set<string>();
+  private fetching = new WeakSet<TreeItemLike>();
+  private typeahead = createTypeahead<TreeItemLike>({
+    getItems: () => this.items().filter((i) => !i.hidden),
+    getText: (i) => i.label ?? ownChildren(i, '[slot="label"]')[0]?.textContent ?? '',
+    isActive: (i) => i.getAttribute('tabindex') === '0',
+    onMatch: (i) => this.focusItem(i),
+  });
 
   // --- lifecycle -------------------------------------------------------------
 
@@ -146,6 +155,7 @@ export class MaterialTree {
 
   disconnectedCallback() {
     this.observer?.disconnect();
+    this.typeahead.destroy();
   }
 
   @Watch('selectable')
@@ -208,21 +218,29 @@ export class MaterialTree {
     const item = e.target as TreeItemLike;
     if (this.cascade) {
       // Drive the whole subtree, then let rollup recompute the ancestors.
-      for (const d of this.descendantsOf(item)) {
-        if (!d.disabled) {
-          d.checked = e.detail.checked;
-          d.indeterminate = false;
-        }
+      const enabled = this.descendantsOf(item).filter((d) => !d.disabled);
+      // A disabled child keeps the parent from being checked: the second click
+      // still has to take back the first.
+      const full = enabled.length > 0
+        && enabled.every((d) => d.checked || this.directChildrenOf(d).length > 0);
+      for (const d of enabled) {
+        d.checked = e.detail.checked && !full;
+        d.indeterminate = false;
       }
     }
     this.sync();
     this.emitSelection();
   }
 
+  @Listen('keydown', { capture: true, passive: false })
+  onType(e: KeyboardEvent) {
+    if ((e.target as HTMLElement).matches('material-tree-item')) this.typeahead.onKeydown(e);
+  }
+
   @Listen('keydown')
   onKeyDown(e: KeyboardEvent) {
     const item = e.target as TreeItemLike;
-    if (!item?.matches?.('material-tree-item')) return;
+    if (!item?.matches?.('material-tree-item') || e.defaultPrevented) return;
 
     const visible = this.items().filter((i) => !i.hidden);
     const idx = visible.indexOf(item);
@@ -248,6 +266,10 @@ export class MaterialTree {
         break;
       case expandKey:
         if (this.itemHasChildren(item) && !item.expanded) {
+          if (item.disabled) {
+            e.preventDefault();
+            break;
+          }
           item.expanded = true;
           this.maybeLoadChildren(item);
           this.sync();
@@ -258,7 +280,7 @@ export class MaterialTree {
         e.preventDefault();
         break;
       case collapseKey:
-        if (this.itemHasChildren(item) && item.expanded) {
+        if (this.itemHasChildren(item) && item.expanded && !item.disabled) {
           item.expanded = false;
           this.sync();
         } else {
@@ -278,9 +300,13 @@ export class MaterialTree {
 
     if (target) {
       e.preventDefault();
-      this.setTabbable(target);
-      target.focus();
+      this.focusItem(target);
     }
+  }
+
+  private focusItem(item: TreeItemLike) {
+    this.setTabbable(item);
+    item.focus();
   }
 
   // --- flat model --------------------------------------------------------------
@@ -349,6 +375,9 @@ export class MaterialTree {
       (it as any).dense = this.dense;
     }
 
+    // A hidden item loses the focus at once: ask before.
+    const focused = (this.el.getRootNode() as Document).activeElement;
+
     // Pass 2: chevron affordance + visibility (stack of collapsed ancestors).
     const stack: { depth: number; open: boolean }[] = [];
     let anyLoaded = false;
@@ -374,8 +403,9 @@ export class MaterialTree {
     // Pass 3: tri-state rollup, children first (reverse pre-order).
     if (this.selectable && this.cascade) {
       for (let i = all.length - 1; i >= 0; i--) {
-        const kids = this.directChildrenOf(all[i]).filter((k) => !k.disabled);
-        if (!kids.length) continue;
+        // A disabled child counts too: without it the parent is not complete.
+        const kids = this.directChildrenOf(all[i]);
+        if (!kids.some((k) => !k.disabled)) continue;
         const checked = kids.filter((k) => k.checked).length;
         const partial = kids.some((k) => k.indeterminate);
         all[i].checked = checked === kids.length;
@@ -385,6 +415,14 @@ export class MaterialTree {
 
     // Pass 4: roving tabindex — exactly one visible item is tabbable.
     const visibleItems = all.filter((i) => !i.hidden);
+    const active = all.find((i) => i.getAttribute('tabindex') === '0');
+    if (active?.hidden) {
+      // Its branch is closed: go to the item that has closed it.
+      const before = all.slice(0, all.indexOf(active)).reverse();
+      const closed = before.find((i) => !i.hidden && i.depth < active.depth);
+      if (closed) this.setTabbable(closed);
+      if (focused === active) closed?.focus();
+    }
     if (visibleItems.length && !visibleItems.some((i) => i.getAttribute('tabindex') === '0')) {
       this.setTabbable(visibleItems[0]);
     }
@@ -415,8 +453,9 @@ export class MaterialTree {
   private maybeLoadChildren(item: TreeItemLike) {
     if (!item.hasChildren) return;
     if (this.descendantsOf(item).length > 0) return;
-    if (this.fetching.has(item.value)) return;
+    if (this.fetching.has(item)) return;
     item.loading = true;
+    item.loadError = '';
     if (this.src) {
       this.fetchChildren(item);
     } else {
@@ -425,13 +464,14 @@ export class MaterialTree {
   }
 
   private async fetchChildren(item: TreeItemLike) {
-    this.fetching.add(item.value);
+    this.fetching.add(item);
     try {
       const url = new URL(this.src!, document.baseURI);
       url.searchParams.set(this.queryParam, item.value);
       const res = await fetch(url.toString(), { headers: { Accept: 'application/json' } });
+      if (!res.ok) throw new Error(res.statusText);
       const data = await res.json();
-      const rows: any[] = Array.isArray(data) ? data : (data?.results ?? []);
+      const rows: any[] = Array.isArray(data) ? data : data.results;
       if (!rows.length) {
         item.hasChildren = false;
         item.loading = false;
@@ -443,8 +483,8 @@ export class MaterialTree {
         child.label = String(raw?.label ?? raw?.text ?? child.value);
         child.level = item.depth + 1; // explicit — keeps flat parents consistent
         child.hasChildren = !!(raw?.hasChildren ?? raw?.has_children);
-        child.checked = !!raw?.checked || (this.cascade && item.checked);
         child.disabled = !!raw?.disabled;
+        child.checked = !!raw?.checked || (this.cascade && item.checked && !child.disabled);
         if (raw?.icon) (child as any).icon = raw.icon;
         if (raw?.supportingText ?? raw?.supporting_text) {
           (child as any).supportingText = raw.supportingText ?? raw.supporting_text;
@@ -452,11 +492,13 @@ export class MaterialTree {
         item.appendChild(child);
       }
       // MutationObserver queues the sync; loading clears when children land.
-    } catch (err) {
+    } catch {
+      // Still expandable: to open it again is to try again.
       item.loading = false;
       item.expanded = false;
+      item.loadError = gettext('The items could not be loaded');
     } finally {
-      this.fetching.delete(item.value);
+      this.fetching.delete(item);
     }
   }
 

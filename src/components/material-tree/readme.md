@@ -19,6 +19,7 @@
 | `indeterminate`  | `indeterminate`   |                                                                                                                             | `boolean`             | `false`     |
 | `label`          | `label`           |                                                                                                                             | `string \| undefined` | `undefined` |
 | `level`          | `level`           | Explicit depth for flat (mptt-style) markup; nested markup derives it.                                                      | `number \| undefined` | `undefined` |
+| `loadError`      | `load-error`      | Why the children are not there, in place of the supporting text.                                                            | `string`              | `''`        |
 | `loading`        | `loading`         |                                                                                                                             | `boolean`             | `false`     |
 | `selectable`     | `selectable`      |                                                                                                                             | `boolean`             | `false`     |
 | `supportingText` | `supporting-text` |                                                                                                                             | `string \| undefined` | `undefined` |

@@ -113,6 +113,7 @@ export class MaterialTransfer {
   private defaultValues: string[] = [];
   private slottedOptions: TransferOption[] = [];
   private panelEls: Partial<Record<Side, HTMLElement>> = {};
+  private searchEls: Partial<Record<Side, HTMLInputElement>> = {};
 
   // --- lifecycle ------------------------------------------------------------
 
@@ -232,22 +233,25 @@ export class MaterialTransfer {
     }
     // Preserve original option order on both sides.
     this.values = this.allOptions().filter((o) => chosen.has(o.value)).map((o) => o.value);
-    // Moved items arrive highlighted on the other side — easy to move back.
     const from: Side = to === 'chosen' ? 'available' : 'chosen';
     this.active = { ...this.active, [from]: Math.min(this.active[from], this.visibleOptions(from).length - 1) };
     this.highlighted = {
       ...this.highlighted,
       [from]: new Set([...this.highlighted[from]].filter((v) => !movable.has(v))),
-      [to]: new Set(movable),
-    } as Record<Side, Set<string>>;
+    };
     this.announced = `${this.title('chosen')}: ${this.values.length}`;
     this.valueChange.emit({ values: this.values });
     dispatchNativeEvents(this.el, { input: true, change: true });
   }
 
+  /** What the filter hides does not move along. */
+  private visibleHighlighted(side: Side): string[] {
+    return this.visibleOptions(side).map((o) => o.value).filter((v) => this.highlighted[side].has(v));
+  }
+
   private moveHighlighted(to: Side) {
     const from: Side = to === 'chosen' ? 'available' : 'chosen';
-    this.move([...this.highlighted[from]], to);
+    this.move(this.visibleHighlighted(from), to);
   }
 
   private moveAll(to: Side) {
@@ -263,6 +267,30 @@ export class MaterialTransfer {
     const set = new Set(this.highlighted[side]);
     set.has(value) ? set.delete(value) : set.add(value);
     this.highlighted = { ...this.highlighted, [side]: set } as Record<Side, Set<string>>;
+  }
+
+  private handleRowClick(side: Side, i: number, e: MouseEvent) {
+    const visible = this.visibleOptions(side);
+    const from = this.active[side];
+    if (this.disabled || visible[i].disabled) return;
+    this.active = { ...this.active, [side]: i };
+    if (e.shiftKey && from >= 0) {
+      const range = visible.slice(Math.min(from, i), Math.max(from, i) + 1).filter((o) => !o.disabled);
+      const values = [...this.highlighted[side], ...range.map((o) => o.value)];
+      this.highlighted = { ...this.highlighted, [side]: new Set(values) };
+    } else {
+      this.toggleHighlight(side, visible[i].value);
+    }
+  }
+
+  private search(side: Side, query: string) {
+    this.queries = { ...this.queries, [side]: query };
+    this.active = { ...this.active, [side]: -1 };
+  }
+
+  private clearSearch(side: Side) {
+    this.search(side, '');
+    this.searchEls[side]?.focus();
   }
 
   private handleRowDblClick(side: Side, o: TransferOption) {
@@ -287,6 +315,14 @@ export class MaterialTransfer {
         this.scrollActiveIntoView(side, next);
         return;
       }
+      case 'Home':
+      case 'End': {
+        e.preventDefault();
+        const next = e.key === 'Home' ? 0 : visible.length - 1;
+        this.active = { ...this.active, [side]: next };
+        this.scrollActiveIntoView(side, next);
+        return;
+      }
       case ' ': {
         e.preventDefault();
         const o = visible[idx];
@@ -295,8 +331,9 @@ export class MaterialTransfer {
       }
       case 'Enter': {
         e.preventDefault();
-        const o = visible[idx];
-        if (o && !o.disabled) this.move([o.value], side === 'available' ? 'chosen' : 'available');
+        const highlighted = this.visibleHighlighted(side);
+        const values = highlighted.length || !visible[idx] ? highlighted : [visible[idx].value];
+        this.move(values, side === 'available' ? 'chosen' : 'available');
         return;
       }
     }
@@ -352,14 +389,23 @@ export class MaterialTransfer {
               disabled={this.disabled}
               aria-label={`${gettext('Filter')} ${title}`}
               value={this.queries[side]}
-              onInput={(e: InputEvent) => {
-                this.queries = {
-                  ...this.queries,
-                  [side]: (e.target as HTMLInputElement).value,
-                } as Record<Side, string>;
-                this.active = { ...this.active, [side]: -1 } as Record<Side, number>;
+              ref={(el) => (this.searchEls[side] = el)}
+              onInput={(e: InputEvent) => this.search(side, (e.target as HTMLInputElement).value)}
+              onKeyDown={(e: KeyboardEvent) => {
+                if (e.key !== 'Escape' || !this.queries[side]) return;
+                e.preventDefault();
+                e.stopPropagation(); // not for the dialog around
+                this.clearSearch(side);
               }}
             />
+            {this.queries[side] && !this.disabled && (
+              <button
+                type="button"
+                class="search-icon search-clear"
+                aria-label={gettext('Clear')}
+                onClick={() => this.clearSearch(side)}
+              >close</button>
+            )}
           </div>
         )}
 
@@ -387,11 +433,7 @@ export class MaterialTransfer {
               role="option"
               aria-selected={this.highlighted[side].has(o.value) ? 'true' : 'false'}
               aria-disabled={o.disabled ? 'true' : null}
-              onClick={() => {
-                if (o.disabled) return;
-                this.active = { ...this.active, [side]: i } as Record<Side, number>;
-                this.toggleHighlight(side, o.value);
-              }}
+              onClick={(e: MouseEvent) => this.handleRowClick(side, i, e)}
               onDblClick={() => this.handleRowDblClick(side, o)}
               data-ripple
             >
@@ -415,8 +457,8 @@ export class MaterialTransfer {
   render() {
     const invalid = this.error || !!this.nativeError;
     const description = this.nativeError || (this.error ? this.errorText : this.helpText);
-    const availHl = this.highlighted.available.size;
-    const chosenHl = this.highlighted.chosen.size;
+    const availHl = this.visibleHighlighted('available').length;
+    const chosenHl = this.visibleHighlighted('chosen').length;
     const availVisible = this.visibleOptions('available').some((o) => !o.disabled);
     const chosenVisible = this.visibleOptions('chosen').some((o) => !o.disabled);
 

@@ -107,4 +107,90 @@ describe('material-tree', () => {
     expect(load).toHaveReceivedEventTimes(1);
     expect(load.events[0].detail.value).toBe('lazy');
   });
+
+  const answers = async (page: any, ...list: unknown[]) => page.evaluate((list: any[]) => {
+    window.fetch = async () => {
+      const body = list.shift();
+      return new Response(JSON.stringify(body), { status: body.error ? 500 : 200 });
+    };
+  }, list);
+
+  it('tells that the children could not be loaded, and loads them on the next try', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-tree src="/children/">
+        <material-tree-item value="1" label="Parts" has-children></material-tree-item>
+      </material-tree>`);
+    await answers(page, { error: 'no' }, [{ value: '2', label: 'Bolt' }]);
+    const state = () => page.evaluate(() => {
+      const item = document.querySelector('material-tree-item') as any;
+      return [item.expanded, item.hasChildren, item.getAttribute('aria-busy'),
+        item.shadowRoot.querySelector('[role=alert]')?.textContent ?? '', item.children.length];
+    });
+    const item = await page.find('material-tree-item');
+    await item.press('ArrowRight');
+    await page.waitForChanges();
+    expect(await state()).toEqual([false, true, null, 'The items could not be loaded', 0]);
+    await item.press('ArrowRight');
+    await page.waitForChanges();
+    await page.waitForChanges();
+    expect(await state()).toEqual([true, true, null, '', 1]);
+  });
+
+  it('a disabled item is not checked with its parent, opened or activated', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-tree selectable src="/children/">
+        <material-tree-item value="1" label="Parts" has-children checked></material-tree-item>
+        <material-tree-item value="9" label="Closed" has-children disabled></material-tree-item>
+      </material-tree>`);
+    await answers(page, [{ value: '2', label: 'Bolt' }, { value: '3', label: 'Nut', disabled: true }]);
+    const activated = await page.spyOnEvent('materialTreeActivate');
+    const tree = await page.find('material-tree');
+    const item = await page.find('material-tree-item');
+    const state = () => page.evaluate(() =>
+      Array.from(document.querySelectorAll('material-tree-item')).map((i) => i.getAttribute('aria-checked')));
+    await item.press('ArrowRight');
+    await page.waitForChanges();
+    await page.waitForChanges();
+    expect(await state()).toEqual(['mixed', 'true', 'false', 'false']);
+    await item.press('Space');
+    await page.waitForChanges();
+    expect(await state()).toEqual(['false', 'false', 'false', 'false']);
+    await item.press('Space');
+    await page.waitForChanges();
+    expect(await state()).toEqual(['mixed', 'true', 'false', 'false']);
+    expect(await tree.callMethod('getSelected')).toEqual(['2']);
+
+    const closed = await page.find('material-tree-item[value="9"]');
+    await closed.press('ArrowRight');
+    await closed.press('Enter');
+    await page.waitForChanges();
+    expect(await closed.getProperty('expanded')).toBe(false);
+    expect(activated).not.toHaveReceivedEvent();
+  });
+
+  it('keeps the focus on the branch that closes, and finds items by typing', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-tree selectable>
+        <material-tree-item value="1" label="Parts" expanded>
+          <material-tree-item value="2" label="Bolt M6"></material-tree-item>
+          <material-tree-item value="3" label="Bolt M8"></material-tree-item>
+        </material-tree-item>
+        <material-tree-item value="4" label="Tools"></material-tree-item>
+      </material-tree>`);
+    const at = () => page.evaluate(() => [
+      (document.activeElement as any).label,
+      Array.from(document.querySelectorAll('[tabindex="0"]')).map((i: any) => i.label).join(),
+    ]);
+    await (await page.find('material-tree-item')).focus();
+    await page.keyboard.type('bolt m8');
+    await page.waitForChanges();
+    expect(await at()).toEqual(['Bolt M8', 'Bolt M8']);
+    expect(await (await page.find('material-tree')).callMethod('getSelected')).toEqual([]);
+    await (await page.find('material-tree')).callMethod('collapseAll');
+    await page.waitForChanges();
+    expect(await at()).toEqual(['Parts', 'Parts']);
+  });
 });
