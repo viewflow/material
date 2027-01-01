@@ -6,6 +6,11 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-json-field` undoes edits with Ctrl+Z, and an object or array gets
+  its children back when you return to its type. Escape drops the text that is
+  being typed, a rejected key or number says why, and a form takes the value
+  that still has the focus. Choosing `false` no longer turns a boolean into text.
+
 - `material-masked-field` keeps the caret where you edit, and a phone number
   that starts with the digit of the country code, as `+7 (701)`, can be typed
   and pasted. A complete value has the literals at the end of the mask.

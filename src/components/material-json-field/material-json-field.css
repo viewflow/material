@@ -239,6 +239,7 @@
   color: var(--md-sys-color-on-surface-variant);
 }
 
+.supporting:empty { display: none; }
 .supporting.is-error { color: var(--md-sys-color-error); }
 
 .parse-error {

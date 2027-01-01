@@ -23,7 +23,7 @@ import {
   AttachInternals,
   h,
 } from '@stencil/core';
-import { controlName } from '../../utils/form-events';
+import { controlName, dispatchNativeEvents } from '../../utils/form-events';
 import { gettext } from '../../utils/i18n';
 import { passFocus } from '../../utils/focus';
 
@@ -38,6 +38,9 @@ import { passFocus } from '../../utils/focus';
 // Form-associated: `name` posts the serialized JSON string as ONE field; the
 // output is always valid JSON because edits mutate a live model, not text.
 //
+// Nothing is lost by a wrong key or click: Ctrl+Z takes back an edit, a type
+// gives the children back when it returns, and a rejected key or number says why.
+//
 // Container nodes (objects/arrays) keep stable identity via a WeakMap, so
 // collapse state and focus survive re-renders and structural edits.
 
@@ -47,6 +50,14 @@ type JsonArray = Json[];
 type JsonType = 'string' | 'number' | 'boolean' | 'null' | 'object' | 'array';
 
 const TYPES: JsonType[] = ['string', 'number', 'boolean', 'null', 'object', 'array'];
+
+const HISTORY = 100;
+
+const hasOwn = (obj: object, key: string) => Object.prototype.hasOwnProperty.call(obj, key);
+
+/** An input with text that is not in the model yet. */
+const isDirty = (input?: HTMLInputElement | null): boolean =>
+  !!input && input.localName === 'input' && input.value !== input.dataset.was;
 
 function typeOf(v: Json): JsonType {
   if (v === null) return 'null';
@@ -91,6 +102,8 @@ export class MaterialJsonField {
   @Prop({ attribute: 'aria-label' }) ariaLabel?: string;
 
   @State() rev = 0;
+  /** Why the last edit has not been taken. */
+  @State() rejected = '';
 
   @Event() valueChange!: EventEmitter<{ value: string }>;
 
@@ -102,7 +115,16 @@ export class MaterialJsonField {
   private ids = new WeakMap<object, number>();
   private idSeq = 0;
   private collapsed = new Set<number>();
-  private focusAfter: string | null = null;
+  /** The row, and the controls to look for in it. */
+  private focusAfter: [place: string, ...controls: string[]] | null = null;
+
+  private saved: Json = {};
+  private past: Json[] = [];
+  private future: Json[] = [];
+  /** Children by place and type, while their container has another type. */
+  private stash = new Map<string, Json>();
+  private initial = '{}';
+  private form: HTMLFormElement | null = null;
 
   private idOf(obj: object): number {
     let id = this.ids.get(obj);
@@ -112,6 +134,7 @@ export class MaterialJsonField {
 
   componentWillLoad() {
     passFocus(this.el);
+    this.initial = this.value;
     this.parse(this.value);
     this.syncForm();
   }
@@ -156,6 +179,20 @@ export class MaterialJsonField {
       this.parseError = true;
       if (this.model == null) this.model = {};
     }
+    this.saved = this.copy(this.model);
+    this.past = [];
+    this.future = [];
+    this.stash.clear();
+    this.rejected = '';
+  }
+
+  /** A deep copy; its containers stay open or closed as the ones of `v`. */
+  private copy(v: Json): Json {
+    if (v === null || typeof v !== 'object') return v;
+    const copy: JsonObject | JsonArray = Array.isArray(v) ? [] : {};
+    for (const k of Object.keys(v)) (copy as JsonObject)[k] = this.copy((v as JsonObject)[k]);
+    this.ids.set(copy, this.idOf(v));
+    return copy;
   }
 
   private syncForm() {
@@ -164,7 +201,25 @@ export class MaterialJsonField {
   }
 
   // Commit a model mutation: re-serialize, update prop, post, emit, re-render.
-  private commit() {
+  private commit(keepStash = false) {
+    this.past.push(this.saved);
+    if (this.past.length > HISTORY) this.past.shift();
+    this.future = [];
+    if (!keepStash) this.stash.clear();
+    this.publish();
+  }
+
+  private travel(from: Json[], to: Json[]) {
+    if (!from.length) return;
+    to.push(this.saved);
+    this.model = from.pop()!;
+    this.stash.clear();
+    this.publish();
+  }
+
+  private publish() {
+    this.saved = this.copy(this.model);
+    this.rejected = '';
     const next = JSON.stringify(this.model);
     this.writing = true;
     this.value = next;
@@ -176,7 +231,7 @@ export class MaterialJsonField {
   }
 
   formResetCallback() {
-    const resetValue = this.el.getAttribute('value') || '{}';
+    const resetValue = this.el.getAttribute('value') || this.initial || '{}';
     this.value = resetValue;
     this.parse(resetValue);
     this.collapsed.clear();
@@ -188,7 +243,52 @@ export class MaterialJsonField {
 
   /** Current value as a parsed object (convenience over parsing `value`). */
   @Method()
-  async getJson(): Promise<Json> { return this.model; }
+  async getJson(): Promise<Json> {
+    this.flush();
+    return this.model;
+  }
+
+  formAssociatedCallback(form: HTMLFormElement | null) {
+    this.form?.removeEventListener('formdata', this.handleFormData);
+    this.form = form;
+    form?.addEventListener('formdata', this.handleFormData);
+  }
+
+  // A shortcut can save the form while a value is still being typed.
+  private handleFormData = (e: FormDataEvent) => {
+    if (this.flush() && this.name) e.formData.set(this.name, this.value);
+  };
+
+  /** Take the text of the focused input, as a blur does. */
+  private flush(): boolean {
+    const input = this.el.shadowRoot?.activeElement as HTMLInputElement | null;
+    if (!isDirty(input)) return false;
+    const before = this.value;
+    dispatchNativeEvents(input!, { change: true });
+    return this.value !== before;
+  }
+
+  private reject(input: HTMLInputElement, why: string) {
+    input.value = input.dataset.was!;
+    this.rejected = why;
+  }
+
+  private handleKeyDown = (e: KeyboardEvent) => {
+    const input = e.composedPath()[0] as HTMLInputElement;
+    // The browser undoes what is still being typed.
+    const dirty = isDirty(input);
+    if (e.key === 'Escape' && dirty) {
+      e.preventDefault();
+      e.stopPropagation(); // not for the dialog around
+      input.value = input.dataset.was!;
+    } else if ((e.ctrlKey || e.metaKey) && !e.altKey && !dirty && this.editable()) {
+      const key = e.key.toLowerCase();
+      if (key !== 'z' && key !== 'y') return;
+      e.preventDefault();
+      if (key === 'z' && !e.shiftKey) this.travel(this.past, this.future);
+      else this.travel(this.future, this.past);
+    }
+  };
 
   private editable() { return !this.disabled && !this.readonly; }
 
@@ -201,20 +301,27 @@ export class MaterialJsonField {
   private addChild = (container: JsonObject | JsonArray) => {
     if (Array.isArray(container)) {
       container.push('');
-      this.focusAfter = `${this.idOf(container)}:${container.length - 1}`;
+      this.focusAfter = [`${this.idOf(container)}:${container.length - 1}`, 'input'];
     } else {
       let base = 'key', k = base, i = 1;
-      while (k in container) k = base + ++i;
+      while (hasOwn(container, k)) k = base + ++i;
       container[k] = '';
-      this.focusAfter = `${this.idOf(container)}:key:${k}`;
+      this.focusAfter = [`${this.idOf(container)}:${k}`, 'input'];
     }
     if (container && typeof container === 'object') this.collapsed.delete(this.idOf(container));
     this.commit();
   };
 
   private removeAt = (container: JsonObject | JsonArray, key: string | number) => {
+    const keys = Object.keys(container);
+    const at = keys.indexOf(String(key));
     if (Array.isArray(container)) container.splice(key as number, 1);
     else delete container[key as string];
+    // To the row that takes the place, the one above, or the empty container
+    const rest = Object.keys(container);
+    this.focusAfter = rest.length
+      ? [`${this.idOf(container)}:${rest[Math.min(at, rest.length - 1)]}`, '.del']
+      : [`#${this.idOf(container)}`, '.act'];
     this.commit();
   };
 
@@ -223,6 +330,7 @@ export class MaterialJsonField {
       const i = key as number, j = i + dir;
       if (j < 0 || j >= container.length) return;
       [container[i], container[j]] = [container[j], container[i]];
+      key = j;
     } else {
       const keys = Object.keys(container);
       const i = keys.indexOf(key as string), j = i + dir;
@@ -234,11 +342,17 @@ export class MaterialJsonField {
       for (const k of Object.keys(container)) delete container[k];
       for (const k of keys) container[k] = rebuilt[k];
     }
+    const controls = ['.up:enabled', '.down:enabled'];
+    this.focusAfter = [`${this.idOf(container)}:${key}`, ...(dir < 0 ? controls : controls.reverse())];
     this.commit();
   };
 
-  private renameKey = (obj: JsonObject, oldKey: string, newKey: string) => {
-    if (newKey === oldKey || newKey === '' || newKey in obj) { this.rev++; return; }
+  private renameKey = (obj: JsonObject, oldKey: string, input: HTMLInputElement) => {
+    const newKey = input.value;
+    if (newKey === oldKey) return;
+    if (newKey === '') return this.reject(input, gettext('Please fill out this field.'));
+    if (hasOwn(obj, newKey)) return this.reject(input, `${gettext('Key already exists')}: ${newKey}`);
+    input.dataset.was = newKey;
     const keys = Object.keys(obj);
     const rebuilt: JsonObject = {};
     for (const k of keys) rebuilt[k === oldKey ? newKey : k] = obj[k];
@@ -247,34 +361,40 @@ export class MaterialJsonField {
     this.commit();
   };
 
-  private changeType = (container: Json, key: string | number, to: JsonType) => {
-    const cur = (container as any)[key] as Json;
-    this.setChild(container, key, convert(cur, to));
-    this.commit();
+  private changeType = (container: Json | null, key: string | number | null, to: JsonType) => {
+    const cur = container ? (container as any)[key as string] as Json : this.model;
+    const place = container ? `${this.idOf(container as object)}:${key}` : 'r';
+    if (cur && typeof cur === 'object') this.stash.set(`${place}:${typeOf(cur)}`, cur);
+    const next = this.stash.get(`${place}:${to}`) ?? convert(cur, to);
+    if (container) this.setChild(container, key as string, next); else this.model = next;
+    this.commit(true);
   };
 
-  private changeRootType = (to: JsonType) => {
-    this.model = convert(this.model, to);
-    this.commit();
-  };
-
-  private setLeaf = (container: Json | null, key: string | number, raw: string, t: JsonType) => {
+  private setLeaf = (container: Json | null, key: string | number, input: HTMLInputElement | HTMLSelectElement, t: JsonType) => {
+    const raw = input.value;
+    if (raw === input.dataset.was) return;
     let v: Json = raw;
+    if (t === 'boolean') v = raw === 'true';
     if (t === 'number') {
-      const n = Number(raw);
-      if (raw.trim() === '' || !Number.isFinite(n)) { this.rev++; return; } // revert display
-      v = n;
+      v = Number(raw);
+      if (raw.trim() === '' || !Number.isFinite(v)) {
+        return this.reject(input as HTMLInputElement, gettext('Invalid number'));
+      }
     }
+    input.dataset.was = String(v);
     if (container == null) this.model = v; else this.setChild(container, key, v);
     this.commit();
   };
 
   componentDidRender() {
     if (this.focusAfter) {
-      const target = this.el.shadowRoot?.querySelector(`[data-focus="${this.focusAfter}"]`) as HTMLElement | null;
+      const [place, ...controls] = this.focusAfter;
+      this.focusAfter = null;
+      const row = Array.from(this.el.shadowRoot!.querySelectorAll<HTMLElement>('.row'))
+        .find(({ dataset }) => dataset.place === place || `#${dataset.id}` === place);
+      const target = controls.map((control) => row?.querySelector<HTMLElement>(control)).find(Boolean);
       target?.focus();
       if (target instanceof HTMLInputElement) target.select();
-      this.focusAfter = null;
     }
   }
 
@@ -301,7 +421,7 @@ export class MaterialJsonField {
     const id = isContainer ? this.idOf(val as object) : 0;
     const open = isContainer && !this.collapsed.has(id);
     const rowKey = `${isContainer ? id : `${container ? this.idOf(container as object) : 'r'}:${key}`}`;
-    const focusId = inObject ? `${this.idOf(container as object)}:key:${key}` : `${container ? this.idOf(container as object) : 'r'}:${key}`;
+    const place = container ? `${this.idOf(container as object)}:${key}` : 'r';
     const ed = this.editable();
 
     const canUp = keys ? (index as number) > 0 : false;
@@ -309,6 +429,7 @@ export class MaterialJsonField {
 
     const row = (
       <div class={{ row: true, container: isContainer }} key={rowKey}
+           data-place={place} data-id={isContainer ? id : undefined}
            style={{ '--depth': String(depth) }}>
         {isContainer ? (
           <button type="button" class="chevron" aria-expanded={String(open)}
@@ -325,10 +446,10 @@ export class MaterialJsonField {
           <span class="rootkey">{gettext('root')}</span>
         ) : inObject ? (
           ed ? (
-            <input class="k" value={key as string} data-focus={focusId}
+            <input class="k" value={key as string} data-was={key as string}
                    aria-label={gettext('Key')}
                    onChange={(e) => this.renameKey(container as JsonObject, key as string,
-                     (e.target as HTMLInputElement).value)} />
+                     e.target as HTMLInputElement)} />
           ) : (
             <span class="k static">{key}</span>
           )
@@ -342,8 +463,7 @@ export class MaterialJsonField {
           <select class="type" aria-label={gettext('Type')}
                   onChange={(e) => {
                     const to = (e.target as HTMLSelectElement).value as JsonType;
-                    if (isRoot) this.changeRootType(to);
-                    else this.changeType(container as Json, key as string | number, to);
+                    this.changeType(container, key, to);
                   }}>
             {TYPES.map((tt) => <option value={tt} selected={tt === t}>{tt}</option>)}
           </select>
@@ -353,16 +473,16 @@ export class MaterialJsonField {
 
         {/* value editor for primitives */}
         {t === 'string' && (ed
-          ? <input class="v cell-edit" value={val as string} aria-label={gettext('Value')}
-              onChange={(e) => this.setLeaf(container, key as any, (e.target as HTMLInputElement).value, 'string')} />
+          ? <input class="v cell-edit" value={val as string} data-was={val as string} aria-label={gettext('Value')}
+              onChange={(e) => this.setLeaf(container, key as any, e.target as HTMLInputElement, 'string')} />
           : <span class="v static str">"{val as string}"</span>)}
         {t === 'number' && (ed
-          ? <input class="v cell-edit num" inputMode="decimal" value={String(val)} aria-label={gettext('Value')}
-              onChange={(e) => this.setLeaf(container, key as any, (e.target as HTMLInputElement).value, 'number')} />
+          ? <input class="v cell-edit num" inputMode="decimal" value={String(val)} data-was={String(val)} aria-label={gettext('Value')}
+              onChange={(e) => this.setLeaf(container, key as any, e.target as HTMLInputElement, 'number')} />
           : <span class="v static num">{String(val)}</span>)}
         {t === 'boolean' && (ed
           ? <select class="v bool" aria-label={gettext('Value')}
-              onChange={(e) => this.setLeaf(container, key as any, (e.target as HTMLSelectElement).value, 'boolean')}>
+              onChange={(e) => this.setLeaf(container, key as any, e.target as HTMLSelectElement, 'boolean')}>
               <option value="true" selected={val === true}>true</option>
               <option value="false" selected={val === false}>false</option>
             </select>
@@ -382,11 +502,11 @@ export class MaterialJsonField {
                       onClick={() => this.addChild(val as JsonObject | JsonArray)}>add</button>
             )}
             {!isRoot && (
-              <button type="button" class="act" aria-label={gettext('Move up')} disabled={!canUp}
+              <button type="button" class="act up" aria-label={gettext('Move up')} disabled={!canUp}
                       onClick={() => this.move(container as any, key as any, -1)}>arrow_upward</button>
             )}
             {!isRoot && (
-              <button type="button" class="act" aria-label={gettext('Move down')} disabled={!canDown}
+              <button type="button" class="act down" aria-label={gettext('Move down')} disabled={!canDown}
                       onClick={() => this.move(container as any, key as any, 1)}>arrow_downward</button>
             )}
             {!isRoot && (
@@ -416,7 +536,7 @@ export class MaterialJsonField {
   render() {
     const subText = this.error ? this.errorText : (this.parseError ? gettext('Invalid JSON') : this.helpText);
     return (
-      <Host>
+      <Host onKeyDown={this.handleKeyDown}>
         {this.label && <span class="field-label" id="label">{this.label}</span>}
         <div class={{ tree: true, error: this.error || this.parseError, disabled: this.disabled }}
              role="group"
@@ -427,6 +547,7 @@ export class MaterialJsonField {
             ? <div class="parse-error">{gettext('Invalid JSON')}</div>
             : this.rows(this.model, 0, null, null)}
         </div>
+        <span class="supporting is-error" role="alert">{this.rejected}</span>
         {subText && (
           <span class={{ 'supporting': true, 'is-error': !!(this.error || this.parseError) }} id="description">
             {subText}<slot name="help-link" />
