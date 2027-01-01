@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- In a `material-list` without selection, the link of a `material-list-item`
+  with `href` takes the focus, not the item around it, so screen readers
+  announce a link. `aria-current` of an `active` item is on the link too.
 - `material-stepper` goes to the first step with an invalid control when the
   form is sent, shows all errors of a step at once, and removes the error of a
   step when it is fixed. In `linear` mode a click on a header ahead validates

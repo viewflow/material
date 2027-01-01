@@ -95,6 +95,14 @@ export class MaterialListItem {
   @Event({ bubbles: true, composed: true })
   materialListItemActivate!: EventEmitter<{ value?: string; checked?: boolean }>;
 
+  private link?: HTMLAnchorElement;
+
+  componentWillLoad() {
+    // The link is what has the focus, so that it is announced as a link.
+    this.el.focus = (options) =>
+      this.link ? this.link.focus(options) : HTMLElement.prototype.focus.call(this.el, options);
+  }
+
   /** True when the light DOM has real headline content for the default
    *  slot — an unslotted element or non-whitespace text. */
   private hasDefaultContent(): boolean {
@@ -195,6 +203,7 @@ export class MaterialListItem {
     // retargets to it).
     if (e.target !== this.el) return;
     if (e.key === 'Enter') {
+      if (this.link) return; // the browser clicks it
       e.preventDefault();
       if (this.href) {
         (this.el.shadowRoot?.querySelector('a') as HTMLAnchorElement | null)?.click();
@@ -283,15 +292,18 @@ export class MaterialListItem {
     const sel = list?.getAttribute('selection');
     const selectable = sel === 'single' || sel === 'multi';
     const role = selectable ? 'option' : 'listitem';
+    const linked = !!this.href && !selectable;
+    const tabindex = !this.disabled && this.tabbable ? 0 : -1;
+    const current = this.active ? 'true' : null;
     const ariaSelected = selectable ? (this.selected ? 'true' : 'false') : null;
 
     return (
       <Host
         role={role}
         aria-selected={ariaSelected}
-        aria-current={this.active ? 'true' : null}
+        aria-current={linked ? null : current}
         aria-disabled={this.disabled ? 'true' : null}
-        tabindex={this.disabled ? -1 : this.tabbable ? 0 : -1}
+        tabindex={linked ? null : tabindex}
         onClick={this.handleClick}
         onKeyDown={this.handleKeyDown}
       >
@@ -300,7 +312,10 @@ export class MaterialListItem {
             <a
               href={this.href}
               class="link"
-              tabIndex={-1}
+              tabIndex={linked ? tabindex : -1}
+              aria-current={linked ? current : null}
+              aria-disabled={linked && this.disabled ? 'true' : null}
+              ref={(el) => (this.link = linked ? el : undefined)}
             >
               {inner}
             </a>

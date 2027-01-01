@@ -141,4 +141,40 @@ describe('material-list-item', () => {
     );
     expect(slotted).toEqual(['0.38', '1']);
   });
+
+  it('with href the link has the focus, the keys of the list, and the role', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-list>
+        <material-list-item label="One" href="#one"></material-list-item>
+        <material-list-item label="Two" href="#two" active></material-list-item>
+        <material-list-item label="Off" href="#off" disabled></material-list-item>
+        <material-list-item label="Plain"></material-list-item>
+      </material-list>
+      <input>`);
+    const activated = await page.spyOnEvent('materialListItemActivate');
+    const focused = async () => {
+      const tree = await (page as any).accessibility.snapshot({ interestingOnly: false });
+      const find = (node: any): any => node.focused && node.role !== 'RootWebArea' ? node
+        : (node.children ?? []).map(find).find(Boolean);
+      const { role, name } = find(tree);
+      return [role, name];
+    };
+    await page.keyboard.press('Tab');
+    expect(await focused()).toEqual(['link', 'Two']); // the active one
+    expect(await page.$eval('[active]', (el) => [
+      el.getAttribute('role'), el.hasAttribute('tabindex'), el.shadowRoot!.activeElement!.getAttribute('aria-current'),
+    ])).toEqual(['listitem', false, 'true']);
+    await page.keyboard.press('Home');
+    expect(await focused()).toEqual(['link', 'One']);
+    await page.keyboard.press('Enter');
+    await page.waitForChanges();
+    expect(await page.evaluate(() => location.hash)).toBe('#one');
+    expect(activated).toHaveReceivedEventTimes(1);
+    await page.keyboard.press('ArrowUp');
+    expect(await focused()).toEqual(['listitem', 'Plain']);
+    await page.keyboard.press('ArrowDown');
+    await page.keyboard.press('Tab'); // one stop for the whole list
+    expect(await page.evaluate(() => document.activeElement!.localName)).toBe('input');
+  });
 });
