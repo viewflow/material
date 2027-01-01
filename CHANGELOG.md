@@ -6,6 +6,11 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-number-field` reads pasted numbers by their marks: `12,50` and
+  `12.50` are 12.5 in every locale. It accepts all minus signs, `(5.00)` for a
+  negative number, currency signs and its own `prefix-text` and `suffix`. Extra
+  decimal places are now an error instead of being rounded.
+
 - `material-split-button` fills the width you give it. The button with the label
   grows, the arrow keeps its size.
 

@@ -41,9 +41,9 @@ export type MaterialNumberFieldVariant = 'filled' | 'outlined';
 //   <material-number-field name="total" label="Total" min="0" step="0.01"
 //                          decimals="2" grouping prefix-text="$"></material-number-field>
 //
-// Out-of-range / unparseable entry follows material-date-field's contract:
-// keep the text, flag `error`, post nothing new — never silently clamp what
-// the user typed. Steppers and ArrowUp/Down do clamp (they generate values).
+// Out-of-range, too precise or unparseable entry follows material-date-field's contract:
+// keep the text, flag `error`, post nothing new — never silently clamp or round
+// what the user typed. Steppers and ArrowUp/Down do clamp (they generate values).
 
 @Component({
   tag: 'material-number-field',
@@ -128,18 +128,23 @@ export class MaterialNumberField {
     return Number.isNaN(n) ? NaN : n;
   }
 
+  private currencyFormat(options?: Intl.NumberFormatOptions): Intl.NumberFormat | undefined {
+    if (!this.currency) return undefined;
+    try {
+      return new Intl.NumberFormat(this.effectiveLocale(), {
+        style: 'currency',
+        currency: this.currency,
+        ...options,
+      });
+    } catch {
+      return undefined; // not a currency code: a plain number
+    }
+  }
+
   private effectiveDecimals(): number {
     if (typeof this.decimals === 'number') return this.decimals;
-    if (this.currency) {
-      try {
-        return new Intl.NumberFormat(this.effectiveLocale(), {
-          style: 'currency',
-          currency: this.currency,
-        }).resolvedOptions().maximumFractionDigits ?? 2;
-      } catch {
-        return 2;
-      }
-    }
+    const currency = this.currencyFormat();
+    if (currency) return currency.resolvedOptions().maximumFractionDigits ?? 2;
     const s = String(this.step);
     const dot = s.indexOf('.');
     return dot < 0 ? 0 : s.length - dot - 1;
@@ -160,55 +165,81 @@ export class MaterialNumberField {
         group: typeof djGroup === 'string' ? djGroup : '',
       };
     }
-    const parts = new Intl.NumberFormat(this.effectiveLocale()).formatToParts(12345.6);
+    // Austria groups prices with a dot, and other numbers with a space.
+    const parts = (this.currencyFormat() ?? new Intl.NumberFormat(this.effectiveLocale()))
+      .formatToParts(12345.6);
     return {
       group: parts.find((p) => p.type === 'group')?.value ?? ',',
       decimal: parts.find((p) => p.type === 'decimal')?.value ?? '.',
     };
   }
 
-  /** Lenient parse of user text: strips group separators and spaces,
-   *  accepts both the locale decimal mark and a plain dot. */
+  /** Lenient parse of user text: a sign or the brackets of accounting, a
+   *  currency sign or the texts of the field around it, and either mark as
+   *  the decimal one. */
   private parse(text: string): number | null {
-    let raw = (text ?? '').trim();
+    let raw = (text ?? '')
+      .replace(/[\u2212\u2012-\u2014\uFE63\uFF0D]/g, '-') // the minus signs
+      .replace(/[\u200E\u200F\u061C]/g, '')
+      .trim();
     if (!raw) return null;
-    if (this.currency) {
-      // Drop the currency symbol/code and any other non-numeric chrome the
-      // formatted string carries ("$", "€", "USD", NBSP padding).
-      raw = raw.replace(/[^0-9+\-.,\s  ']/gu, '').trim();
-      if (!raw) return NaN;
+    for (const own of [this.prefixText?.trim(), this.suffix?.trim()]) {
+      if (own && !/\d/.test(own)) raw = raw.replace(own, ' ');
     }
+    const match = /^(\D*?)([.,]?\d(?:.*\d)?[.,]?)(\D*)$/.exec(raw);
+    if (!match) return NaN;
+    const [, head, number, tail] = match;
+    // The dot of "Rs.500" belongs to the currency.
+    const body = /\p{L}$/u.test(head) ? number.replace(/^\./, '') : number;
+
+    // Around the number: one sign or a pair of brackets, and the currency.
+    const around = (head + '#' + tail).replace(this.currency ? /[\p{L}\p{Sc}.\s]/gu : /[\p{Sc}\s]/gu, '');
+    if (!/^([+-]?#|\(#\))$/.test(around)) return NaN;
+    const sign = around === '#' || around === '+#' ? 1 : -1;
+
+    const plain = this.toPlain(body);
+    return plain === null ? NaN : sign * Number(plain);
+  }
+
+  /** "1,234.50" or "1.234,50" → "1234.50"; null = the marks make no sense. */
+  private toPlain(body: string): string | null {
     const { group, decimal } = this.separators();
-    let s = raw;
-    if (group) s = s.split(group).join('');
-    s = s
-      .replace(/[\s  ]/g, '')
-      .replace(decimal, '.');
-    // A lone comma decimal in a dot-locale (or vice versa) still parses.
-    if (!s.includes('.') && s.includes(',')) s = s.replace(',', '.');
-    if (!/^[+-]?(\d+(\.\d*)?|\.\d+)$/.test(s)) return NaN;
-    return Number(s);
+    let s = body.replace(/[\s'\u2019]/g, '');
+    if (group && !/[.,]/.test(group)) s = s.split(group).join('');
+    if (decimal && !/[.,]/.test(decimal)) s = s.replace(decimal, '.');
+
+    const marks = s.match(/[.,]/g) ?? [];
+    const last = marks[marks.length - 1];
+    let whole = s;
+    let fraction = '';
+    if (last && (marks.length === 1 ? !this.isGroup(s, last, group) : marks[0] !== last)) {
+      const at = s.lastIndexOf(last);
+      whole = s.slice(0, at);
+      fraction = s.slice(at + 1);
+    }
+    // Thousands, or the lakhs of India.
+    if (/[.,]/.test(whole)) {
+      if (!/^\d{1,3}(?=([.,]))(?:\1\d{2,3})*\1\d{3}$/.test(whole)) return null;
+      whole = whole.replace(/[.,]/g, '');
+    }
+    return /^\d*$/.test(whole) && /^\d*$/.test(fraction) ? `${whole || 0}.${fraction || 0}` : null;
+  }
+
+  /** Whether the only mark of "1,250" is the one of thousands. */
+  private isGroup(s: string, mark: string, group: string): boolean {
+    if (mark !== group || !/^[1-9]\d{0,2}[.,]\d{3}$/.test(s)) return false;
+    // Without grouping the field itself writes a decimal dot.
+    return mark !== '.' || this.grouping || !!this.currency || this.effectiveDecimals() < 3;
   }
 
   private format(n: number | null): string {
     if (n === null || Number.isNaN(n)) return '';
     const decimals = this.effectiveDecimals();
-    if (this.currency) {
-      try {
-        return new Intl.NumberFormat(this.effectiveLocale(), {
-          style: 'currency',
-          currency: this.currency,
-          minimumFractionDigits: decimals,
-          maximumFractionDigits: decimals,
-        }).format(n);
-      } catch { /* unknown code - fall through to plain */ }
-    }
+    const digits = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
+    const currency = this.currencyFormat(digits);
+    if (currency) return currency.format(n);
     if (!this.grouping) return n.toFixed(decimals);
-    return new Intl.NumberFormat(this.effectiveLocale(), {
-      minimumFractionDigits: decimals,
-      maximumFractionDigits: decimals,
-      useGrouping: true,
-    }).format(n);
+    return new Intl.NumberFormat(this.effectiveLocale(), { ...digits, useGrouping: true }).format(n);
   }
 
   private roundToStep(n: number): number {
@@ -238,6 +269,11 @@ export class MaterialNumberField {
     if (n === null || Number.isNaN(n)) {
       this.error = true;
       this.liveError = this.invalidLabel || gettext('Invalid number');
+      return;
+    }
+    if (this.roundToStep(n) !== n) {
+      this.error = true;
+      this.liveError = this.invalidLabel || `${gettext('Maximum decimal places')}: ${this.effectiveDecimals()}`;
       return;
     }
     if ((this.min !== undefined && n < this.min) || (this.max !== undefined && n > this.max)) {
