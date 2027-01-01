@@ -587,11 +587,6 @@ describe('material-autocomplete', () => {
     let input = await page.find('material-autocomplete >>> #input');
     expect(input.getAttribute('aria-required')).toBe('true');
 
-    // material-autocomplete doesn't expose its own checkValidity()/
-    // reportValidity() @Method() (no Methods table in the readme) — it only
-    // calls internals.setValidity(). A form-associated element's validity
-    // still folds into the enclosing <form>'s aggregate checkValidity(),
-    // which is the contract this component actually implements.
     const formIsValid = () =>
       page.evaluate(() => (document.getElementById('f') as HTMLFormElement).checkValidity());
 
@@ -605,5 +600,138 @@ describe('material-autocomplete', () => {
     await page.waitForChanges();
 
     expect(await formIsValid()).toBe(true);
+  });
+
+  // What the page sees of the field
+  const state = (page: any) => page.evaluate(() => {
+    const host = document.querySelector('material-autocomplete') as any;
+    const root = host.shadowRoot!;
+    const marked = root.querySelector('#input').getAttribute('aria-activedescendant');
+    return {
+      value: host.value,
+      text: root.querySelector('#input').value,
+      status: root.querySelector('.status')?.textContent ?? '',
+      marked: marked && root.getElementById(marked).querySelector('.row-label').textContent,
+    };
+  });
+  const press = async (page: any, ...keys: string[]) => {
+    for (const key of keys) {
+      await page.keyboard.press(key);
+      await page.waitForChanges();
+    }
+  };
+
+  it('says that the results could not be loaded, and tries again', async () => {
+    const page = await newE2EPage();
+    await page.setContent('<material-autocomplete src="/cities"></material-autocomplete>');
+    await page.evaluate(() => {
+      const w = window as any;
+      w.replies = [
+        new Response('{"detail": "No"}', { status: 403 }),
+        Response.json({ detail: 'Sign in' }),
+        Response.json([{ id: '1', text: 'Berlin' }]),
+      ];
+      w.fetch = async () => w.replies.shift();
+    });
+    await clickAutocompleteInput(page);
+    await settle(page);
+    expect((await state(page)).status).toBe('The results could not be loaded');
+    await press(page, 'ArrowDown');
+    await settle(page);
+    expect((await state(page)).status).toBe('The results could not be loaded');
+    await press(page, 'ArrowDown');
+    await settle(page);
+    expect(await state(page)).toMatchObject({ status: '', marked: 'Berlin' });
+  });
+
+  it('a failed next page keeps the rows and is not asked for in a loop', async () => {
+    const page = await newE2EPage();
+    await page.setContent('<material-autocomplete src="/cities"></material-autocomplete>');
+    await page.evaluate(() => {
+      const w = window as any;
+      w.calls = 0;
+      w.fetch = async () => (w.calls++
+        ? new Response('', { status: 500 })
+        : Response.json({ results: [{ id: '1', text: 'Berlin' }], pagination: { more: true } }));
+    });
+    await clickAutocompleteInput(page);
+    await settle(page, 300);
+    expect(await state(page)).toMatchObject({ status: 'The results could not be loaded', marked: 'Berlin' });
+    expect(await page.evaluate(() => (window as any).calls)).toBe(2);
+  });
+
+  const COLORS = `
+    <material-option value="r">Red</material-option>
+    <material-option value="g" disabled>Green</material-option>
+    <material-option value="b" supporting-text="like the sky">Blue</material-option>`;
+
+  it.each(['Tab', 'Enter'])('deleting the text and %s clears a single value, Escape does not', async (key) => {
+    const page = await newE2EPage();
+    await page.setContent(`<material-autocomplete value="r">${COLORS}</material-autocomplete><button>x</button>`);
+    const changes = await page.spyOnEvent('valueChange');
+    await page.evaluate(() => (document.querySelector('material-autocomplete') as HTMLElement).focus());
+    await press(page, 'Backspace', 'Escape');
+    expect(await state(page)).toMatchObject({ value: 'r', text: 'Red' });
+    await page.evaluate(() => document.querySelector('material-autocomplete')!
+      .shadowRoot!.querySelector<HTMLInputElement>('#input')!.select());
+    await press(page, 'Backspace', key);
+    expect(await state(page)).toMatchObject({ value: '', text: '' });
+    expect(changes).toHaveReceivedEventTimes(1);
+  });
+
+  it('skips disabled options, and Enter needs a highlighted one', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<material-autocomplete multiple>${COLORS}</material-autocomplete>`);
+    await clickAutocompleteInput(page);
+    await page.waitForChanges();
+    expect((await state(page)).marked).toBe('Red');
+    await press(page, 'ArrowDown');
+    expect((await state(page)).marked).toBe('Blue');
+    await press(page, 'ArrowDown');
+    expect((await state(page)).marked).toBe('Red');
+    await press(page, 'ArrowUp');
+    expect((await state(page)).marked).toBe('Blue');
+    await page.keyboard.type('e');
+    await press(page, 'Enter');
+    expect((await state(page)).value).toBe('');
+  });
+
+  it('finds options by their supporting text', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<material-autocomplete>${COLORS}</material-autocomplete>`);
+    await clickAutocompleteInput(page);
+    await page.keyboard.type('sky');
+    await page.waitForChanges();
+    expect((await state(page)).marked).toBe('Blue');
+  });
+
+  it('shows the label of an option that comes from JS, also later', async () => {
+    const page = await newE2EPage();
+    await page.setContent('<material-autocomplete value="7"></material-autocomplete>');
+    for (const label of ['Seven', 'VII']) {
+      await page.evaluate((text: string) => {
+        (document.querySelector('material-autocomplete') as any).options = [{ value: '7', label: text }];
+      }, label);
+      await page.waitForChanges();
+      expect((await state(page)).text).toBe(label);
+    }
+  });
+
+  it('a missing value shows its message in the field until something is picked', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`<form><material-autocomplete name="x" required>${COLORS}</material-autocomplete></form>`);
+    const shown = () => page.evaluate(() => {
+      const root = document.querySelector('material-autocomplete')!.shadowRoot!;
+      return [root.querySelector('#input')!.getAttribute('aria-invalid'), root.querySelector('#description')?.textContent];
+    });
+    await page.evaluate(() => document.forms[0].requestSubmit());
+    await page.waitForChanges();
+    expect(await shown()).toEqual(['true', 'Please select an option']);
+    expect(await page.evaluate(() => document.activeElement!.localName)).toBe('material-autocomplete');
+    await clickAutocompleteInput(page);
+    await page.waitForChanges();
+    await clickAutocompleteRow(page, 0);
+    await page.waitForChanges();
+    expect(await shown()).toEqual(['false', null]);
   });
 });

@@ -6,6 +6,11 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-autocomplete` says when its `src` could not be loaded instead of “No
+  results”, and ArrowDown tries again. Deleting the text clears a single value.
+  Labels come from the `options` property too, the search looks at the
+  supporting text, and a missing required value shows its message in the field.
+
 - Number, masked, date, time and datetime fields no longer let a form go with a
   text that has an error, and Enter sends the value you have just typed. The
   error goes as soon as the text is right. A form reset brings back the first

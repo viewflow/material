@@ -49,6 +49,7 @@ toggle and posts one form entry per value (`request.POST.getlist(name)`).
 | `helpText`       | `help-text`        |                                                                                                                            | `string \| undefined`               | `undefined`  |
 | `label`          | `label`            |                                                                                                                            | `string \| undefined`               | `undefined`  |
 | `leadingIcon`    | `leading-icon`     |                                                                                                                            | `string \| undefined`               | `undefined`  |
+| `loadErrorLabel` | `load-error-label` | What the list says when `src` cannot be read.                                                                              | `string`                            | `''`         |
 | `loadingLabel`   | `loading-label`    |                                                                                                                            | `string`                            | `''`         |
 | `minChars`       | `min-chars`        | Minimum typed characters before `src` is queried (0 = fetch on open).                                                      | `number`                            | `0`          |
 | `multiple`       | `multiple`         | Chips + toggling options; posts one form entry per value.                                                                  | `boolean`                           | `false`      |
@@ -73,6 +74,30 @@ toggle and posts one form entry per value (`request.POST.getlist(name)`).
 | `materialSearch` |             | `CustomEvent<{ query: string; }>`                   |
 | `openChange`     |             | `CustomEvent<{ open: boolean; }>`                   |
 | `valueChange`    |             | `CustomEvent<{ value: string; values: string[]; }>` |
+
+
+## Methods
+
+### `checkValidity() => Promise<boolean>`
+
+Constraint validation, like a native input.
+
+#### Returns
+
+Type: `Promise<boolean>`
+
+
+
+### `reportValidity() => Promise<boolean>`
+
+Constraint validation. An invalid result shows in the field instead of the
+native bubble.
+
+#### Returns
+
+Type: `Promise<boolean>`
+
+
 
 
 ## Slots

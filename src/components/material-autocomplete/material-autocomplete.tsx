@@ -16,6 +16,8 @@ import {
   Event,
   EventEmitter,
   Host,
+  Listen,
+  Method,
   Prop,
   State,
   Watch,
@@ -30,6 +32,7 @@ import { gettext } from '../../utils/i18n';
 import { trackAnchored } from '../../utils/anchor-position';
 import { Ripple } from '../../utils/ripple';
 import { passFocus } from '../../utils/focus';
+import { defineValiditySurface, handleInvalidEvent } from '../../utils/native-validation';
 
 export type MaterialAutocompleteVariant = 'filled' | 'outlined';
 
@@ -39,7 +42,7 @@ const VALUE_SEP = '\x1f';
 // MD3 autocomplete — an editable combobox over the select's anatomy. Single
 // mode commits one option; `multiple` renders chips and toggles options.
 // Strict by default: only option values commit, free text reverts on blur
-// (it is an FK picker, not a text input).
+// (it is an FK picker, not a text input), and an emptied input clears the value.
 //
 // Options come from any of three sources:
 //   1. Slotted <material-option> elements — the same declarative markup as
@@ -134,6 +137,8 @@ export class MaterialAutocomplete {
 
   @Prop() noResultsLabel = '';
   @Prop() loadingLabel = '';
+  /** What the list says when `src` cannot be read. */
+  @Prop() loadErrorLabel = '';
   @Prop() clearLabel = '';
   @Prop() openLabel = '';
 
@@ -141,6 +146,9 @@ export class MaterialAutocomplete {
   @State() inputText = '';
   @State() highlightedIndex = -1;
   @State() loading = false;
+  @State() failed = false;
+  @State() private nativeError = false;
+  @State() private nativeErrorText = '';
   @State() remoteOptions: AutocompleteOption[] = [];
   @State() slotRevision = 0; // bump to re-read slotted options
 
@@ -175,9 +183,11 @@ export class MaterialAutocomplete {
       this.value = this.values.join(VALUE_SEP);
     }
     this.readSlottedOptions();
+    this.cacheLabels(this.options);
   }
 
   connectedCallback() {
+    defineValiditySurface(this.el, this.internals);
     this.syncFormValue();
     this.mirrorValuesAttr();
   }
@@ -197,7 +207,7 @@ export class MaterialAutocomplete {
     this.syncPopup();
     // A small page may leave no scrollbar to reach the next one.
     const list = this.popupEl;
-    if (this.open && this.nextPage && !this.loading && list && list.scrollHeight <= list.clientHeight) {
+    if (this.open && this.nextPage && !this.loading && !this.failed && list && list.scrollHeight <= list.clientHeight) {
       requestAnimationFrame(this.loadMore);
     }
   }
@@ -251,6 +261,7 @@ export class MaterialAutocomplete {
       this.value = this.defaultValue;
     }
     this.setInput(this.multiple ? '' : this.labelFor(this.value));
+    this.nativeError = false;
   }
 
   formStateRestoreCallback(state: string | null) {
@@ -271,6 +282,38 @@ export class MaterialAutocomplete {
   }
 
   private syncFormValue() {
+    this.syncValidity();
+    if (!this.internals.validity?.valueMissing) this.nativeError = false;
+  }
+
+  private suppressInvalid = false;
+
+  /** Constraint validation, like a native input. */
+  @Method()
+  async checkValidity(): Promise<boolean> {
+    this.suppressInvalid = true;
+    const valid = this.internals.checkValidity();
+    this.suppressInvalid = false;
+    return valid;
+  }
+
+  /** Constraint validation. An invalid result shows in the field instead of the
+   *  native bubble. */
+  @Method()
+  async reportValidity(): Promise<boolean> {
+    return this.internals.reportValidity();
+  }
+
+  @Listen('invalid')
+  handleInvalid(e: Event) {
+    const report = handleInvalidEvent(e, this.el, this.internals, this.suppressInvalid);
+    if (!report) return;
+    this.nativeError = true;
+    this.nativeErrorText = report.message;
+    if (report.shouldFocus) this.inputEl?.focus();
+  }
+
+  private syncValidity() {
     if (this.disabled) {
       this.internals.setFormValue(null);
       this.internals.setValidity({});
@@ -317,7 +360,7 @@ export class MaterialAutocomplete {
       supportingText: o.supportingText,
       disabled: !!o.disabled,
     }));
-    for (const o of this.slottedOptions) this.labelCache.set(o.value, o.label);
+    this.cacheLabels(this.slottedOptions);
     // Selected markers seed value state on first read (server-rendered form),
     // and are what a form reset returns to.
     const marked = nodes.filter((o) => o.selected).map((o) => o.value);
@@ -330,6 +373,16 @@ export class MaterialAutocomplete {
         this.defaultValue = marked[0];
       }
     }
+  }
+
+  private cacheLabels(options: AutocompleteOption[] = []) {
+    for (const o of options) this.labelCache.set(o.value, o.label);
+  }
+
+  @Watch('options')
+  onOptionsChange() {
+    this.cacheLabels(this.options);
+    this.refreshInputFromValue();
   }
 
   private handleSlotChange = () => {
@@ -352,7 +405,11 @@ export class MaterialAutocomplete {
     const q = this.query().toLowerCase();
     const all = this.staticOptions();
     if (!q) return all;
-    return all.filter((o) => o.label.toLowerCase().includes(q));
+    return all.filter((o) => this.matches(o, q));
+  }
+
+  private matches(o: AutocompleteOption, q: string): boolean {
+    return [o.label, o.supportingText].some((text) => text?.toLowerCase().includes(q));
   }
 
   private labelFor(v: string): string {
@@ -366,6 +423,7 @@ export class MaterialAutocomplete {
     this.abortCtl?.abort();
     this.abortCtl = undefined;
     this.loading = loading;
+    this.failed = false;
     this.everFetched = false;
     this.nextPage = undefined;
     this.advanceOnLoad = false;
@@ -397,6 +455,7 @@ export class MaterialAutocomplete {
     this.abortCtl?.abort();
     const ctl = (this.abortCtl = new AbortController());
     this.loading = true;
+    this.failed = false;
     this.everFetched = true;
     try {
       const url = new URL(this.src!, document.baseURI);
@@ -409,21 +468,22 @@ export class MaterialAutocomplete {
       if (!res.ok) throw new Error(res.statusText);
       const data = await res.json();
       if (ctl.signal.aborted) return;
-      const items: unknown[] = Array.isArray(data) ? data : (data?.results ?? []);
+      const items: unknown[] = Array.isArray(data) ? data : data.results;
       const rows = items.map((raw) => this.normalizeItem(raw));
-      for (const o of rows) this.labelCache.set(o.value, o.label);
+      this.cacheLabels(rows);
       const start = page === 1 ? 0 : this.remoteOptions.length;
       this.remoteOptions = start ? [...this.remoteOptions, ...rows] : rows;
       this.nextPage = rows.length > 0 && data?.pagination?.more === true ? page + 1 : undefined;
       if (page === 1) this.highlightedIndex = this.firstHighlight(rows);
-      else if (this.advanceOnLoad && rows.length && this.highlightedIndex === start - 1) {
-        this.highlightedIndex = start;
+      else if (this.advanceOnLoad && this.nextEnabled(this.highlightedIndex, 1) >= start) {
+        this.highlightedIndex = this.nextEnabled(this.highlightedIndex, 1);
         this.scrollHighlightedIntoView();
       }
     } catch {
       if (!ctl.signal.aborted) {
+        // The next opening, scroll or ArrowDown tries again.
+        this.failed = true;
         this.everFetched = false;
-        this.nextPage = undefined;
       }
     } finally {
       if (this.abortCtl === ctl) {
@@ -449,8 +509,22 @@ export class MaterialAutocomplete {
 
   // While typing a multi-select filter, the first Down enters the results.
   private firstHighlight(rows: AutocompleteOption[]) {
-    if (!rows.length) return -1;
-    return this.multiple && this.query() && !this.advanceOnLoad ? -1 : 0;
+    if (this.multiple && this.query() && !this.advanceOnLoad) return -1;
+    if (this.isCleared()) return -1; // Enter would pick what nobody asked for
+    return rows.findIndex((o) => !o.disabled);
+  }
+
+  /** The next row after `from` that can be picked, or -1. */
+  private nextEnabled(from: number, delta: 1 | -1): number {
+    const rows = this.displayedOptions();
+    let i = from + delta;
+    while (rows[i]?.disabled) i += delta;
+    return rows[i] ? i : -1;
+  }
+
+  /** The text of a single value is deleted. */
+  private isCleared(): boolean {
+    return !this.multiple && this.dirty && !this.inputText.trim();
   }
 
   private setOpen(open: boolean) {
@@ -559,6 +633,14 @@ export class MaterialAutocomplete {
     this.inputEl?.focus();
   };
 
+  /** Leave the input: an empty one clears the value. */
+  private settleInput() {
+    const cleared = this.isCleared() && !!this.value;
+    if (cleared) this.value = '';
+    this.revertInput();
+    if (cleared) this.emitChange();
+  }
+
   /** Discard uncommitted text (single reverts to the committed label). */
   private revertInput() {
     if (this.multiple) this.setInput('');
@@ -594,7 +676,7 @@ export class MaterialAutocomplete {
     if (next && this.el.shadowRoot?.contains(next)) return;
     if (next && this.el.contains(next)) return;
     this.setOpen(false);
-    this.revertInput();
+    this.settleInput();
   };
 
   private handleKeyDown = (e: KeyboardEvent) => {
@@ -609,18 +691,20 @@ export class MaterialAutocomplete {
           this.setOpen(true);
           return;
         }
+        const delta = e.key === 'ArrowDown' ? 1 : -1;
         if (!displayed.length) {
-          this.advanceOnLoad = this.loading && e.key === 'ArrowDown';
+          if (delta > 0 && this.failed) this.fetchRemote(this.query());
+          this.advanceOnLoad = this.loading && delta > 0;
           return;
         }
-        const delta = e.key === 'ArrowDown' ? 1 : -1;
-        if (delta > 0 && this.nextPage && this.highlightedIndex === displayed.length - 1) {
+        let next = this.nextEnabled(this.highlightedIndex, delta);
+        if (next < 0 && delta > 0 && this.nextPage) {
           this.advanceOnLoad = true;
           if (!this.loading) this.fetchRemote(this.query(), this.nextPage);
           return;
         }
-        const from = this.highlightedIndex < 0 ? (delta > 0 ? -1 : 0) : this.highlightedIndex;
-        this.highlightedIndex = (from + delta + displayed.length) % displayed.length;
+        if (next < 0) next = this.nextEnabled(delta > 0 ? -1 : displayed.length, delta);
+        this.highlightedIndex = next;
         this.scrollHighlightedIntoView();
         return;
       }
@@ -632,7 +716,7 @@ export class MaterialAutocomplete {
           if (this.highlightedIndex < 0) {
             if (displayed.length !== 1 || this.nextPage) return;
             if (this.inputEl?.selectionStart !== this.inputText.length) return;
-            if (displayed[0].label.toLowerCase().includes(this.query().toLowerCase() + ' ')) return;
+            if (this.matches(displayed[0], `${this.query().toLowerCase()} `)) return;
           }
         } else if (!this.open) {
           // Native parity: Enter in a closed field submits the surrounding
@@ -641,7 +725,12 @@ export class MaterialAutocomplete {
           return;
         }
         e.preventDefault();
-        const o = displayed[Math.max(0, this.highlightedIndex)];
+        if (this.isCleared() && this.highlightedIndex < 0) {
+          this.setOpen(false);
+          this.settleInput();
+          return;
+        }
+        const o = displayed[e.key === ' ' ? Math.max(0, this.highlightedIndex) : this.highlightedIndex];
         if (o && !e.repeat) this.pick(o);
         return;
       }
@@ -655,7 +744,7 @@ export class MaterialAutocomplete {
       }
       case 'Tab': {
         this.setOpen(false);
-        this.revertInput();
+        this.settleInput();
         return;
       }
       case 'Backspace': {
@@ -719,6 +808,7 @@ export class MaterialAutocomplete {
     if (this.src && this.query().length < this.minChars) {
       return gettext('Type at least %s characters').replace('%s', String(this.minChars));
     }
+    if (this.failed) return this.loadErrorLabel || gettext('The results could not be loaded');
     return this.displayedOptions().length ? '' : this.noResultsLabel || gettext('No results');
   }
 
@@ -785,8 +875,9 @@ export class MaterialAutocomplete {
   render() {
     const hasSelection = this.multiple ? this.values.length > 0 : !!this.value;
     const locked = this.disabled || this.readOnly;
-    const tone: FieldTone = this.disabled ? 'disabled' : this.error ? 'error' : 'idle';
-    const subText = this.error ? this.errorText : this.helpText;
+    const error = this.error || this.nativeError;
+    const tone: FieldTone = this.disabled ? 'disabled' : error ? 'error' : 'idle';
+    const subText = error ? this.errorText || (this.nativeError && this.nativeErrorText) : this.helpText;
     // Chips take the place of the placeholder.
     const placeholder = this.multiple && hasSelection ? undefined : this.placeholder;
 
@@ -809,7 +900,7 @@ export class MaterialAutocomplete {
         aria-expanded={this.open ? 'true' : 'false'}
         aria-controls="listbox"
         aria-activedescendant={this.open && this.highlightedIndex >= 0 ? `opt-${this.highlightedIndex}` : undefined}
-        aria-invalid={this.error ? 'true' : 'false'}
+        aria-invalid={error ? 'true' : 'false'}
         aria-describedby={subText ? 'description' : null}
         aria-required={this.required ? 'true' : null}
         onInput={this.handleInput}
@@ -868,7 +959,7 @@ export class MaterialAutocomplete {
             </div>
           ) : input}
         </Field>
-        <Supporting tone={tone} text={subText} alert={this.error} />
+        <Supporting tone={tone} text={subText || undefined} alert={error} />
 
         <Live text={this.open ? this.statusText() || resultCount(this.displayedOptions().length) : ''} />
         {this.renderPopup()}
