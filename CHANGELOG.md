@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- The focus ring of an item in the navigation rail and bar follows the pill, and
+  the labels of `material-switch` have the letter spacing of the typescale.
 - In a `material-list` without selection, the link of a `material-list-item`
   with `href` takes the focus, not the item around it, so screen readers
   announce a link. `aria-current` of an `active` item is on the link too.

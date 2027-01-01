@@ -34,7 +34,6 @@
   margin: 0 calc(-1 * var(--_inset));
   padding: 0.375rem var(--_inset);
   border: 0;
-  border-radius: 0.5rem;
   background: transparent;
   color: var(--md-sys-color-on-surface-variant);
   font: inherit;
@@ -45,17 +44,12 @@
 
 .root:focus { outline: none; }
 
-/* On top of the mark, which would cover the outline of the root itself. */
-.root:focus-visible::after {
+/* The edge of the pill, like the state layer. */
+.root:focus-visible .mark {
   --md-focus-ring-offset: -3px;
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
   outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
   outline-offset: var(--md-focus-ring-offset);
   animation: var(--md-focus-ring-animation);
-  pointer-events: none;
 }
 
 .root:disabled {
@@ -85,7 +79,12 @@
   opacity: 0;
 }
 
-.mark { opacity: 1; }
+.mark {
+  opacity: 1;
+  isolation: isolate;
+}
+
+.mark::before, .mark::after { z-index: -1; } /* under the focus ring */
 
 .mark::before {
   content: '';

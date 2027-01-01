@@ -266,7 +266,7 @@
   font-size: 1rem;
   font-weight: 400;
   line-height: 1.5rem;
-  letter-spacing: 0.03125rem;
+  letter-spacing: var(--md-sys-typescale-body-large-tracking, normal);
   color: var(--md-sys-color-on-surface);
   user-select: none;
   -webkit-user-select: none;
@@ -281,7 +281,7 @@
   font-family: inherit;
   font-size: 0.75rem;
   line-height: 1rem;
-  letter-spacing: 0.025rem;
+  letter-spacing: var(--md-sys-typescale-body-small-tracking, normal);
   color: var(--md-sys-color-on-surface-variant);
 }
 .subtext.error { color: var(--md-sys-color-error); }
