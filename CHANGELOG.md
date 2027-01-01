@@ -6,6 +6,14 @@ year and the week of a release.
 
 ## Unreleased
 
+- Number, masked, date, time and datetime fields no longer let a form go with a
+  text that has an error, and Enter sends the value you have just typed. The
+  error goes as soon as the text is right. A form reset brings back the first
+  value. An `error` from the server does not stop the form.
+
+- `material-date-range-field` opens with Enter, Space and ↓, and can be
+  `required`.
+
 - `material-json-field` undoes edits with Ctrl+Z, and an object or array gets
   its children back when you return to its type. Escape drops the text that is
   being typed, a rejected key or number says why, and a form takes the value

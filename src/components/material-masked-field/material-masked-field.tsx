@@ -24,6 +24,7 @@ import {
 } from '@stencil/core';
 import { nativeHints } from '../../utils/field';
 import { gettext } from '../../utils/i18n';
+import { inTextfield, onFormReset, setValidity } from '../../utils/text-entry';
 
 export type MaterialMaskedFieldVariant = 'filled' | 'outlined';
 
@@ -93,9 +94,47 @@ export class MaterialMaskedField {
   private shown = '';
   private inputType = '';
 
+  private initial = '';
+  private stopReset?: () => void;
+
+  connectedCallback() {
+    this.stopReset = onFormReset(this.el, () => {
+      this.value = this.initial;
+      this.clearError();
+    });
+  }
+
+  disconnectedCallback() {
+    this.stopReset?.();
+  }
+
   componentWillLoad() {
     this.onValueChange();
+    this.initial = this.value;
   }
+
+  private clearError() {
+    this.error = false;
+    this.liveError = '';
+    setValidity(this.el, '');
+  }
+
+  private incomplete(): string {
+    if (!this.value || this.applyMask(this.tokensOf(this.value)).complete) return '';
+    return this.incompleteLabel || gettext('Incomplete value');
+  }
+
+  private check() {
+    this.liveError = this.incomplete();
+    if (this.liveError) this.error = true;
+  }
+
+  // The value is already there, but half of it must not be sent.
+  private handleKeyDown = (e: KeyboardEvent) => {
+    if (e.key !== 'Enter' || !inTextfield(this.el, e)) return;
+    this.check();
+    if (this.liveError) e.preventDefault();
+  };
 
   @Watch('value')
   onValueChange() {
@@ -219,8 +258,8 @@ export class MaterialMaskedField {
         if (input && this.el.contains(document.activeElement)) input.setSelectionRange(at, at);
       });
     }
-    this.error = false;
-    this.liveError = '';
+    this.clearError();
+    setValidity(this.el, this.incomplete());
     this.valueChange.emit({ value: text, raw: this.tokensOf(text), complete });
   };
 
@@ -230,16 +269,13 @@ export class MaterialMaskedField {
     // `required`, which the form layer handles).
     const tf = this.textfield as (HTMLElement & { value: string }) | undefined;
     if (tf && !this.value) tf.value = this.shown = '';
-    if (this.value && !this.applyMask(this.tokensOf(this.value)).complete) {
-      this.error = true;
-      this.liveError = this.incompleteLabel || gettext('Incomplete value');
-    }
+    this.check();
   };
 
   render() {
     const subText = this.error ? (this.errorText || this.liveError) : this.helpText;
     return (
-      <Host class="block w-full">
+      <Host class="block w-full" onKeyDown={this.handleKeyDown}>
         <material-textfield
           {...nativeHints(this.el)}
           ref={(el) => {

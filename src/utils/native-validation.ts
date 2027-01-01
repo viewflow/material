@@ -47,7 +47,9 @@ export function shouldFocusInvalid(host: Element): boolean {
   const active = document.activeElement;
   if (!active || active === host) return true;
   try {
-    return !active.closest(':invalid:not(form):not(fieldset)');
+    return !active.closest(':invalid:not(form):not(fieldset)')
+      // Its textfield is readonly: an input beside it is the invalid one.
+      && !active.closest('material-date-range-field')?.querySelector('input:invalid');
   } catch {
     return true;
   }

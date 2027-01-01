@@ -38,6 +38,15 @@ import {
   toISOTime,
 } from '../../utils/date-utils';
 import { passFocus } from '../../utils/focus';
+import {
+  checkTyping,
+  clearError,
+  commitOnEnter,
+  commitText,
+  onFormReset,
+  setValidity,
+  show,
+} from '../../utils/text-entry';
 
 export type MaterialTimeFieldVariant = 'filled' | 'outlined';
 export type MaterialTimeFieldMode = '12' | '24';
@@ -132,14 +141,36 @@ export class MaterialTimeField {
     return list;
   }
 
+  private initial = '';
+  private stopReset?: () => void;
+
+  connectedCallback() {
+    this.stopReset = onFormReset(this.el, () => {
+      this.value = this.initial;
+      clearError(this);
+    });
+  }
+
+  disconnectedCallback() {
+    this.stopReset?.();
+  }
+
+  @Watch('liveError')
+  onLiveErrorChange() {
+    setValidity(this.el, this.liveError);
+  }
+
   componentWillLoad() {
     passFocus(this.el);
+    this.initial = this.value;
     this.display = this.formatValue(this.value);
   }
 
   @Watch('value')
   onValueChange(next: string) {
-    this.display = this.formatValue(next);
+    show(this, this.formatted());
+    // A value from outside replaces the wrong text.
+    if (this.liveError) clearError(this);
     if (this.hiddenInput) this.hiddenInput.value = next;
   }
 
@@ -182,10 +213,7 @@ export class MaterialTimeField {
 
   private handlePickerOk = (e: Event) => {
     const { value } = (e as CustomEvent<{ value: string }>).detail;
-    this.value = value;
-    this.valueChange.emit({ value });
-    this.error = false;
-    this.liveError = '';
+    this.accept(value);
     this.dialog?.close('ok');
   };
 
@@ -193,45 +221,47 @@ export class MaterialTimeField {
     this.dialog?.close();
   };
 
-  private handleTextChange = (e: Event) => {
-    // Inner textfield valueChange must not surface as this field's event.
-    e.stopPropagation();
-    const detail = (e as CustomEvent<{ value: string }>).detail;
-    const raw = (detail?.value ?? '').trim();
-    if (raw === '') {
-      this.value = '';
-      this.error = false;
-      this.liveError = '';
-      this.valueChange.emit({ value: '' });
-      return;
-    }
+  formatted() {
+    return this.formatValue(this.value);
+  }
+
+  read(text: string): { value: string } | { error: string } {
     try {
-      const d = parseDateTimeAny(this.effectiveInputFormats(), raw);
-      const iso = toISOTime(d);
+      const d = parseDateTimeAny(this.effectiveInputFormats(), text);
       const total = d.hour * 60 + d.minute;
       const lo = this.minimum ? this.toMinutes(this.minimum) : null;
       const hi = this.maximum ? this.toMinutes(this.maximum) : null;
       if ((lo != null && total < lo) || (hi != null && total > hi)) {
-        this.error = true;
         const range = rangeText(this.formatValue(this.minimum), this.formatValue(this.maximum));
-        this.liveError = this.invalidLabel || `${gettext('Time outside allowed range')}: ${range}`;
-        return;
+        return { error: this.invalidLabel || `${gettext('Time outside allowed range')}: ${range}` };
       }
-      const step = this.parsedStep();
-      if (step > 1 && (total % step) !== 0) {
-        this.error = true;
-        this.liveError = this.invalidLabel || `${gettext('Time not on allowed step')}: ${this.precision}`;
-        return;
+      if (total % this.parsedStep() !== 0) {
+        return { error: this.invalidLabel || `${gettext('Time not on allowed step')}: ${this.precision}` };
       }
-      this.value = iso;
-      this.error = false;
-      this.liveError = '';
-      this.valueChange.emit({ value: iso });
+      return { value: toISOTime(d) };
     } catch {
-      this.error = true;
-      this.liveError = this.invalidLabel || withExample(gettext('Invalid time'), this.formatValue(nowISOTime(this.timeZone)));
+      return {
+        error: this.invalidLabel
+          || withExample(gettext('Invalid time'), this.formatValue(nowISOTime(this.timeZone))),
+      };
     }
+  }
+
+  accept(value: string) {
+    this.value = value;
+    show(this, this.formatted());
+    clearError(this);
+    this.valueChange.emit({ value });
+  }
+
+  private handleTextChange = (e: Event) => {
+    // Inner textfield valueChange must not surface as this field's event.
+    e.stopPropagation();
+    commitText(this, (e as CustomEvent<{ value: string }>).detail?.value ?? '');
   };
+
+  private handleTyping = (e: Event) =>
+    checkTyping(this, (e as CustomEvent<{ value: string }>).detail?.value ?? '');
 
   private toMinutes(iso: string): number | null {
     const m = /^(\d{1,2}):(\d{1,2})$/.exec(iso);
@@ -250,7 +280,7 @@ export class MaterialTimeField {
     const subText = this.error ? (this.errorText || this.liveError) : this.helpText;
 
     return (
-      <Host class="block w-full">
+      <Host class="block w-full" onKeyDown={(e: KeyboardEvent) => commitOnEnter(this, e)}>
         <material-textfield
           {...nativeHints(this.el)}
           variant={this.variant}
@@ -264,6 +294,7 @@ export class MaterialTimeField {
           errorText={subText}
           error={this.error}
           onValueChange={this.handleTextChange as unknown as (e: Event) => void}
+          onValueInput={this.handleTyping as unknown as (e: Event) => void}
         >
           <slot name="help-link" slot="help-link" />
           <material-icon-button

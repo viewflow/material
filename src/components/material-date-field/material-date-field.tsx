@@ -39,6 +39,15 @@ import {
   todayISO,
 } from '../../utils/date-utils';
 import { passFocus } from '../../utils/focus';
+import {
+  checkTyping,
+  clearError,
+  commitOnEnter,
+  commitText,
+  onFormReset,
+  setValidity,
+  show,
+} from '../../utils/text-entry';
 
 export type MaterialDateFieldVariant = 'filled' | 'outlined';
 
@@ -149,14 +158,37 @@ export class MaterialDateField {
     return list;
   }
 
+  private initial = '';
+  private stopReset?: () => void;
+
+  connectedCallback() {
+    this.stopReset = onFormReset(this.el, () => {
+      this.value = this.initial;
+      clearError(this);
+    });
+  }
+
+  disconnectedCallback() {
+    this.stopReset?.();
+    this.closeDocked();
+  }
+
+  @Watch('liveError')
+  onLiveErrorChange() {
+    setValidity(this.el, this.liveError);
+  }
+
   componentWillLoad() {
     passFocus(this.el);
+    this.initial = this.value;
     this.display = this.formatValue(this.value);
   }
 
   @Watch('value')
   onValueChange(next: string) {
-    this.display = this.formatValue(next);
+    show(this, this.formatted());
+    // A value from outside replaces the wrong text.
+    if (this.liveError) clearError(this);
     if (this.hiddenInput) this.hiddenInput.value = next;
   }
 
@@ -241,20 +273,13 @@ export class MaterialDateField {
     }
   };
 
-  disconnectedCallback() {
-    this.closeDocked();
-  }
-
   private handleDockedSelect = (e: Event) => {
     e.stopPropagation();
     const detail = (e as CustomEvent<{ value: string }>).detail;
     const iso = detail?.value ?? '';
     if (!iso) return;
     // Docked pattern: picking a date commits and closes — no OK/Cancel.
-    this.value = iso;
-    this.error = false;
-    this.liveError = '';
-    this.valueChange.emit({ value: iso });
+    this.accept(iso);
     this.closeDocked();
   };
 
@@ -271,12 +296,7 @@ export class MaterialDateField {
       this.pendingError = this.rangeError();
       return;
     }
-    if (this.pending) {
-      this.value = this.pending;
-      this.valueChange.emit({ value: this.pending });
-      this.error = false;
-      this.liveError = '';
-    }
+    if (this.pending) this.accept(this.pending);
     this.dialog?.close('ok');
   };
 
@@ -307,38 +327,39 @@ export class MaterialDateField {
     this.pendingError = '';
   };
 
+  formatted() {
+    return this.formatValue(this.value);
+  }
+
+  read(text: string) {
+    try {
+      const value = toISO(parseDateTimeAny(this.effectiveInputFormats(), text));
+      // Typed entry must respect min/max the same way the calendar does.
+      return inRange(value, this.min, this.max) ? { value } : { error: this.rangeError() };
+    } catch {
+      return {
+        error: this.invalidLabel
+          || withExample(gettext('Invalid date'), this.formatValue(todayISO(this.timeZone))),
+      };
+    }
+  }
+
+  accept(value: string) {
+    this.value = value;
+    show(this, this.formatted());
+    clearError(this);
+    this.valueChange.emit({ value });
+  }
+
   private handleTextChange = (e: Event) => {
     // The inner textfield's own valueChange bubbles through this light-DOM
     // host; stop it so consumers only see this field's canonical event.
     e.stopPropagation();
-    const detail = (e as CustomEvent<{ value: string }>).detail;
-    const raw = (detail?.value ?? '').trim();
-    if (raw === '') {
-      this.value = '';
-      this.error = false;
-      this.liveError = '';
-      this.valueChange.emit({ value: '' });
-      return;
-    }
-    try {
-      const d = parseDateTimeAny(this.effectiveInputFormats(), raw);
-      const iso = toISO(d);
-      // Typed entry must respect min/max the same way the calendar does —
-      // ISO YYYY-MM-DD compares lexicographically.
-      if ((this.min && iso < this.min) || (this.max && iso > this.max)) {
-        this.error = true;
-        this.liveError = this.rangeError();
-        return;
-      }
-      this.value = iso;
-      this.error = false;
-      this.liveError = '';
-      this.valueChange.emit({ value: iso });
-    } catch {
-      this.error = true;
-      this.liveError = this.invalidLabel || withExample(gettext('Invalid date'), this.formatValue(todayISO(this.timeZone)));
-    }
+    commitText(this, (e as CustomEvent<{ value: string }>).detail?.value ?? '');
   };
+
+  private handleTyping = (e: Event) =>
+    checkTyping(this, (e as CustomEvent<{ value: string }>).detail?.value ?? '');
 
   render() {
     const okLabel = this.okLabel || gettext('OK');
@@ -348,7 +369,7 @@ export class MaterialDateField {
     const subText = this.error ? (this.errorText || this.liveError) : this.helpText;
 
     return (
-      <Host class="block w-full">
+      <Host class="block w-full" onKeyDown={(e: KeyboardEvent) => commitOnEnter(this, e)}>
         <material-textfield
           {...nativeHints(this.el)}
           ref={(el) => (this.textfieldEl = el as HTMLElement)}
@@ -363,6 +384,7 @@ export class MaterialDateField {
           errorText={subText}
           error={this.error}
           onValueChange={this.handleTextChange as unknown as (e: Event) => void}
+          onValueInput={this.handleTyping as unknown as (e: Event) => void}
         >
           <slot name="help-link" slot="help-link" />
           <material-icon-button

@@ -58,8 +58,8 @@ describe('material-date-field', () => {
     page.rootInstance.value = '2024-12-25';
     await page.waitForChanges();
 
-    const textfield = page.root!.querySelector('material-textfield')!;
-    expect(textfield.getAttribute('value')).toBe('2024-12-25');
+    const textfield = page.root!.querySelector('material-textfield') as unknown as { value: string };
+    expect(textfield.value).toBe('2024-12-25');
     const hidden = page.root!.querySelector('input[type="hidden"]')! as HTMLInputElement;
     expect(hidden.value).toBe('2024-12-25');
   });

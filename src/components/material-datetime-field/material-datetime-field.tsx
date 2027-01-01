@@ -46,6 +46,15 @@ import {
 } from '../../utils/date-utils';
 import { isServerRendered } from '../../utils/light-dom';
 import { passFocus } from '../../utils/focus';
+import {
+  checkTyping,
+  clearError,
+  commitOnEnter,
+  commitText,
+  onFormReset,
+  setValidity,
+  show,
+} from '../../utils/text-entry';
 
 export type MaterialDatetimeFieldVariant = 'filled' | 'outlined';
 export type MaterialDatetimeFieldMode = '12' | '24';
@@ -159,8 +168,24 @@ export class MaterialDatetimeField {
     return list;
   }
 
+  private initial = '';
+  private stopReset?: () => void;
+
   connectedCallback() {
     this.onResize();
+    this.stopReset = onFormReset(this.el, () => {
+      this.value = this.initial;
+      clearError(this);
+    });
+  }
+
+  disconnectedCallback() {
+    this.stopReset?.();
+  }
+
+  @Watch('liveError')
+  onLiveErrorChange() {
+    setValidity(this.el, this.liveError);
   }
 
   @Listen('resize', { target: 'window' })
@@ -171,6 +196,7 @@ export class MaterialDatetimeField {
   componentWillLoad() {
     passFocus(this.el);
     if (isServerRendered(this.el)) this.low = false;
+    this.initial = this.value;
     this.display = this.formatValue(this.value);
   }
 
@@ -180,7 +206,9 @@ export class MaterialDatetimeField {
 
   @Watch('value')
   onValueChange(next: string) {
-    this.display = this.formatValue(next);
+    show(this, this.formatted());
+    // A value from outside replaces the wrong text.
+    if (this.liveError) clearError(this);
     if (this.hiddenInput) this.hiddenInput.value = next;
   }
 
@@ -325,10 +353,7 @@ export class MaterialDatetimeField {
       this.pendingError = this.rangeError();
       return;
     }
-    this.value = iso;
-    this.valueChange.emit({ value: iso });
-    this.error = false;
-    this.liveError = '';
+    this.accept(iso);
     this.dialog?.close('ok');
   };
 
@@ -403,36 +428,37 @@ export class MaterialDatetimeField {
     this.pendingError = '';
   };
 
+  formatted() {
+    return this.formatValue(this.value);
+  }
+
+  read(text: string) {
+    try {
+      const value = toISODateTime(parseDateTimeAny(this.effectiveInputFormats(), text));
+      return this.validateISO(value) ? { value } : { error: this.rangeError() };
+    } catch {
+      return {
+        error: this.invalidLabel
+          || withExample(gettext('Invalid datetime'), this.formatValue(currentISO(this.timeZone))),
+      };
+    }
+  }
+
+  accept(value: string) {
+    this.value = value;
+    show(this, this.formatted());
+    clearError(this);
+    this.valueChange.emit({ value });
+  }
+
   private handleTextChange = (e: Event) => {
     // Inner textfield valueChange must not surface as this field's event.
     e.stopPropagation();
-    const detail = (e as CustomEvent<{ value: string }>).detail;
-    const raw = (detail?.value ?? '').trim();
-    if (raw === '') {
-      this.value = '';
-      this.error = false;
-      this.liveError = '';
-      this.valueChange.emit({ value: '' });
-      return;
-    }
-    try {
-      const d = parseDateTimeAny(this.effectiveInputFormats(), raw);
-      const iso = toISODateTime(d);
-      if (!this.validateISO(iso)) {
-        this.error = true;
-        this.liveError = this.rangeError();
-        return;
-      }
-      this.value = iso;
-      this.error = false;
-      this.liveError = '';
-      this.valueChange.emit({ value: iso });
-    } catch {
-      this.error = true;
-      this.liveError = this.invalidLabel
-        || withExample(gettext('Invalid datetime'), this.formatValue(currentISO(this.timeZone)));
-    }
+    commitText(this, (e as CustomEvent<{ value: string }>).detail?.value ?? '');
   };
+
+  private handleTyping = (e: Event) =>
+    checkTyping(this, (e as CustomEvent<{ value: string }>).detail?.value ?? '');
 
   render() {
     const okLabel = this.okLabel || gettext('OK');
@@ -444,7 +470,7 @@ export class MaterialDatetimeField {
     const isDate = this.view === 'date';
 
     return (
-      <Host class="block w-full">
+      <Host class="block w-full" onKeyDown={(e: KeyboardEvent) => commitOnEnter(this, e)}>
         <material-textfield
           {...nativeHints(this.el)}
           ref={this.setTextfieldRef}
@@ -459,6 +485,7 @@ export class MaterialDatetimeField {
           errorText={subText}
           error={this.error}
           onValueChange={this.handleTextChange as unknown as (e: Event) => void}
+          onValueInput={this.handleTyping as unknown as (e: Event) => void}
         >
           <slot name="help-link" slot="help-link" />
           <material-icon-button

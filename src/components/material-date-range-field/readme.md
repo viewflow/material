@@ -28,6 +28,7 @@
 | `openLabel`   | `open-label`   |                                                                 | `string`                 | `''`         |
 | `placeholder` | `placeholder`  |                                                                 | `string \| undefined`    | `undefined`  |
 | `readOnly`    | `readonly`     |                                                                 | `boolean`                | `false`      |
+| `required`    | `required`     |                                                                 | `boolean`                | `false`      |
 | `startName`   | `start-name`   | Form name for the start date's hidden input (e.g. `date_from`). | `string \| undefined`    | `undefined`  |
 | `startValue`  | `start-value`  | Range start, ISO `YYYY-MM-DD`.                                  | `string`                 | `''`         |
 | `variant`     | `variant`      |                                                                 | `"filled" \| "outlined"` | `'outlined'` |

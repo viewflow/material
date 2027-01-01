@@ -24,6 +24,8 @@ import { isHelpLinkEvent, nativeHints } from '../../utils/field';
 import { defaultDateInputFormat, gettext } from '../../utils/i18n';
 import { formatDate, fromISO } from '../../utils/date-utils';
 import { passFocus } from '../../utils/focus';
+import { shouldFocusInvalid } from '../../utils/native-validation';
+import { inTextfield, onFormReset } from '../../utils/text-entry';
 
 export type MaterialDateRangeFieldVariant = 'filled' | 'outlined';
 
@@ -76,6 +78,7 @@ export class MaterialDateRangeField {
   @Prop() format = '';
 
   @Prop({ mutable: true, reflect: true }) disabled = false;
+  @Prop({ reflect: true }) required = false;
   @Prop({ reflect: true, attribute: 'readonly' }) readOnly = false;
   @Prop() helpText?: string;
   @Prop() errorText?: string;
@@ -91,6 +94,7 @@ export class MaterialDateRangeField {
   /** Calendar selection while the dialog is open — committed on OK only. */
   @State() pendingStart = '';
   @State() pendingEnd = '';
+  @State() liveError = '';
 
   @Event() valueChange!: EventEmitter<{ start: string; end: string }>;
 
@@ -157,6 +161,7 @@ export class MaterialDateRangeField {
     this.startValue = this.pendingStart;
     this.endValue = this.pendingEnd;
     this.error = false;
+    this.liveError = '';
     this.valueChange.emit({ start: this.startValue, end: this.endValue });
   };
 
@@ -180,8 +185,39 @@ export class MaterialDateRangeField {
     this.calendar.endValue = this.pendingEnd || this.endValue;
   };
 
+  private initial = ['', ''];
+  private stopReset?: () => void;
+
+  connectedCallback() {
+    this.stopReset = onFormReset(this.el, () => {
+      [this.startValue, this.endValue] = this.initial;
+      this.error = false;
+      this.liveError = '';
+    });
+  }
+
+  disconnectedCallback() {
+    this.stopReset?.();
+  }
+
+  // The text cannot be typed, so Enter does not send the form either.
+  private handleKeyDown = (e: KeyboardEvent) => {
+    const key = e.key === ' ' || e.key === 'ArrowDown' ? 'Enter' : e.key;
+    if (key !== 'Enter' || !inTextfield(this.el, e) || this.disabled || this.readOnly) return;
+    e.preventDefault();
+    this.openDialog();
+  };
+
+  private handleMissing = (e: Event) => {
+    e.preventDefault();
+    this.error = true;
+    this.liveError = (e.target as HTMLInputElement).validationMessage;
+    if (shouldFocusInvalid(this.el)) this.el.focus();
+  };
+
   componentWillLoad() {
     passFocus(this.el);
+    this.initial = [this.startValue, this.endValue];
   }
 
   render() {
@@ -196,7 +232,7 @@ export class MaterialDateRangeField {
     const okDisabled = !this.pendingStart || !this.pendingEnd;
 
     return (
-      <Host class="block w-full">
+      <Host class="block w-full" onKeyDown={this.handleKeyDown}>
         <material-textfield
           {...nativeHints(this.el)}
           variant={this.variant}
@@ -204,9 +240,10 @@ export class MaterialDateRangeField {
           value={this.display()}
           placeholder={this.placeholder}
           disabled={this.disabled}
+          required={this.required}
           readOnly={true}
           helpText={!this.error ? this.helpText : undefined}
-          errorText={this.errorText}
+          errorText={this.errorText || this.liveError}
           error={this.error}
           onClick={this.handleFieldClick as unknown as (e: MouseEvent) => void}
         >
@@ -240,6 +277,17 @@ export class MaterialDateRangeField {
         )}
         {this.endName && (
           <input type="hidden" name={this.endName} value={this.endValue} />
+        )}
+
+        {/* A readonly control is never missing for the browser. */}
+        {this.required && !this.readOnly && (
+          <input
+            hidden
+            required
+            disabled={this.disabled}
+            value={this.startValue && this.endValue}
+            onInvalid={this.handleMissing}
+          />
         )}
 
         <material-dialog

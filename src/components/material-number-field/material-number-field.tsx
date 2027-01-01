@@ -29,6 +29,15 @@ import {
   rangeText,
 } from '../../utils/i18n';
 import { Live } from '../../utils/live';
+import {
+  checkTyping,
+  clearError,
+  commitOnEnter,
+  commitText,
+  onFormReset,
+  setValidity,
+  show,
+} from '../../utils/text-entry';
 
 export type MaterialNumberFieldVariant = 'filled' | 'outlined';
 
@@ -106,14 +115,36 @@ export class MaterialNumberField {
 
   private hiddenInput?: HTMLInputElement;
 
+  private initial = '';
+  private stopReset?: () => void;
+
+  connectedCallback() {
+    this.stopReset = onFormReset(this.el, () => {
+      this.value = this.initial;
+      clearError(this);
+    });
+  }
+
+  disconnectedCallback() {
+    this.stopReset?.();
+  }
+
+  @Watch('liveError')
+  onLiveErrorChange() {
+    setValidity(this.el, this.liveError);
+  }
+
   componentWillLoad() {
     passFocus(this.el);
-    this.display = this.format(this.parseCanonical(this.value));
+    this.initial = this.value;
+    this.display = this.formatted();
   }
 
   @Watch('value')
   onValueChange() {
-    this.display = this.format(this.parseCanonical(this.value));
+    show(this, this.formatted());
+    // A value from outside replaces the wrong text.
+    if (this.liveError) clearError(this);
     if (this.hiddenInput) this.hiddenInput.value = this.value;
   }
 
@@ -247,43 +278,40 @@ export class MaterialNumberField {
     return Number(n.toFixed(decimals));
   }
 
-  private commit(n: number | null) {
-    const canonical = n === null ? '' : String(this.roundToStep(n));
-    this.value = canonical;
-    this.display = this.format(n);
-    this.error = false;
-    this.liveError = '';
-    this.valueChange.emit({ value: canonical, number: n });
+  formatted() {
+    return this.format(this.parseCanonical(this.value));
+  }
+
+  read(text: string): { value: string } | { error: string } {
+    const n = this.parse(text);
+    if (n === null || Number.isNaN(n)) {
+      return { error: this.invalidLabel || gettext('Invalid number') };
+    }
+    if (this.roundToStep(n) !== n) {
+      return { error: this.invalidLabel || `${gettext('Maximum decimal places')}: ${this.effectiveDecimals()}` };
+    }
+    if ((this.min !== undefined && n < this.min) || (this.max !== undefined && n > this.max)) {
+      const range = rangeText(this.format(this.min ?? null), this.format(this.max ?? null));
+      return { error: this.invalidLabel || `${gettext('Value outside allowed range')}: ${range}` };
+    }
+    return { value: String(n) };
+  }
+
+  accept(value: string) {
+    this.value = value;
+    show(this, this.formatted());
+    clearError(this);
+    this.valueChange.emit({ value, number: this.parseCanonical(value) });
   }
 
   private handleTextChange = (e: Event) => {
     e.stopPropagation();
     this.announced = '';
-    const detail = (e as CustomEvent<{ value: string }>).detail;
-    const raw = (detail?.value ?? '').trim();
-    if (raw === '') {
-      this.commit(null);
-      return;
-    }
-    const n = this.parse(raw);
-    if (n === null || Number.isNaN(n)) {
-      this.error = true;
-      this.liveError = this.invalidLabel || gettext('Invalid number');
-      return;
-    }
-    if (this.roundToStep(n) !== n) {
-      this.error = true;
-      this.liveError = this.invalidLabel || `${gettext('Maximum decimal places')}: ${this.effectiveDecimals()}`;
-      return;
-    }
-    if ((this.min !== undefined && n < this.min) || (this.max !== undefined && n > this.max)) {
-      this.error = true;
-      const range = rangeText(this.format(this.min ?? null), this.format(this.max ?? null));
-      this.liveError = this.invalidLabel || `${gettext('Value outside allowed range')}: ${range}`;
-      return;
-    }
-    this.commit(n);
+    commitText(this, (e as CustomEvent<{ value: string }>).detail?.value ?? '');
   };
+
+  private handleTyping = (e: Event) =>
+    checkTyping(this, (e as CustomEvent<{ value: string }>).detail?.value ?? '');
 
   private nudge(direction: 1 | -1) {
     if (this.disabled || this.readOnly) return;
@@ -294,12 +322,13 @@ export class MaterialNumberField {
     let next = this.roundToStep(base + direction * this.step);
     if (this.min !== undefined) next = Math.max(this.min, next);
     if (this.max !== undefined) next = Math.min(this.max, next);
-    this.commit(next);
+    this.accept(String(next));
     this.announced = this.display;
   }
 
   private handleKeyDown = (e: KeyboardEvent) => {
     if (isHelpLinkEvent(e)) return;
+    commitOnEnter(this, e);
     if (e.key === 'ArrowUp') {
       e.preventDefault();
       this.nudge(1);
@@ -334,6 +363,7 @@ export class MaterialNumberField {
           leadingText={this.prefixText}
           trailingText={this.suffix}
           onValueChange={this.handleTextChange as unknown as (e: Event) => void}
+          onValueInput={this.handleTyping as unknown as (e: Event) => void}
         >
           <slot name="help-link" slot="help-link" />
           <material-icon-button
