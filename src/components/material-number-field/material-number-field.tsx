@@ -106,6 +106,8 @@ export class MaterialNumberField {
   @Prop({ mutable: true, reflect: true }) disabled = false;
   @Prop({ reflect: true }) required = false;
   @Prop({ reflect: true, attribute: 'readonly' }) readOnly = false;
+  /** A button that empties the field, while there is something in it. */
+  @Prop() clearable = false;
   @Prop() helpText?: string;
   @Prop() errorText?: string;
   @Prop({ mutable: true, reflect: true }) error = false;
@@ -387,6 +389,7 @@ export class MaterialNumberField {
           disabled={this.disabled}
           required={this.required}
           readOnly={this.readOnly}
+          clearable={this.clearable}
           helpText={!this.error ? this.helpText : undefined}
           errorText={subText}
           error={this.error}

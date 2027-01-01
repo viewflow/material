@@ -60,6 +60,19 @@
         </form>
       </section>
 
+    <section id="clearable" class="space-y-4">
+      <h2 class="text-lg font-semibold">Clear button — <code>clearable</code></h2>
+      <p class="text-sm text-on-surface-variant">There while the field has something in it. The calendar, the clock and the other buttons stay</p>
+      <div class="grid gap-4 sm:grid-cols-2 max-w-2xl">
+        <material-textfield label="Customer" value="Acme Corp" clearable></material-textfield>
+        <material-textfield label="Password" type="password" value="demo-demo" password-toggle clearable></material-textfield>
+        <material-number-field label="Amount" value="1200" clearable></material-number-field>
+        <material-date-field label="Due date" value="2027-01-15" clearable></material-date-field>
+        <material-time-field label="Time" value="10:30" clearable></material-time-field>
+        <material-datetime-field label="Meeting" value="2027-01-15T10:30" clearable></material-datetime-field>
+      </div>
+    </section>
+
     <section class="space-y-6">
       <div class="grid grid-cols-[max-content_1fr] gap-x-8 gap-y-6 items-start">
         <code class="text-sm text-on-surface-variant pt-3">filled</code>

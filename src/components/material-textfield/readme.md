@@ -7,33 +7,34 @@
 
 ## Properties
 
-| Property         | Attribute         | Description                                                     | Type                                                                        | Default      |
-| ---------------- | ----------------- | --------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------ |
-| `ariaLabel`      | `aria-label`      |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `dimmed`         | `dimmed`          |                                                                 | `boolean`                                                                   | `false`      |
-| `disabled`       | `disabled`        |                                                                 | `boolean`                                                                   | `false`      |
-| `error`          | `error`           |                                                                 | `boolean`                                                                   | `false`      |
-| `errorText`      | `error-text`      |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `helpText`       | `help-text`       |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `label`          | `label`           |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `leadingIcon`    | `leading-icon`    |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `leadingText`    | `leading-text`    |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `max`            | `max`             |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `maxLength`      | `max-length`      |                                                                 | `number \| undefined`                                                       | `undefined`  |
-| `min`            | `min`             |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `multiple`       | `multiple`        | Several addresses with commas between them, for `type="email"`. | `boolean`                                                                   | `false`      |
-| `name`           | `name`            |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `passwordToggle` | `password-toggle` |                                                                 | `boolean`                                                                   | `false`      |
-| `pattern`        | `pattern`         | Checked as on a native input, like the next four.               | `string \| undefined`                                                       | `undefined`  |
-| `placeholder`    | `placeholder`     |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `readOnly`       | `readonly`        |                                                                 | `boolean`                                                                   | `false`      |
-| `required`       | `required`        |                                                                 | `boolean`                                                                   | `false`      |
-| `step`           | `step`            |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `trailingIcon`   | `trailing-icon`   |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `trailingText`   | `trailing-text`   |                                                                 | `string \| undefined`                                                       | `undefined`  |
-| `type`           | `type`            |                                                                 | `"email" \| "number" \| "password" \| "search" \| "tel" \| "text" \| "url"` | `'text'`     |
-| `value`          | `value`           |                                                                 | `string`                                                                    | `''`         |
-| `variant`        | `variant`         |                                                                 | `"filled" \| "outlined"`                                                    | `'outlined'` |
+| Property         | Attribute         | Description                                                      | Type                                                                        | Default      |
+| ---------------- | ----------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------- | ------------ |
+| `ariaLabel`      | `aria-label`      |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `clearable`      | `clearable`       | A button that empties the field, while there is something in it. | `boolean`                                                                   | `false`      |
+| `dimmed`         | `dimmed`          |                                                                  | `boolean`                                                                   | `false`      |
+| `disabled`       | `disabled`        |                                                                  | `boolean`                                                                   | `false`      |
+| `error`          | `error`           |                                                                  | `boolean`                                                                   | `false`      |
+| `errorText`      | `error-text`      |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `helpText`       | `help-text`       |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `label`          | `label`           |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `leadingIcon`    | `leading-icon`    |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `leadingText`    | `leading-text`    |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `max`            | `max`             |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `maxLength`      | `max-length`      |                                                                  | `number \| undefined`                                                       | `undefined`  |
+| `min`            | `min`             |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `multiple`       | `multiple`        | Several addresses with commas between them, for `type="email"`.  | `boolean`                                                                   | `false`      |
+| `name`           | `name`            |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `passwordToggle` | `password-toggle` |                                                                  | `boolean`                                                                   | `false`      |
+| `pattern`        | `pattern`         | Checked as on a native input, like the next four.                | `string \| undefined`                                                       | `undefined`  |
+| `placeholder`    | `placeholder`     |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `readOnly`       | `readonly`        |                                                                  | `boolean`                                                                   | `false`      |
+| `required`       | `required`        |                                                                  | `boolean`                                                                   | `false`      |
+| `step`           | `step`            |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `trailingIcon`   | `trailing-icon`   |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `trailingText`   | `trailing-text`   |                                                                  | `string \| undefined`                                                       | `undefined`  |
+| `type`           | `type`            |                                                                  | `"email" \| "number" \| "password" \| "search" \| "tel" \| "text" \| "url"` | `'text'`     |
+| `value`          | `value`           |                                                                  | `string`                                                                    | `''`         |
+| `variant`        | `variant`         |                                                                  | `"filled" \| "outlined"`                                                    | `'outlined'` |
 
 
 ## Events

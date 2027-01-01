@@ -69,6 +69,8 @@ export class MaterialTextfield {
   // trailing icon-button is rendered and the input type flips between
   // 'password' and 'text' based on local state.
   @Prop() passwordToggle = false;
+  /** A button that empties the field, while there is something in it. */
+  @Prop() clearable = false;
   // Visually grays + strikes-through the input value (e.g. for a deferred
   // "clear" state in composed components like material-file-field). The
   // input stays focusable and accessible.
@@ -350,6 +352,20 @@ export class MaterialTextfield {
     dispatchNativeEvents(this.el, { change: true });
   };
 
+  private clear = (e: Event) => {
+    e.stopPropagation(); // no click for a field around this one
+    const input = this.inputEl!;
+    input.value = '';
+    this.value = '';
+    this.unread = false;
+    // The button goes away.
+    input.focus();
+    this.valueInput.emit({ value: '' });
+    // As if the user had deleted the text, so a form around hears of it.
+    dispatchNativeEvents(this.el, { input: true });
+    this.handleChange();
+  };
+
   private togglePassword = (e: CustomEvent<{ selected: boolean }>) => {
     this.passwordVisible = e.detail.selected;
   };
@@ -401,6 +417,22 @@ export class MaterialTextfield {
       />
     );
 
+    const end = showPwdToggle ? passwordToggle()
+      : hasSlot('trailing') ? <slot name="trailing" />
+        : icon(this.trailingIcon);
+    const clear = this.clearable && !this.disabled && !this.readOnly && (this.value || this.unread) && (
+      <material-icon-button
+        key="clear"
+        size="s"
+        variant="standard"
+        icon="close"
+        aria-label={gettext('Clear')}
+        onClick={this.clear}
+        // The input keeps the focus, and with it the keyboard of a phone.
+        onMouseDown={(e: MouseEvent) => e.preventDefault()}
+      />
+    );
+
     return [
       <Field
         variant={this.variant}
@@ -409,11 +441,7 @@ export class MaterialTextfield {
         required={this.required}
         floated={!!(this.value || this.placeholder || this.unread || /date|time|month|week/.test(this.type))}
         leading={hasSlot('leading') ? <slot name="leading" /> : icon(this.leadingIcon)}
-        trailing={
-          showPwdToggle ? passwordToggle()
-            : hasSlot('trailing') ? <slot name="trailing" />
-              : icon(this.trailingIcon)
-        }
+        trailing={clear ? [clear, end] : end}
       >
         {affix(this.leadingText)}
         <input

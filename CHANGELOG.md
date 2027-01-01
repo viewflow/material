@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- `clearable` on the text, number, date, time and datetime field shows a button
+  that empties the field.
 - `material-chart` draws a table as bars or lines with Chart.js. It is an
   optional file, `cdn/material-chart.min.js`; the main bundle does not grow.
 - `material-timeline` shows the history of a process: who did what and when,

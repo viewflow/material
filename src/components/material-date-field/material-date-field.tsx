@@ -110,6 +110,8 @@ export class MaterialDateField {
   @Prop({ reflect: true }) disabled = false;
   @Prop({ reflect: true }) required = false;
   @Prop({ reflect: true, attribute: 'readonly' }) readOnly = false;
+  /** A button that empties the field, while there is something in it. */
+  @Prop() clearable = false;
 
   /** Picker surface: docked dropdown, modal dialog, or auto by viewport. */
   @Prop() picker: 'auto' | 'docked' | 'modal' = 'auto';
@@ -390,6 +392,7 @@ export class MaterialDateField {
           disabled={this.disabled}
           required={this.required}
           readOnly={this.readOnly}
+          clearable={this.clearable}
           helpText={!this.error ? this.helpText : undefined}
           errorText={subText}
           error={this.error}
