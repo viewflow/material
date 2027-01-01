@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `layout` on `material-data-table` restores the order, the widths and the
+  hidden columns that a user has chosen. A button with `data-table-columns`
+  opens the list of columns, `materialLayoutChange` gives the layout to store.
 - `data-filter` on a header of `material-data-table` opens a part of your GET
   form as a filter of that column, with Clear and Apply.
 - `material-time-field` and `material-datetime-field` no longer drop typed

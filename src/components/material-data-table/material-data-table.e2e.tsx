@@ -712,3 +712,168 @@ describe('material-data-table column filters', () => {
     expect(await box()).toBe(true);
   });
 });
+
+describe('material-data-table layout', () => {
+  const HEAD = `<th class="cell-select"><input type="checkbox" data-select-all aria-label="All"></th>
+    <th data-column="name" data-column-required>Name</th><th data-column="city">City</th>
+    <th data-column="date" data-hide-below="500">Date</th><th data-column="total" class="numeric">Total</th>`;
+  const BODY = `<tr class="row-group" data-group="a"><td colspan="4">Group A</td><td class="numeric">sum</td></tr>
+    <tr><td><input type="checkbox" value="1"></td><td>n1</td><td><input class="cell-edit" name="c" value="c1"></td><td>d1</td><td>t1</td></tr>
+    <tr><td><input type="checkbox" value="2"></td><td>n2</td><td>c2</td><td>d2</td><td>t2</td></tr>`;
+  const table = (id: string, attrs: string) => `<material-data-table id="${id}" resizable reorderable ${attrs}><table>
+    <thead><tr>${HEAD}</tr></thead><tbody>${BODY}</tbody></table></material-data-table>`;
+
+  const open = async (attrs = 'layout=""', dir = 'ltr') => {
+    const page = await newE2EPage();
+    await page.setViewport({ width: 900, height: 700 });
+    await page.setContent(`<div dir="${dir}"><button id="b" data-table-columns="t1">Columns</button>
+      ${table('t1', attrs)}${table('t2', 'layout=""')}</div>`);
+    await page.addStyleTag({ path: 'src/components/material-data-table/material-data-table.css' });
+    await page.evaluate(() => {
+      (window as any).log = [];
+      document.addEventListener('materialLayoutChange', (e) => (window as any).log.push((e as CustomEvent).detail.layout));
+    });
+    const settle = async () => {
+      await page.waitForChanges();
+      await new Promise((r) => setTimeout(r, 60));
+    };
+    await settle();
+    return {
+      page,
+      settle,
+      log: () => page.evaluate(() => (window as any).log.splice(0)),
+      // the text of the cells that are seen, with their colspan
+      rows: (id = 't1') => page.evaluate((i) =>
+        Array.from(document.querySelectorAll<HTMLTableRowElement>(`#${i} tr`)).map((row) =>
+          Array.from(row.cells).filter((c) => getComputedStyle(c).display !== 'none' && !c.matches('.cell-more')).map((c) => {
+            const box = c.querySelector('input');
+            const text = box?.type === 'checkbox' ? '*' : box ? box.value
+              : Array.from(c.childNodes).filter((n) => n.nodeType === 3).map((n) => n.textContent!.trim()).join('');
+            return c.colSpan > 1 ? `${text}:${c.colSpan}` : text;
+          }).join(' ')), id),
+      key: async (key: string) => {
+        await page.keyboard.press(key as 'Enter');
+        await settle();
+      },
+      set: async (layout: unknown) => {
+        (await page.find('#t1')).setProperty('layout', layout);
+        await settle();
+      },
+    };
+  };
+  const saved = (...keys: string[]) => JSON.stringify({
+    columns: keys.map((key) => (key[0] === '-' ? { key: key.slice(1), hidden: true } : { key })),
+  });
+
+  it('comes from the server: order, hidden columns and totals', async () => {
+    const t = await open(`layout='${saved('total', 'name', '-date', 'gone', 'city', 'name')}'`);
+    expect(await t.rows()).toEqual([
+      '* Total Name City', 'Group A sum :2', '* t1 n1 c1', '* t2 n2 c2',
+    ]);
+    expect(await t.rows('t2')).toEqual(['* Name City Date Total', 'Group A:4 sum', '* n1 c1 d1 t1', '* n2 c2 d2 t2']);
+    expect(await t.log()).toEqual([]);
+  });
+
+  it('puts new rows, a new header and an empty state into the layout', async () => {
+    const t = await open(`layout='${saved('total', '-city', 'name')}'`);
+    // "date" is new: it stands after "city", which the server has before it
+    expect((await t.rows())[0]).toBe('* Total Date Name');
+    await t.page.evaluate(() => {
+      document.querySelector('#t1 tbody')!.innerHTML = '<tr><td><input type="checkbox"></td><td>n3</td><td>c3</td><td>d3</td><td>t3</td></tr>';
+    });
+    await t.settle();
+    expect((await t.rows())[1]).toBe('* t3 d3 n3');
+    await t.page.evaluate(() => {
+      document.querySelector('#t1 table')!.innerHTML = `<thead><tr><th data-column="name">Name</th><th data-column="name">Again</th>
+        <th data-column="total">Total</th><th>No key</th></tr></thead><tbody><tr><td class="empty" colspan="4">Nothing</td></tr></tbody>`;
+    });
+    await t.settle();
+    expect(await t.rows()).toEqual(['Name Again Total No key', 'Nothing:4']);
+  });
+
+  it.each(['not json', '5', '{"columns":{}}', '{"columns":[null,1,{"key":2}]}'])('is not broken by %s', async (layout) => {
+    const t = await open(`layout='${layout}'`);
+    expect((await t.rows())[0]).toBe('* Name City Date Total');
+  });
+
+  it.each(['ltr', 'rtl'])('is changed with the keyboard alone, %s', async (dir) => {
+    const t = await open('layout=""', dir);
+    await t.page.focus('#b');
+    await t.key('Enter');
+    const boxes = () => t.page.evaluate(() => Array.from(document.querySelectorAll<HTMLInputElement & { label: string }>('#t1 .md-column-chooser material-checkbox'))
+      .map((b) => `${b.label}${b.checked ? '+' : '-'}${b.disabled ? ' locked' : ''}`));
+    expect(await boxes()).toEqual(['Name+ locked', 'City+', 'Date+', 'Total+']);
+    await t.key('Space');
+    expect(await boxes()).toEqual(['Name+ locked', 'City-', 'Date+', 'Total+']);
+    expect(await t.rows()).toEqual(['* Name Date Total', 'Group A:3 sum', '* n1 d1 t1', '* n2 d2 t2']);
+    expect(await t.log()).toEqual([{ columns: [{ key: 'name' }, { key: 'city', hidden: true }, { key: 'date' }, { key: 'total' }] }]);
+    expect((await t.rows('t2'))[0]).toBe('* Name City Date Total');
+    await t.key('Escape');
+    expect(await t.page.evaluate(() => [document.activeElement!.id, document.querySelectorAll('.md-column-chooser').length])).toEqual(['b', 0]);
+
+    await t.page.focus('#t1 [data-column="total"] .col-resize');
+    await t.key('Enter');
+    await t.page.evaluate((d) => {
+      const items = Array.from(document.querySelectorAll<HTMLElement & { label: string }>('#t1 material-menu-item'));
+      (items.find((i) => i.label === (d === 'rtl' ? 'Move right' : 'Move left')) as HTMLElement).click();
+    }, dir);
+    await t.settle();
+    expect((await t.rows())[0]).toBe('* Name Total Date');
+    const [layout] = await t.log();
+    expect(layout.columns.map((c: any) => c.key + (c.hidden ? '-' : '')).sort()).toEqual(['city-', 'date', 'name', 'total']);
+
+    await t.page.focus('#b');
+    await t.key('Enter');
+    await t.page.click('#t1 .md-column-chooser material-button');
+    await t.settle();
+    expect(await t.rows()).toEqual(['* Name City Date Total', 'Group A:4 sum', '* n1 c1 d1 t1', '* n2 c2 d2 t2']);
+    expect(await t.log()).toEqual([{ columns: [] }]);
+  });
+
+  it('a second press on the button closes the list', async () => {
+    const t = await open();
+    const count = () => t.page.evaluate(() => document.querySelectorAll('.md-column-chooser:popover-open').length);
+    await t.page.click('#b');
+    await t.settle();
+    expect(await count()).toBe(1);
+    await t.page.click('#b');
+    await t.settle();
+    expect(await count()).toBe(0);
+  });
+
+  it('a column hidden by the user is not in the details of a narrow table', async () => {
+    const t = await open(`layout='${saved('name', '-city', 'date', 'total')}'`);
+    await t.page.setViewport({ width: 400, height: 700 });
+    await t.settle();
+    await t.page.click('#t1 tbody .row-more');
+    await t.settle();
+    expect(await t.page.evaluate(() => document.querySelector('#t1 .detail-row')!.textContent)).toBe('Dated1');
+  });
+
+  it('keeps the widths, and gives a shown column a place', async () => {
+    const t = await open(`layout='{"columns":[{"key":"name","width":300},{"key":"city","hidden":true}]}'`);
+    const width = (key: string) => t.page.evaluate((k) =>
+      (document.querySelector(`#t1 [data-column="${k}"]`) as HTMLElement).offsetWidth, key);
+    expect(await width('name')).toBeGreaterThanOrEqual(300);
+    await t.set({ columns: [{ key: 'name', width: 300 }] });
+    expect(await width('city')).toBeGreaterThan(40);
+    await t.set('');
+    expect(await width('name')).toBeLessThan(300);
+  });
+
+  it('does not take the focus from a cell that is edited', async () => {
+    const t = await open();
+    await t.page.focus('#t1 .cell-edit');
+    await t.page.keyboard.type('x');
+    await t.set(saved('total', 'city', 'name'));
+    expect((await t.rows())[2]).toContain('t1');
+    expect(await t.page.evaluate(() => document.activeElement!.className)).toBe('cell-edit');
+  });
+
+  it('without the attribute nothing is arranged', async () => {
+    const t = await open('');
+    await t.page.click('#b');
+    await t.settle();
+    expect(await t.page.evaluate(() => document.querySelectorAll('.md-column-chooser').length)).toBe(0);
+  });
+});

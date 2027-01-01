@@ -95,6 +95,28 @@ For thousands of server-rendered rows: `virtual` display:none's off-screen rows 
 - `reorderable` — drag a header cell sideways to reorder, or use the menu at its trailing edge. Event: `materialColumnReorder` → `{column, from, to}`.
 - `column` is the `<th>`'s `data-column` / `data-sort`, else its index as a string. Persist width/order server-side from these events; the component moves the DOM but doesn't remember across loads.
 
+## Column chooser and saved layout
+
+`layout` lets the user hide columns and keeps the whole arrangement: order, widths, hidden columns. Start with an empty value, store what the event gives, and render it into the attribute the next time. Give every column that can change a `data-column`.
+
+```html
+<material-button icon="view_column" label="Columns" aria-haspopup="dialog" data-table-columns="orders"></material-button>
+<material-data-table id="orders" resizable reorderable layout='{"columns":[{"key":"total"},{"key":"city","hidden":true}]}'>
+  <table><thead><tr>
+    <th data-column="number" data-column-required>PO #</th>
+    <th data-column="city">City</th>
+    <th data-column="total" class="numeric">Total</th>
+  </tr></thead>…</table>
+</material-data-table>
+```
+
+- Any button with `data-table-columns="<table id>"` opens the list of columns, with Reset.
+- Event: `materialLayoutChange` → `{layout}` = `{columns: [{key, hidden?, width?}]}` in the order on the screen, after hide, move, resize and reset. Store it per user as JSON.
+- Always render the table in its own order, never in the saved one: the component arranges it, also the rows of a later fragment swap, group rows and the empty row.
+- `data-column-required` keeps a column on the screen. A header without `data-column`, or with one that is used twice, keeps its place and is always shown.
+- Unknown keys are ignored. A new column appears after the one that stands before it in your table.
+- A column that the user has hidden is not in the row details of a narrow table, unlike one under `data-hide-below`. Its form controls are still sent.
+
 ## Pinned columns
 
 `sticky-start="N"` keeps the first N columns fixed while the table scrolls horizontally. RTL-correct (pins the leading columns). An edge shadow appears once the body is horizontally scrolled.

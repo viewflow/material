@@ -470,7 +470,15 @@
           <material-number-field name="total_max" label="To" min="0" currency="USD"></material-number-field>
         </div>
       </form>
-      <material-data-table id="filter-table" resizable reorderable>
+      <p class="text-sm text-on-surface-variant mb-2">
+        layout — Columns hides and shows them, the edge of a header resizes and
+        moves. <code>materialLayoutChange</code> gives the layout to store, this
+        page keeps it in the browser. Reload to see it again
+      </p>
+      <div class="mb-2 flex justify-end">
+        <material-button variant="text" icon="view_column" label="Columns" aria-haspopup="dialog" data-table-columns="filter-table"></material-button>
+      </div>
+      <material-data-table id="filter-table" resizable reorderable layout="">
         <table aria-label="Invoices">
           <thead></thead>
           <tbody></tbody>
@@ -728,7 +736,7 @@
       const th = (key, label, attrs = '') =>
         `<th data-column="${key}" ${attrs} ${sort === key ? 'aria-sort="ascending"' : ''}><a href="?o=${key}">${label}</a></th>`;
       const money = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
-      filterTable.querySelector('thead').innerHTML = `<tr>${th('order', 'Invoice')}
+      filterTable.querySelector('thead').innerHTML = `<tr>${th('order', 'Invoice', 'data-column-required')}
         ${th('customer', 'Customer', 'data-filter="f-customer"')}
         ${th('state', 'Status', 'data-filter="f-state" data-hide-below="560"')}
         ${th('total', 'Total', 'data-filter="f-total" class="numeric"')}</tr>`;
@@ -737,6 +745,10 @@
         || '<tr><td class="empty" colspan="4">Nothing fits these filters</td></tr>';
       document.getElementById('filter-log').textContent = `?${q}`;
     };
+    filterTable.addEventListener('materialLayoutChange', (e) => {
+      localStorage.setItem('demo-table-layout', JSON.stringify(e.detail.layout));
+    });
+    filterTable.setAttribute('layout', localStorage.getItem('demo-table-layout') ?? '');
     filterForm.addEventListener('submit', (e) => { e.preventDefault(); setTimeout(serve); });
     filterTable.addEventListener('click', (e) => {
       const link = e.target.closest('th a');

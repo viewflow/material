@@ -25,8 +25,10 @@ import {
 } from '@stencil/core';
 import { dispatchNativeEvents } from '../../utils/form-events';
 import { gettext } from '../../utils/i18n';
+import { trackAnchored } from '../../utils/anchor-position';
 import { watchChildren } from '../../utils/light-dom';
 import { ColumnFilters, DataTableFilterDetail } from './column-filter';
+import { ColumnLayout, DataTableColumn, DataTableLayout, readLayout } from './column-layout';
 
 // Data table as progressive enhancement over a server-rendered <table>.
 //
@@ -105,6 +107,9 @@ import { ColumnFilters, DataTableFilterDetail } from './column-filter';
 //                    — a button in the header opens that part of the page's
 //                      GET form as a popover. Apply and Clear submit the form;
 //                      nothing is filtered here.
+//   layout           — the order, widths and hidden columns of the user, by
+//                      data-column. A button with data-table-columns="table-id"
+//                      anywhere on the page lets them choose the columns.
 //   td > template[data-row-detail]
 //                    — extra content for the same disclosure, even when all
 //                      columns fit. The attribute can name the row's button.
@@ -187,6 +192,11 @@ export class MaterialDataTable {
   /** Pin the first N columns while the table scrolls horizontally. */
   @Prop({ attribute: 'sticky-start' }) stickyStart = 0;
 
+  /** The columns as the user has arranged them: an object, or its JSON in the
+   *  attribute. Empty turns it on with nothing changed. Store what
+   *  `materialLayoutChange` gives and render it here the next time. */
+  @Prop({ mutable: true }) layout?: DataTableLayout | string;
+
   /** Emitted whenever the set of checked rows changes — user toggles, a
    *  select-all sweep, or a fragment swap replacing the rows. */
   @Event() materialSelectionChange!: EventEmitter<DataTableSelectionDetail>;
@@ -209,6 +219,9 @@ export class MaterialDataTable {
   /** Relays `change` from a `.cell-edit` control. */
   @Event() materialCellEdit!: EventEmitter<DataTableCellEditDetail>;
 
+  /** The user has hidden, moved or resized a column, or has reset them all. */
+  @Event() materialLayoutChange!: EventEmitter<{ layout: DataTableLayout }>;
+
   /** Apply or Clear in the filter of a column. Afterwards its form is sent;
    *  `preventDefault()` keeps it here. */
   @Event({ cancelable: true }) materialFilter!: EventEmitter<DataTableFilterDetail>;
@@ -216,6 +229,11 @@ export class MaterialDataTable {
   private observer?: MutationObserver;
   private resizeObs?: ResizeObserver;
   private measured = new WeakSet<Element>();
+  private columns = new ColumnLayout();
+  private sized = '';
+  private sizedRow?: Element;
+  private chooser?: HTMLElement;
+  private chooserWasOpen = false;
   private syncQueued = false;
   private filters = new ColumnFilters(
     this.el,
@@ -262,6 +280,7 @@ export class MaterialDataTable {
   @Watch('reorderable')
   @Watch('stickyHeader')
   @Watch('stickyStart')
+  @Watch('layout')
   optionsChanged() {
     this.queueSync();
   }
@@ -501,9 +520,11 @@ export class MaterialDataTable {
 
   /** Full enhancement sweep — after load, any DOM swap, size or option change. */
   private sync(emit: boolean) {
+    this.arrangeColumns();
     this.syncSelection(emit);
     this.updateGroups();
     this.applyResponsive();
+    this.applyWidths();
     this.filters.sync(this.headerCells());
     this.syncGrips();
     this.applySticky();
@@ -530,11 +551,166 @@ export class MaterialDataTable {
   /** A row carrying one cell per column (skips colspan rows: group headers,
    *  empty state, spacers, detail rows). */
   private isFullRow(row: HTMLTableRowElement): boolean {
-    return row.cells.length === this.headerCells().length + (this.moreActive ? 1 : 0);
+    return !this.columns.isSpanned(row) && row.cells.length === this.headerCells().length + (this.moreActive ? 1 : 0);
   }
 
   private colName(th: HTMLTableCellElement): string {
     return th.dataset.column || th.dataset.sort || String(th.cellIndex);
+  }
+
+  // --- layout ---------------------------------------------------------------
+
+  private arrangeColumns() {
+    const layout = readLayout(this.layout);
+    const table = this.el.querySelector('table');
+    if (layout && table) this.columns.arrange(table, this.headerCells(), layout);
+  }
+
+  private savedColumn(th: HTMLTableCellElement, layout = readLayout(this.layout)): DataTableColumn | undefined {
+    const key = this.columns.keyOf(th);
+    return layout?.columns.find((column) => column.key === key);
+  }
+
+  /** Always shown: it has no key, or the page says so. */
+  private isLocked(th: HTMLTableCellElement): boolean {
+    return !this.columns.keyOf(th) || th.hasAttribute('data-column-required');
+  }
+
+  /** The layout as it is now, with a change. */
+  private changeLayout(changed?: HTMLTableCellElement, change?: Partial<DataTableColumn>) {
+    const old = readLayout(this.layout);
+    if (!old) return;
+    const columns: DataTableColumn[] = [];
+    for (const th of this.headerCells()) {
+      const key = this.columns.keyOf(th);
+      if (!key) continue;
+      const { hidden, width } = { ...this.savedColumn(th, old), ...(th === changed && change) };
+      columns.push({ key, ...(hidden && { hidden }), ...(width && { width }) });
+    }
+    this.setLayout({ columns });
+  }
+
+  private setLayout(layout: DataTableLayout) {
+    this.layout = layout;
+    this.columns.touch();
+    this.sync(false);
+    this.materialLayoutChange.emit({ layout });
+  }
+
+  /** The saved widths. The other columns take what they need. */
+  private applyWidths() {
+    const table = this.el.querySelector('table');
+    const layout = readLayout(this.layout);
+    if (!layout || !table?.tHead) return;
+    const ths = this.headerCells();
+    const widths = ths.map((th) => Number(this.savedColumn(th, layout)?.width) || 0);
+    const key = widths.join();
+    const row = table.tHead.rows[0];
+    if (key === this.sized && row === this.sizedRow) return;
+    const before = this.sized;
+    this.sized = key;
+    this.sizedRow = row;
+    if (!widths.some(Boolean)) {
+      if (!/[1-9]/.test(before)) return;
+      table.style.tableLayout = table.style.width = '';
+      ths.forEach((th) => { th.style.width = ''; });
+      return;
+    }
+    this.freezeColumns();
+    ths.forEach((th, i) => {
+      if (widths[i]) th.style.width = `${Math.max(48, widths[i])}px`;
+    });
+    this.fitFrozen(table, ths);
+  }
+
+  /** Frozen columns: the table is as wide as those that are shown. */
+  private fitFrozen(table: HTMLTableElement, ths: HTMLTableCellElement[]) {
+    if (table.style.tableLayout !== 'fixed') return;
+    const visible = ths.filter((th) => !th.classList.contains('col-hidden'));
+    const fresh = visible.filter((th) => !th.style.width);
+    if (fresh.length) {
+      // It was hidden when the others got their widths.
+      table.style.tableLayout = table.style.width = '';
+      const widths = fresh.map((th) => th.offsetWidth);
+      fresh.forEach((th, i) => { th.style.width = `${widths[i]}px`; });
+      table.style.tableLayout = 'fixed';
+    }
+    const more = table.querySelector<HTMLElement>('thead .cell-more');
+    const sum = visible.reduce((a, th) => a + (parseFloat(th.style.width) || th.offsetWidth), 0);
+    table.style.width = `${sum + (more?.offsetWidth ?? 0)}px`;
+  }
+
+  // The browser closes the open list on the press, and the click comes after it.
+  @Listen('pointerdown', { target: 'document', capture: true, passive: true })
+  noteChooser() {
+    this.chooserWasOpen = !!this.chooser?.matches(':popover-open');
+  }
+
+  @Listen('click', { target: 'document' })
+  handleColumnsButton(e: MouseEvent) {
+    const button = (e.target as HTMLElement).closest?.<HTMLElement>('[data-table-columns]');
+    if (!button || button.dataset.tableColumns !== this.el.id || !readLayout(this.layout)) return;
+    if (!this.chooserWasOpen) this.openChooser(button);
+    this.chooserWasOpen = false;
+  }
+
+  private async openChooser(button: HTMLElement) {
+    const panel = document.createElement('div');
+    panel.popover = 'auto';
+    panel.className = 'md-column-filter md-column-chooser';
+    panel.setAttribute('role', 'dialog');
+    panel.ariaLabel = gettext('Columns');
+
+    const list = document.createElement('div');
+    const boxes = this.headerCells().map((th) => {
+      const label = th.ariaLabel || th.textContent!.trim();
+      if (!label || th.classList.contains('cell-select')) return undefined;
+      const box = document.createElement('material-checkbox');
+      Object.assign(box, { label, value: this.columns.keyOf(th) ?? '' });
+      if (this.isLocked(th)) box.helpText = gettext('Always shown');
+      box.addEventListener('checkedChange', () => {
+        this.changeLayout(th, { hidden: !box.checked });
+        update();
+      });
+      list.append(box);
+      return [th, box] as const;
+    }).filter((entry): entry is readonly [HTMLTableCellElement, HTMLMaterialCheckboxElement] => !!entry);
+    const update = () => {
+      const shown = boxes.filter(([th]) => !th.classList.contains('col-off'));
+      for (const [th, box] of boxes) {
+        box.checked = !th.classList.contains('col-off');
+        // Something has to stay
+        box.disabled = this.isLocked(th) || (shown.length === 1 && box.checked);
+      }
+    };
+    update();
+
+    const actions = document.createElement('div');
+    actions.className = 'md-column-filter-actions';
+    const reset = Object.assign(document.createElement('material-button'), { variant: 'text', type: 'button', label: gettext('Reset') });
+    reset.addEventListener('click', () => {
+      this.setLayout({ columns: [] });
+      update();
+    });
+    actions.append(reset);
+    panel.append(list, actions);
+
+    let stop: (() => void) | undefined;
+    panel.addEventListener('toggle', (e) => {
+      if ((e as ToggleEvent).newState === 'open') {
+        (boxes.find(([, box]) => !box.disabled)?.[1] ?? reset).focus();
+      } else {
+        stop?.();
+        panel.remove();
+      }
+    });
+    this.chooser = panel;
+    this.el.append(panel);
+    // Before they are drawn they cannot take the focus.
+    await Promise.all(boxes.map(([, box]) => box.componentOnReady?.()));
+    if (!panel.isConnected) return;
+    panel.showPopover();
+    stop = trackAnchored(panel, button, { placement: 'bottom-end' });
   }
 
   // --- column widths (shared by resize + virtual) --------------------------
@@ -594,13 +770,14 @@ export class MaterialDataTable {
       add(gettext('Wider'), resize(48), { keepOpen: true });
     }
     if (this.reorderable) {
-      const ths = this.headerCells().filter((cell) => !cell.matches('.cell-select, .col-hidden'));
+      const ths = this.headerCells().filter((cell) => !cell.matches('.cell-select, .col-hidden')
+        && (this.layout === undefined || this.columns.keyOf(cell)));
       if (getComputedStyle(this.el).direction === 'rtl') ths.reverse();
       const at = ths.indexOf(th);
       const move = (label: string, to?: HTMLTableCellElement) =>
         add(label, () => this.moveColumn(th.cellIndex, to!.cellIndex), { disabled: !to });
-      move(gettext('Move left'), ths[at - 1]);
-      move(gettext('Move right'), ths[at + 1]);
+      move(gettext('Move left'), at < 0 ? undefined : ths[at - 1]);
+      move(gettext('Move right'), at < 0 ? undefined : ths[at + 1]);
     }
     // From then on a press on the grip closes it, the browser does that
     menu.addEventListener('materialMenuOpen', () => { grip.popoverTargetElement = menu; });
@@ -635,6 +812,7 @@ export class MaterialDataTable {
     this.applySticky();
     this.syncScroller();
     this.materialColumnResize.emit({ column: this.colName(th), width: th.offsetWidth });
+    this.changeLayout(th, { width: th.offsetWidth });
   }
 
   private startResize(e: PointerEvent, grip: HTMLElement) {
@@ -735,6 +913,7 @@ export class MaterialDataTable {
     }
     this.applySticky();
     this.materialColumnReorder.emit({ column: this.colName(this.headerCells()[to]), from, to });
+    this.changeLayout();
   }
 
   // --- sticky columns -------------------------------------------------------
@@ -764,12 +943,13 @@ export class MaterialDataTable {
     this.el.style.scrollPaddingInlineStart = width ? `${width + 24}px` : '';
     this.el.style.scrollPaddingTop = this.stickyHeader && table.tHead ? `${table.tHead.offsetHeight}px` : '';
     if (!width) return;
+    const last = this.headerCells().slice(0, offsets.length).map((th) => !!th.offsetWidth).lastIndexOf(true);
     for (const row of Array.from(table.rows)) {
       if (!this.isFullRow(row)) continue;
       offsets.forEach((offset, i) => {
         const cell = row.cells[i];
         cell.classList.add('pinned');
-        cell.classList.toggle('pinned-last', i === offsets.length - 1);
+        cell.classList.toggle('pinned-last', i === last);
         cell.style.insetInlineStart = `${offset}px`;
       });
     }
@@ -790,17 +970,21 @@ export class MaterialDataTable {
     const w = this.el.clientWidth;
     const rem = ths.some((th) => th.dataset.hideBelow?.endsWith('rem'))
       ? parseFloat(getComputedStyle(document.documentElement).fontSize) : 1;
-    const hidden = ths.map((th) => {
+    const layout = readLayout(this.layout);
+    // Hidden by the user: there is no trace of it in the details of a row.
+    const off = ths.map((th) => !!layout && !this.isLocked(th) && !!this.savedColumn(th, layout)?.hidden);
+    const narrow = ths.map((th, i) => {
       const size = th.dataset.hideBelow ?? '';
       const below = parseFloat(size) * (size.endsWith('rem') ? rem : 1);
-      return !Number.isNaN(below) && w > 0 && w < below;
+      return !off[i] && !Number.isNaN(below) && w > 0 && w < below;
     });
-    const key = hidden.join(',');
+    const hidden = ths.map((_, i) => off[i] || narrow[i]);
+    const key = [hidden, off].join();
     // Resizing can remove the focused disclosure or a link in its detail row.
     const focused = key !== this.hiddenKey && table.matches(':focus-within')
       ? table.querySelector('tr.detail-row:focus-within, .row-more:focus') : null;
     const owner = focused?.matches('tr') ? focused.previousElementSibling : focused?.closest('tr');
-    this.syncMoreCells(table, hidden.some(Boolean));
+    this.syncMoreCells(table, narrow.some(Boolean));
     // the hidden set changed → open fold-outs are stale, close them
     if (key !== this.hiddenKey) {
       this.hiddenKey = key;
@@ -810,8 +994,12 @@ export class MaterialDataTable {
     }
     for (const row of Array.from(table.rows)) {
       if (row.classList.contains('detail-row') || !this.isFullRow(row)) continue;
-      hidden.forEach((hide, i) => row.cells[i].classList.toggle('col-hidden', hide));
+      hidden.forEach((hide, i) => {
+        row.cells[i].classList.toggle('col-hidden', hide);
+        row.cells[i].classList.toggle('col-off', off[i]);
+      });
     }
+    if (layout) this.columns.fitSpans(table, ths.filter((_, i) => !hidden[i]), this.moreActive);
     if (owner && !focused?.isConnected) {
       const target = owner.querySelector<HTMLElement>('.row-more') ??
         owner.querySelector<HTMLElement>('a[href], .cell-edit') ??
@@ -819,11 +1007,7 @@ export class MaterialDataTable {
       target?.focus({ preventScroll: true });
     }
     // frozen widths: keep the explicit table width in step with visibility
-    if (table.style.tableLayout === 'fixed') {
-      const visible = ths.filter((_, i) => !hidden[i]);
-      const more = table.querySelector<HTMLElement>('thead .cell-more');
-      table.style.width = `${visible.reduce((a, th) => a + th.offsetWidth, 0) + (more?.offsetWidth ?? 0)}px`;
-    }
+    this.fitFrozen(table, ths);
   }
 
   /** Add/remove the disclosure column (idempotent, swept by the observer). */
@@ -882,7 +1066,7 @@ export class MaterialDataTable {
     const ths = this.headerCells();
     const dl = document.createElement('dl');
     ths.forEach((th, i) => {
-      if (!th.classList.contains('col-hidden')) return;
+      if (!th.classList.contains('col-hidden') || th.classList.contains('col-off')) return;
       const dt = document.createElement('dt');
       const sort = th.querySelector('a[href]');
       if (sort) dt.append(sort.cloneNode(true));

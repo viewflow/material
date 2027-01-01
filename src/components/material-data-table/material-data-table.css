@@ -219,6 +219,14 @@ material-data-table .col-filter:not(.active) { border: 0; }
 
 .md-column-filter:not(:popover-open) { display: none; }
 
+.md-column-chooser:popover-open {
+  width: 16rem;
+}
+
+.md-column-chooser > :first-child {
+  display: grid;
+}
+
 .md-column-filter-actions {
   display: flex;
   justify-content: flex-end;

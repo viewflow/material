@@ -96,12 +96,14 @@ Type: `Promise<void>`
 
 ### Used by
 
+ - [material-data-table](../material-data-table)
  - [material-rich-text](../material-rich-text)
  - [material-tree-item](../material-tree)
 
 ### Graph
 ```mermaid
 graph TD;
+  material-data-table --> material-checkbox
   material-rich-text --> material-checkbox
   material-tree-item --> material-checkbox
   style material-checkbox fill:#f9f,stroke:#333,stroke-width:4px
