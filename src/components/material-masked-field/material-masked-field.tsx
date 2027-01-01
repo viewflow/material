@@ -16,6 +16,7 @@ import {
   Event,
   EventEmitter,
   Host,
+  Listen,
   Prop,
   State,
   Watch,
@@ -37,17 +38,17 @@ export type MaterialMaskedFieldVariant = 'filled' | 'outlined';
 // default the FORMATTED value posts; `unmask` posts only the user-typed
 // token characters ("9161234567") for storage-friendly backends.
 //
-// Typing anywhere re-derives the format: user characters are extracted from
-// the field text and re-run through the mask, so paste and mid-string edits
-// stay consistent. The caret lands after the last filled position — fine
-// for append-style entry, the dominant case; a full caret-preserving mask
-// engine is out of scope for v1.
+// An edit changes the token characters around the caret, and the mask formats
+// them again. Text that comes as a whole, pasted or from the server, may have
+// the start of the mask, as "+7", or not.
 
 const TOKEN_RE: Record<string, RegExp> = {
   '#': /[0-9]/,
   'A': /\p{L}/u,
   '*': /[\p{L}0-9]/u,
 };
+const ANY = TOKEN_RE['*'];
+const TOKENS = /[#A*]/;
 
 @Component({
   tag: 'material-masked-field',
@@ -88,114 +89,148 @@ export class MaterialMaskedField {
 
   private hiddenInput?: HTMLInputElement;
   private textfield?: HTMLElement;
+  /** What the field shows: `value`, or the "+" that somebody starts with. */
+  private shown = '';
+  private inputType = '';
 
   componentWillLoad() {
-    // Normalize a server-provided initial value through the mask.
-    if (this.value) this.value = this.applyMask(this.extractRaw(this.value)).text;
+    this.onValueChange();
   }
 
   @Watch('value')
   onValueChange() {
+    // A value from outside may be raw.
+    const text = this.applyMask(this.extractRaw(this.value)).text;
+    if (this.value !== text) this.value = text;
+    this.shown = text;
     if (this.hiddenInput) this.hiddenInput.value = this.formValue();
   }
 
-  /** User-typed token characters in `text`, extracted by walking the mask
-   *  in parallel: characters that match a LITERAL at their mask position are
-   *  the mask's own (the "7" in "+7 (…") and must not become data —
-   *  otherwise every re-format re-ingests them and the value compounds. */
-  private extractRaw(text: string): string {
-    const chars = [...(text ?? '')];
-    let raw = '';
-    let j = 0;
-    for (const m of this.mask) {
-      if (j >= chars.length) break;
-      const re = TOKEN_RE[m];
-      if (!re) {
-        if (chars[j] === m) j++; // consume the literal if present
-        continue;
-      }
-      while (j < chars.length && !re.test(chars[j])) j++; // skip garbage
-      if (j < chars.length) raw += chars[j++];
+  /** The token characters of a formatted text. */
+  private tokensOf(text: string, from = 0, to = text.length): string {
+    return [...text].filter((_, i) => i >= from && i < to && TOKEN_RE[this.mask[i]]).join('');
+  }
+
+  /** The token characters of any text. */
+  private extractRaw(whole: string): string {
+    const text = (whole ?? '').trim();
+    const formatted = [...text].every((char, i) =>
+      TOKEN_RE[this.mask[i]]?.test(char) ?? char === this.mask[i]);
+    if (formatted && this.tokensOf(text)) return this.tokensOf(text);
+
+    const chars = [...text].filter((char) => ANY.test(char));
+    // The "7" of "+7 (###)" is no data if its "+" is there too, or if there are
+    // more characters than tokens.
+    const lead = this.mask.slice(0, Math.max(0, this.mask.search(TOKENS)));
+    const own = [...lead].filter((char) => ANY.test(char));
+    const tokens = [...this.mask].filter((char) => TOKEN_RE[char]).length;
+    const marked = own.length < lead.length
+      && (text.startsWith(lead.trimEnd()) || (!ANY.test(lead[0]) && text[0] === lead[0]));
+    if ((marked || chars.length >= own.length + tokens) && own.every((char, i) => chars[i] === char)) {
+      chars.splice(0, own.length);
     }
-    return raw;
+    return chars.join('');
   }
 
   /** Feed raw characters through the mask. Characters that don't fit the
    *  next token are dropped (typing a letter into a digit slot is a no-op). */
-  private applyMask(raw: string): { text: string; complete: boolean; used: number } {
+  private applyMask(raw: string): { text: string; complete: boolean } {
     let text = '';
     let i = 0;
-    let filledTokens = 0;
-    let totalTokens = 0;
-    let pendingLiterals = '';
+    let literals = '';
     for (const m of this.mask) {
       const re = TOKEN_RE[m];
       if (!re) {
-        pendingLiterals += m;
+        literals += m;
         continue;
       }
-      totalTokens++;
       while (i < raw.length && !re.test(raw[i])) i++;
-      if (i >= raw.length) continue;
-      // Literals between the previous token and this one attach only when
-      // the token actually fills, so an empty field stays empty.
-      text += pendingLiterals;
-      pendingLiterals = '';
-      text += raw[i++];
-      filledTokens++;
+      // Literals attach only when the next token fills, so an empty field
+      // stays empty.
+      if (i >= raw.length) return { text, complete: false };
+      text += literals + raw[i++];
+      literals = '';
     }
-    return { text, complete: totalTokens > 0 && filledTokens === totalTokens, used: i };
+    return text ? { text: text + literals, complete: true } : { text, complete: false };
   }
 
   private formValue(): string {
-    return this.unmask ? this.extractRaw(this.value) : this.value;
+    return this.unmask ? this.tokensOf(this.value) : this.value;
   }
 
   private defaultPlaceholder(): string {
     return this.mask.replace(/[#A*]/g, '_');
   }
 
-  private setCaretToEnd() {
-    const input = this.textfield?.shadowRoot?.querySelector('input');
-    if (input && document.activeElement && this.el.contains(document.activeElement)) {
-      const end = input.value.length;
-      input.setSelectionRange(end, end);
-    }
+  @Listen('beforeinput')
+  handleBeforeInput(e: InputEvent) {
+    this.inputType = e.inputType;
   }
 
-  private prevText = '';
-  private prevRaw = '';
+  /** The place after `count` token characters: to type, past the literals. */
+  private caretAfter(count: number, text: string, typing: boolean): number {
+    let at = 0;
+    for (let seen = 0; at < text.length; at++) {
+      const token = TOKEN_RE[this.mask[at]];
+      if (seen === count && (token || (count && !typing))) break;
+      if (token) seen++;
+    }
+    return at;
+  }
 
   private handleTextInput = (e: Event) => {
     e.stopPropagation();
-    const detail = (e as CustomEvent<{ value: string }>).detail;
-    const typed = detail?.value ?? '';
-    let raw = this.extractRaw(typed);
-    // Backspace over a trailing literal would otherwise re-format it right
-    // back (raw unchanged) — treat it as deleting the preceding character.
-    if (typed.length < this.prevText.length && raw === this.prevRaw && raw) {
-      raw = raw.slice(0, -1);
-    }
-    const { text, complete } = this.applyMask(raw);
-    this.prevText = text;
-    this.prevRaw = raw;
-    this.value = text;
-    // Write the formatted text back into the field (the textfield mirrors
-    // its `value` prop into the input on render).
+    const typed = (e as CustomEvent<{ value: string }>).detail?.value ?? '';
+    const input = this.textfield?.shadowRoot?.querySelector('input');
     const tf = this.textfield as (HTMLElement & { value: string }) | undefined;
-    if (tf) tf.value = text;
-    requestAnimationFrame(() => this.setCaretToEnd());
+
+    // What the edit has put between `start` and `end` of the text before it.
+    const before = this.shown;
+    let caret = input?.selectionStart ?? typed.length;
+    if (!before.endsWith(typed.slice(caret))) caret = typed.length;
+    const end = before.length - (typed.length - caret);
+    let start = 0;
+    while (start < Math.min(caret, end) && before[start] === typed[start]) start++;
+    const inserted = typed.slice(start, caret);
+
+    const lead = this.mask.slice(0, Math.max(0, this.mask.search(TOKENS)));
+    if (inserted && lead.startsWith(typed) && !ANY.test(lead[0])) {
+      this.shown = typed; // "+" and "+7": the number is still to come
+      return;
+    }
+
+    let head = this.tokensOf(before, 0, start);
+    let tail = this.tokensOf(before, end);
+    if (!inserted && start < end && !this.tokensOf(before, start, end)) {
+      // Only a literal is gone, and it will be back: delete the next character.
+      if (this.inputType === 'deleteContentForward') tail = tail.slice(1);
+      else head = head.slice(0, -1);
+    }
+    head += head ? [...inserted].filter((char) => ANY.test(char)).join('') : this.extractRaw(inserted);
+
+    const { text, complete } = this.applyMask(head + tail);
+    this.value = text;
+    this.shown = text;
+    if (tf && text !== typed) {
+      // The textfield mirrors its `value` into the input on render.
+      tf.value = text;
+      const at = this.caretAfter(this.tokensOf(this.applyMask(head).text).length, text, !!inserted);
+      requestAnimationFrame(() => {
+        if (input && this.el.contains(document.activeElement)) input.setSelectionRange(at, at);
+      });
+    }
     this.error = false;
     this.liveError = '';
-    this.valueChange.emit({ value: text, raw: this.extractRaw(text), complete });
+    this.valueChange.emit({ value: text, raw: this.tokensOf(text), complete });
   };
 
   private handleTextChange = (e: Event) => {
     e.stopPropagation();
     // Blur with a partially filled mask → flag it (empty is fine unless
     // `required`, which the form layer handles).
-    const { complete } = this.applyMask(this.extractRaw(this.value));
-    if (this.value && !complete) {
+    const tf = this.textfield as (HTMLElement & { value: string }) | undefined;
+    if (tf && !this.value) tf.value = this.shown = '';
+    if (this.value && !this.applyMask(this.tokensOf(this.value)).complete) {
       this.error = true;
       this.liveError = this.incompleteLabel || gettext('Incomplete value');
     }

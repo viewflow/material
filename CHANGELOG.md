@@ -6,6 +6,10 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-masked-field` keeps the caret where you edit, and a phone number
+  that starts with the digit of the country code, as `+7 (701)`, can be typed
+  and pasted. A complete value has the literals at the end of the mask.
+
 - Date fields no longer read `31/12/26` as 2031 where the year comes first, and
   accept `31.12.2026` in every locale. Month names with a dot work, and formats
   can have `%y` and `%B`. OK keeps the picker open and says what is wrong if the

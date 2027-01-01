@@ -116,4 +116,32 @@ describe('material-masked-field', () => {
     expect(textfield.getAttribute('error')).not.toBeNull();
     expect(textfield.getAttribute('errortext')).toBe('Bad');
   });
+
+  it.each([
+    ['+7 (###) ###-##-##', '7012345678', '+7 (701) 234-56-78'],
+    ['+7 (###) ###-##-##', '77012345678', '+7 (701) 234-56-78'],
+    ['+7 (###) ###-##-##', '+7 701 234 56 78', '+7 (701) 234-56-78'],
+    ['+7 (###) ###-##-##', '7', '+7 (7'],
+    ['+1 (###) ###-####', ' +1 555 123 4567', '+1 (555) 123-4567'],
+    ['+1 (###) ###-####', '(155) 512-3456', '+1 (155) 512-3456'],
+    ['## 20##', '05 2026', '05 2026'],
+    ['## 20##', '0526', '05 2026'],
+    ['7##', '71', '71'],
+    ['(###)', '123', '(123)'],
+    ['(###)', '12', '(12'],
+  ])('mask "%s" formats "%s" as "%s"', async (mask, text, value) => {
+    const load = await newSpecPage({
+      components: [MaterialMaskedField],
+      html: `<material-masked-field mask="${mask}" value="${text}"></material-masked-field>`,
+    });
+    expect(load.rootInstance.value).toBe(value);
+
+    const paste = await newSpecPage({
+      components: [MaterialMaskedField],
+      html: `<material-masked-field mask="${mask}"></material-masked-field>`,
+    });
+    paste.root!.querySelector('material-textfield')!
+      .dispatchEvent(new CustomEvent('valueInput', { detail: { value: text } }));
+    expect(paste.rootInstance.value).toBe(value);
+  });
 });
