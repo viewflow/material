@@ -54,6 +54,20 @@
   <main class="max-w-5xl mx-auto px-8 py-10">
     <div class="grid sm:grid-cols-2 gap-x-8 gap-y-10">
 
+      <section id="tags">
+        <p class="text-sm text-on-surface-variant mb-3">
+          tags — <code>custom-values</code> takes new ones: Enter, a comma or
+          leaving the field adds one. Paste <code>red, blue, light green</code>.
+          Suggestions are there as you type
+        </p>
+        <material-autocomplete name="tags" label="Tags" multiple custom-values>
+          <material-option value="urgent" selected>urgent</material-option>
+          <material-option value="invoice">invoice</material-option>
+          <material-option value="contract">contract</material-option>
+          <material-option value="to check">to check</material-option>
+        </material-autocomplete>
+      </section>
+
       <section>
         <p class="text-sm text-on-surface-variant mb-3">
           single, static options — typing filters client-side with match

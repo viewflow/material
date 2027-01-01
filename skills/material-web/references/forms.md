@@ -85,6 +85,7 @@ Textfield + suggestion list. Options come from slotted `material-option`s, a JS 
 - `src` — remote JSON endpoint; the query string is appended as `?q=` (override the param name with `query-param`). `debounce` (ms, default ~250), `min-chars` (0 = fetch on open). Slotted/`options` lists then only seed the label cache.
 - `options` — set from JS instead of slotting: array of `{value, label, ...}`.
 - `multiple` — chips + one form entry per value (`values` is the source of truth, `value` is a CSV mirror). `max-items` and `max-chips` as on the select.
+- `custom-values` with `multiple` — a field for tags: Enter, one of the `separators` (default `,`), or leaving the field adds what has been typed. Pasted lists are split, spaces around a tag go, a tag that is there in another case of letters is not added twice. The options are suggestions then, and may be missing. Render the initial tags as `<material-option value="red" selected>red</material-option>`. Your server gets new strings: clean them there.
 - `clearable`, `loading-label`, `no-results-label`.
 - Events: `materialSearch` (`{query}`, fires when the user types — use to drive custom fetching), `valueChange` (`{value, values}`), `openChange` (`{open}`).
 

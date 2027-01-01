@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- `custom-values` on a multiple `material-autocomplete` makes it a field for
+  tags: new values with Enter, a comma or from a pasted list.
 - `max-items` on a multiple select or autocomplete limits the selection, and
   `max-chips` shows some of the chips with a "+N" button for the rest.
 - `clearable` on the text, number, date, time and datetime field shows a button

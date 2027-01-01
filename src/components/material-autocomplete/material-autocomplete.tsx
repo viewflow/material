@@ -43,6 +43,8 @@ const VALUE_SEP = '\x1f';
 // mode commits one option; `multiple` renders chips and toggles options.
 // Strict by default: only option values commit, free text reverts on blur
 // (it is an FK picker, not a text input), and an emptied input clears the value.
+// `custom-values` with `multiple` makes it a field for tags: Enter, a separator
+// and leaving the field add what has been typed.
 //
 // Options come from any of three sources:
 //   1. Slotted <material-option> elements — the same declarative markup as
@@ -124,6 +126,12 @@ export class MaterialAutocomplete {
   /** With `multiple`: how many chips to show. "+N" opens the rest. */
   @Prop({ attribute: 'max-chips' }) maxChips?: number;
 
+  /** With `multiple`: take new values too, as in a field for tags. */
+  @Prop({ attribute: 'custom-values' }) customValues = false;
+  /** With `custom-values`: each of these characters ends a value, typed or
+   *  pasted. A line break in pasted text always does. */
+  @Prop() separators = ',';
+
   /** Options provided from JS instead of slotted material-options. */
   @Prop() options?: AutocompleteOption[];
 
@@ -149,6 +157,8 @@ export class MaterialAutocomplete {
 
   @State() open = false;
   @State() private expanded = false;
+  /** What became of typed tags, for a screen reader. */
+  @State() private announced = '';
   @State() inputText = '';
   @State() highlightedIndex = -1;
   @State() loading = false;
@@ -547,6 +557,11 @@ export class MaterialAutocomplete {
     }
   }
 
+  /** A field for tags without suggestions has nothing to open. */
+  private isListed(): boolean {
+    return this.open && (!this.takesTags() || this.displayedOptions().length > 0 || !!this.statusText());
+  }
+
   /** Drive the manual popover + anchored tracking from the `open` state. */
   private syncPopup() {
     const popup = this.popupEl;
@@ -554,7 +569,8 @@ export class MaterialAutocomplete {
     // The server has no popovers.
     if (!popup?.showPopover || !anchor) return;
     const isOpen = popup.matches(':popover-open');
-    if (this.open && !isOpen) {
+    const open = this.isListed();
+    if (open && !isOpen) {
       popup.style.minWidth = `${Math.round(anchor.getBoundingClientRect().width)}px`;
       popup.showPopover();
       this.stopTracking = trackAnchored(popup, anchor, {
@@ -562,7 +578,7 @@ export class MaterialAutocomplete {
         offset: 4,
         maxHeight: 320,
       });
-    } else if (!this.open && isOpen) {
+    } else if (!open && isOpen) {
       popup.hidePopover();
       this.stopTracking?.();
       this.stopTracking = undefined;
@@ -646,6 +662,10 @@ export class MaterialAutocomplete {
 
   /** Leave the input: an empty one clears the value. */
   private settleInput() {
+    if (this.takesTags()) {
+      this.takeText(this.inputText, true);
+      return;
+    }
     const cleared = this.isCleared() && !!this.value;
     if (cleared) this.value = '';
     this.revertInput();
@@ -658,10 +678,84 @@ export class MaterialAutocomplete {
     else this.setInput(this.labelFor(this.value));
   }
 
+  // --- tags -------------------------------------------------------------------
+
+  private takesTags(): boolean {
+    return this.multiple && this.customValues;
+  }
+
+  private split(text: string): string[] {
+    return Array.from(text).reduce<string[]>((parts, char) => {
+      if (char === '\n' || char === '\r' || this.separators.includes(char)) parts.push('');
+      else parts[parts.length - 1] += char;
+      return parts;
+    }, ['']);
+  }
+
+  /** Adds new tags, without the ones that are there in any case of letters, and
+   *  gives back what has no place. */
+  private addTags(texts: string[]): string[] {
+    const same = (a: string, b: string) => a.toLowerCase() === b.toLowerCase();
+    const values = [...this.values];
+    const added: string[] = [];
+    const twice: string[] = [];
+    const left: string[] = [];
+    for (const text of texts.map((t) => t.trim()).filter(Boolean)) {
+      const known = [...(this.options ?? this.slottedOptions), ...this.remoteOptions].find((o) => same(o.label, text));
+      const value = known?.value ?? text;
+      if (known?.disabled) left.push(text);
+      else if (values.some((v) => same(v, value))) twice.push(text);
+      else if (this.maxItems != null && values.length >= this.maxItems) left.push(text);
+      else {
+        if (known) this.labelCache.set(value, known.label);
+        values.push(value);
+        added.push(text);
+      }
+    }
+    this.announced = [
+      added.length && `${gettext('Added')}: ${added.join(', ')}`,
+      twice.length && `${gettext('Already there')}: ${twice.join(', ')}`,
+    ].filter(Boolean).join('. ');
+    if (added.length) {
+      this.values = values;
+      this.emitChange();
+    }
+    return left;
+  }
+
+  /** Adds the finished part of the text, or all of it. */
+  private takeText(text: string, all: boolean) {
+    const parts = this.split(text);
+    const rest = all ? '' : parts.pop()!;
+    const left = this.addTags(parts);
+    this.setInput([...left, rest.trimStart()].filter(Boolean).join(`${this.separators[0] ?? ','} `));
+    // What is left is still to be edited.
+    this.dirty = !!this.inputText;
+  }
+
+  private handlePaste = (e: ClipboardEvent) => {
+    const text = e.clipboardData?.getData('text') ?? '';
+    if (!this.takesTags() || this.disabled || this.readOnly || this.split(text).length < 2) return;
+    e.preventDefault();
+    const { selectionStart, selectionEnd, value } = this.inputEl!;
+    this.takeText(value.slice(0, selectionStart!) + text + value.slice(selectionEnd!), true);
+  };
+
+  /** With an input method, the text is ready only now. */
+  private handleCompositionEnd = () => {
+    const text = this.inputEl!.value;
+    if (this.takesTags() && this.split(text).length > 1) this.takeText(text, false);
+  };
+
   // --- input events -----------------------------------------------------------
 
   private handleInput = (e: InputEvent) => {
-    const text = (e.target as HTMLInputElement).value;
+    let text = (e.target as HTMLInputElement).value;
+    this.announced = '';
+    if (this.takesTags() && !e.isComposing && this.split(text).length > 1) {
+      this.takeText(text, false);
+      text = this.inputText;
+    }
     this.inputText = text;
     this.dirty = true;
     const enough = !this.src || text.trim().length >= this.minChars;
@@ -691,7 +785,8 @@ export class MaterialAutocomplete {
   };
 
   private handleKeyDown = (e: KeyboardEvent) => {
-    if (this.disabled || this.readOnly || e.isComposing) return;
+    // 229: Safari ends the composition before the Enter that has ended it.
+    if (this.disabled || this.readOnly || e.isComposing || e.keyCode === 229) return;
     const displayed = this.displayedOptions();
 
     switch (e.key) {
@@ -725,6 +820,7 @@ export class MaterialAutocomplete {
           if (!this.open || !this.multiple) return;
           // Let a space start another word unless an arrow picked a row.
           if (this.highlightedIndex < 0) {
+            if (this.takesTags()) return;
             if (displayed.length !== 1 || this.nextPage) return;
             if (this.inputEl?.selectionStart !== this.inputText.length) return;
             if (this.matches(displayed[0], `${this.query().toLowerCase()} `)) return;
@@ -739,6 +835,10 @@ export class MaterialAutocomplete {
         if (this.isCleared() && this.highlightedIndex < 0) {
           this.setOpen(false);
           this.settleInput();
+          return;
+        }
+        if (this.takesTags() && this.highlightedIndex < 0 && this.query()) {
+          this.takeText(this.inputText, true);
           return;
         }
         const o = displayed[e.key === ' ' ? Math.max(0, this.highlightedIndex) : this.highlightedIndex];
@@ -822,6 +922,11 @@ export class MaterialAutocomplete {
       return gettext('Type at least %s characters').replace('%s', String(this.minChars));
     }
     if (this.failed) return this.loadErrorLabel || gettext('The results could not be loaded');
+    if (this.takesTags()) {
+      const q = this.query().toLowerCase();
+      const known = [...this.values, ...this.displayedOptions().map((o) => o.label)].some((t) => t.toLowerCase() === q);
+      return q && !known && !this.isFull() ? gettext('Enter adds “%s”').replace('%s', this.query()) : '';
+    }
     return this.displayedOptions().length ? '' : this.noResultsLabel || gettext('No results');
   }
 
@@ -890,6 +995,7 @@ export class MaterialAutocomplete {
   render() {
     const hasSelection = this.multiple ? this.values.length > 0 : !!this.value;
     const locked = this.disabled || this.readOnly;
+    const suggests = !this.takesTags() || !!this.src || this.staticOptions().length > 0;
     const error = this.error || this.nativeError;
     const tone: FieldTone = this.disabled ? 'disabled' : error ? 'error' : 'idle';
     const limit = this.isFull() ? limitText(this.maxItems!) : '';
@@ -914,7 +1020,7 @@ export class MaterialAutocomplete {
         aria-label={controlName(this) ?? this.label}
         aria-autocomplete="list"
         aria-haspopup="listbox"
-        aria-expanded={this.open ? 'true' : 'false'}
+        aria-expanded={this.isListed() ? 'true' : 'false'}
         aria-controls="listbox"
         aria-activedescendant={this.open && this.highlightedIndex >= 0 ? `opt-${this.highlightedIndex}` : undefined}
         aria-invalid={error ? 'true' : 'false'}
@@ -923,6 +1029,8 @@ export class MaterialAutocomplete {
         onInput={this.handleInput}
         onFocus={this.handleFocus}
         onKeyDown={this.handleKeyDown}
+        onPaste={this.handlePaste}
+        onCompositionend={this.handleCompositionEnd}
       />
     );
 
@@ -950,7 +1058,7 @@ export class MaterialAutocomplete {
                 onMouseDown={keepFocus}
               />
             ),
-            <material-icon-button
+            suggests && <material-icon-button
               size="s"
               variant="standard"
               icon="arrow_drop_down"
@@ -980,7 +1088,7 @@ export class MaterialAutocomplete {
         </Field>
         <Supporting tone={tone} text={subText || undefined} alert={error} />
 
-        <Live text={this.open ? limit || this.statusText() || resultCount(this.displayedOptions().length) : ''} />
+        <Live text={this.announced || (this.isListed() ? limit || this.statusText() || resultCount(this.displayedOptions().length) : '')} />
         {this.renderPopup()}
 
         {/* Slotted material-options are data only — never displayed. */}
