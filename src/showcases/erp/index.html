@@ -11,6 +11,7 @@
 
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
+  <script type="module" src="/static/material/material-chart.min.js"></script>
 </head>
 
 <!--
@@ -144,6 +145,24 @@
           </div>
         </div>
       </material-card>
+    </section>
+
+    <!-- Charts: each one draws the table inside it -->
+    <section class="shrink-0 px-6 pb-4 grid lg:grid-cols-2 gap-6" aria-label="Charts">
+      <material-chart id="by-status" style="--md-chart-height: 12rem">
+        <table class="w-full text-sm">
+          <caption>Orders by status</caption>
+          <thead><tr><th class="text-start">Status</th><th class="text-end">Orders</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </material-chart>
+      <material-chart id="by-day" type="line" style="--md-chart-height: 12rem">
+        <table class="w-full text-sm">
+          <caption>Volume by day</caption>
+          <thead><tr><th class="text-start">Day</th><th class="text-end">Volume</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </material-chart>
     </section>
 
     <!-- Filter chip rail -->
@@ -591,6 +610,22 @@
         setActive(chip.selected ? status : null);
       });
     });
+
+    // ─── Charts ─────────────────────────────────────────────────────────
+    const byStatus = document.querySelector('#by-status tbody');
+    byStatus.innerHTML = Object.keys(STATUS).map((key) => `<tr data-key="${key}">
+      <th class="text-start font-normal">${STATUS[key].label}</th>
+      <td class="text-end"><button type="button" class="text-primary underline" data-status="${key}">${POS.filter((po) => po.status === key).length}</button></td></tr>`).join('');
+    // A click on a bar clicks the button in the table.
+    byStatus.addEventListener('click', (e) => {
+      const button = e.target.closest('[data-status]');
+      if (button) setActive(button.dataset.status);
+    });
+    const days = [...new Set(POS.map((po) => po.date))].sort();
+    document.querySelector('#by-day tbody').innerHTML = days.map((day) => {
+      const sum = POS.filter((po) => po.date === day).reduce((n, po) => n + po.total, 0);
+      return `<tr data-key="${day}"><th class="text-start font-normal">${fmtDate(day)}</th><td class="text-end" data-value="${sum}">$${sum.toLocaleString('en-US')}</td></tr>`;
+    }).join('');
 
     // ─── Dialog close handlers ──────────────────────────────────────────
     dialog.addEventListener('materialDialogClose', (e) => {

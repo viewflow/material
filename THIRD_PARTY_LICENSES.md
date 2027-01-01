@@ -29,6 +29,12 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 ```
 
+## Chart.js
+
+Inside `cdn/material-chart.min.js` only: <https://www.chartjs.org>, Copyright (c) 2014-2024 Chart.js
+Contributors, with `@kurkle/color`, Copyright (c) 2018-2024 Jukka Kurkela. Both under the MIT License,
+the same text as above.
+
 ## Material Symbols
 
 `fonts/material-symbols-outlined.woff2`, Copyright Google LLC: <https://fonts.google.com/icons>.

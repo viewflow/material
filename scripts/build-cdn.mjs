@@ -16,7 +16,7 @@
 // self-contained minified ESM file (cdn/material.min.js). Runs after stencil
 // build; the component list is discovered fresh each time so it never drifts.
 import { build } from 'esbuild';
-import { readdirSync } from 'node:fs';
+import { copyFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
 import { BUNDLE_BANNER } from './license-header.mjs';
@@ -51,5 +51,25 @@ await build({
  */`),
   },
 });
+
+// <material-chart> brings Chart.js along, so it is a file of its own.
+await build({
+  entryPoints: [join(root, 'src/chart/material-chart.ts')],
+  bundle: true,
+  format: 'esm',
+  target: 'es2020',
+  minify: true,
+  outfile: join(root, 'cdn/material-chart.min.js'),
+  legalComments: 'none',
+  banner: {
+    js: BUNDLE_BANNER.replace(/\n \*\/$/, `
+ *
+ * Contains Chart.js, Copyright (c) 2014-2024 Chart.js Contributors, and
+ * @kurkle/color, Copyright (c) 2018-2024 Jukka Kurkela, under the MIT License:
+ * https://github.com/chartjs/Chart.js/blob/master/LICENSE.md
+ */`),
+  },
+});
+copyFileSync(join(root, 'cdn/material-chart.min.js'), join(root, 'www/static/material/material-chart.min.js'));
 
 console.log(`cdn/material.min.js — bundled ${modules.length} components`);

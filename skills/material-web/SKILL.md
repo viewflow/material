@@ -29,7 +29,7 @@ Four properties shape every component, and they are not the defaults you'd assum
 | `actions.md` | `button` `icon-button` `button-group` `split-button` `fab` `fab-menu` (+`fab-menu-item`) `chip` `chip-set` |
 | `navigation.md` | `app-bar` `search-app-bar` `toolbar` `tabs` (+`tab`) `navigation-bar` `navigation-rail` `navigation-item` `navigation-group` `breadcrumbs` `pagination` |
 | `overlays.md` | `dialog` `bottom-sheet` `side-sheet` `menu` (+`menu-item`) `tooltip` `snackbar` (+`snackbar-host`) `chat` (+`message` `prompt`) `proposal` |
-| `data-table.md` | `data-table` — sorting, selection, virtual scroll, resize/reorder, pinned columns, grouping, inline edit, responsive columns |
+| `data-table.md` | `data-table` — sorting, selection, virtual scroll, resize/reorder, pinned columns, grouping, inline edit, responsive columns; `chart` (a file of its own) — bars and lines from a table |
 | `lists.md` | `list` (+`list-item`) `tree` (+`tree-item`) `transfer` `divider` |
 | `progress.md` | `linear-progress` `circular-progress` `loading-indicator` `skeleton` |
 | `search.md` | `search` `command-palette` |

@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/static/material/fonts/icons.css" />
   <script type="module" src="/build/material.esm.js"></script>
   <script nomodule src="/build/material.js"></script>
+  <!-- Only pages with a chart need this one. -->
+  <script type="module" src="/static/material/material-chart.min.js"></script>
 </head>
 <body class="bg-background text-on-background min-h-screen">
 
@@ -446,6 +448,43 @@
     </section>
 
     <!-- Column filters -->
+    <section id="chart" class="mt-8">
+      <h2 class="text-lg font-semibold mb-1">A table as a chart — <code>material-chart</code></h2>
+      <p class="text-sm text-on-surface-variant mb-4">
+        A file of its own draws the table with Chart.js. Without that file the
+        table stays. A click on a bar follows the link of its cell, here to the
+        filtered invoices below
+      </p>
+      <div class="grid md:grid-cols-2 gap-8">
+        <material-chart id="chart-status">
+          <table class="w-full text-sm">
+            <caption>Invoices by status</caption>
+            <thead><tr><th class="text-start">Status</th><th class="text-end" data-key="invoices">Invoices</th></tr></thead>
+            <tbody>
+              <tr data-key="void"><th class="text-start font-normal">Void</th><td class="text-end"><a class="text-primary underline" href="?state=void#filter-form">12</a></td></tr>
+              <tr data-key="open"><th class="text-start font-normal">Open</th><td class="text-end"><a class="text-primary underline" href="?state=open#filter-form">31</a></td></tr>
+              <tr data-key="paid"><th class="text-start font-normal">Paid</th><td class="text-end"><a class="text-primary underline" href="?state=paid#filter-form">54</a></td></tr>
+              <tr data-key="disputed"><th class="text-start font-normal">Disputed</th><td class="text-end">0</td></tr>
+            </tbody>
+          </table>
+        </material-chart>
+        <material-chart id="chart-volume" type="line">
+          <table class="w-full text-sm">
+            <caption>Volume by month, USD</caption>
+            <thead><tr><th class="text-start">Month</th><th class="text-end">2025</th><th class="text-end">2026</th></tr></thead>
+            <tbody>
+              <tr><th class="text-start font-normal">Jan</th><td class="text-end" data-value="81200">$81,200</td><td class="text-end" data-value="96400">$96,400</td></tr>
+              <tr><th class="text-start font-normal">Feb</th><td class="text-end" data-value="78900">$78,900</td><td class="text-end" data-value="102300">$102,300</td></tr>
+              <tr><th class="text-start font-normal">Mar</th><td class="text-end" data-value="90100">$90,100</td><td class="text-end" data-value="118000">$118,000</td></tr>
+              <tr><th class="text-start font-normal">Apr</th><td class="text-end"></td><td class="text-end" data-value="109700">$109,700</td></tr>
+              <tr><th class="text-start font-normal">May</th><td class="text-end" data-value="94600">$94,600</td><td class="text-end" data-value="124500">$124,500</td></tr>
+              <tr><th class="text-start font-normal">Jun</th><td class="text-end" data-value="99800">$99,800</td><td class="text-end" data-value="121900">$121,900</td></tr>
+            </tbody>
+          </table>
+        </material-chart>
+      </div>
+    </section>
+
     <section class="mt-8">
       <p class="text-sm text-on-surface-variant mb-2">
         filters in the header — <code>th[data-filter="id"]</code> opens a part
@@ -728,7 +767,7 @@
       const sort = q.get('o');
       const at = { order: 0, customer: 1, state: 2, total: 3 }[sort];
       const rows = invoices.filter(([, customer, state, total]) =>
-        customer.toLowerCase().includes(q.get('customer').toLowerCase())
+        customer.toLowerCase().includes((q.get('customer') || '').toLowerCase())
         && (!q.has('state') || q.getAll('state').includes(state))
         && (!q.get('total_min') || total >= +q.get('total_min'))
         && (!q.get('total_max') || total <= +q.get('total_max')))

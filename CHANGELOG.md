@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-chart` draws a table as bars or lines with Chart.js. It is an
+  optional file, `cdn/material-chart.min.js`; the main bundle does not grow.
 - `material-timeline` shows the history of a process: who did what and when,
   returns, skipped steps, who has to answer, and what is planned.
 - `upload` on `material-dropzone` is for pages that send each file by itself:

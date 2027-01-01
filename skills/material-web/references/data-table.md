@@ -162,3 +162,31 @@ Mark lower-priority headers `data-hide-below="<px>"`; the column hides when the 
 ```
 
 Combine with `sticky-header`, `dense`, and selection freely — the sweep is idempotent, so server-side re-renders (fragment reloads) re-enhance cleanly.
+
+## material-chart — a table as a chart
+
+Bars or lines from a plain `<table>`, drawn with Chart.js. It is a file of its own, about 70 KB gzipped, and no part of the main bundle. Load it on the pages that need it:
+
+```html
+<script type="module" src="{% static 'material/js/material-chart.min.js' %}"></script>
+
+<material-chart type="bar">
+  <table>
+    <caption>Orders by status</caption>
+    <thead><tr><th>Status</th><th data-key="orders">Orders</th></tr></thead>
+    <tbody>
+      <tr data-key="draft"><th>Draft</th><td data-value="1200"><a href="/orders/?status=draft">1,200</a></td></tr>
+      <tr data-key="lost"><th>Lost</th><td></td></tr>
+    </tbody>
+  </table>
+</material-chart>
+```
+
+With a bundler: `import 'advanced-material-web/chart'`.
+
+- The first column holds the categories, every other one is a series. An empty cell is a missing value, and a line breaks there; `0` is zero. Put the plain number into `data-value` when the text has separators or a currency.
+- `type` — `bar` (default) | `line`. `summary` replaces the sentence with the highest and the lowest value. `loading`, and `error="…"` with your message, stand in for the chart.
+- The user opens the table under the chart. It is printed, and it is what shows if the file does not load.
+- A click on a bar or a point follows the link in its cell, or the one in the first cell of the row. Both the chart and the table send `materialChartSelect` (`{key, series, value}`) first; `preventDefault()` stops the link. For the keyboard, a value needs a link or a button in the table.
+- Change the table, for example with htmx, and the chart follows.
+- Colours: `--md-chart-1` … `--md-chart-4`, height: `--md-chart-height`, and `--md-chart-surface` if the chart is not on `surface`. Up to four series differ in texture, dash and marker too. One scale only: make two charts for two units.
