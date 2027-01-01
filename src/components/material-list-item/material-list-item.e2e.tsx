@@ -50,6 +50,36 @@ describe('material-list-item', () => {
     expect(activate).toHaveReceivedEventDetail({ value: 'orders' });
   });
 
+  it('an action is in the item, beside its link, and does not activate it', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-list>
+        <material-list-item href="#cities" value="cities" label="Cities">
+          <material-icon-button slot="action" icon="add" aria-label="Add city"></material-icon-button>
+        </material-list-item>
+      </material-list>
+    `);
+    const activate = await page.spyOnEvent('materialListItemActivate');
+    const button = await page.find('material-icon-button');
+    const places = await page.$eval('material-list-item', (item) => {
+      const link = item.shadowRoot!.querySelector('a')!;
+      const action = item.querySelector('material-icon-button')!;
+      return {
+        inLink: link.contains(action.assignedSlot),
+        beside: link.getBoundingClientRect().right <= action.getBoundingClientRect().left,
+      };
+    });
+    expect(places).toEqual({ inLink: false, beside: true });
+    await button.click();
+    await button.press('Enter');
+    await page.waitForChanges();
+    expect(activate).toHaveReceivedEventTimes(0);
+    expect(await page.evaluate(() => location.hash)).toBe('');
+    await (await page.find('material-list-item >>> a')).click();
+    await page.waitForChanges();
+    expect(activate).toHaveReceivedEventTimes(1);
+  });
+
   it('inside a selectable material-list it exposes option semantics', async () => {
     const page = await newE2EPage();
     await page.setContent(`

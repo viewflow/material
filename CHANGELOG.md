@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-list-item` has an `action` slot for a button beside the row. The
+  button is in the same list item, but not in the link of an item with `href`.
+
 - A button in the footer of `material-data-table` no longer makes the table
   scroll by 4px and hold up the scrolling of the page.
 

@@ -17,6 +17,21 @@
   outline: 0;
 }
 
+.item {
+  display: flex;
+  align-items: center;
+}
+
+.item > :is(.link, .row) {
+  flex: 1;
+  min-width: 0;
+}
+
+::slotted([slot="action"]) {
+  flex-shrink: 0;
+  margin-inline-start: 0.5rem;
+}
+
 .link {
   display: block;
   color: inherit;

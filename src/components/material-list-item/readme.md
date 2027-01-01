@@ -33,11 +33,12 @@
 
 ## Slots
 
-| Slot         | Description      |
-| ------------ | ---------------- |
-|              | The default slot |
-| `"leading"`  |                  |
-| `"trailing"` |                  |
+| Slot         | Description                                                                      |
+| ------------ | -------------------------------------------------------------------------------- |
+|              | The label, instead of the `label` property.                                      |
+| `"action"`   | A button beside the row, outside its link. Not for a list with `selection`.      |
+| `"leading"`  | An icon, an avatar or a checkbox before the text.                                |
+| `"trailing"` | Text, an icon or a control after the text. With `href` it is a part of the link. |
 
 
 ----------------------------------------------

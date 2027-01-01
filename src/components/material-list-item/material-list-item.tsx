@@ -24,6 +24,8 @@ import { Ripple } from '../../utils/ripple';
 
 // Slots: leading | (default = label) | trailing. Slotted content overrides the
 // matching icon/text props for richer cases (avatar, image, checkbox, switch).
+// What is in the `action` slot stands beside the row: a button next to an item
+// with `href` must not be inside its link.
 
 // Things that handle their own activation, so a click on one is theirs and not
 // the row's. Deliberately a list rather than a focusability test: slotted
@@ -54,6 +56,12 @@ function isRowControl(node: EventTarget): boolean {
   return node instanceof globalThis.Element && node.matches(ROW_CONTROL_SELECTOR);
 }
 
+/**
+ * @slot - The label, instead of the `label` property.
+ * @slot leading - An icon, an avatar or a checkbox before the text.
+ * @slot trailing - Text, an icon or a control after the text. With `href` it is a part of the link.
+ * @slot action - A button beside the row, outside its link. Not for a list with `selection`.
+ */
 @Component({
   tag: 'material-list-item',
   styleUrl: 'material-list-item.css',
@@ -166,6 +174,8 @@ export class MaterialListItem {
   };
 
   private handleClick = (e: MouseEvent) => {
+    const path = e.composedPath();
+    if (ownChildren(this.el, '[slot="action"]').some((action) => path.includes(action))) return;
     // Anchor handles its own activation; just emit the event.
     if (this.href) {
       this.materialListItemActivate.emit({ value: this.value });
@@ -285,17 +295,20 @@ export class MaterialListItem {
         onClick={this.handleClick}
         onKeyDown={this.handleKeyDown}
       >
-        {this.href ? (
-          <a
-            href={this.href}
-            class="link"
-            tabIndex={-1}
-          >
-            {inner}
-          </a>
-        ) : (
-          inner
-        )}
+        <div class="item">
+          {this.href ? (
+            <a
+              href={this.href}
+              class="link"
+              tabIndex={-1}
+            >
+              {inner}
+            </a>
+          ) : (
+            inner
+          )}
+          <slot name="action" />
+        </div>
       </Host>
     );
   }
