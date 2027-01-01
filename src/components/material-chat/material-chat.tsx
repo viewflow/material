@@ -86,6 +86,7 @@ export class MaterialChat {
     if (!message) {
       message = document.createElement('material-message');
       message.messageId = change.id;
+      message.setAttribute('message-id', change.id); // to be found before it renders
       message.from = change.from ?? 'assistant';
       message.status = change.status ?? (change.append === undefined ? 'complete' : 'streaming');
       message.text = '';

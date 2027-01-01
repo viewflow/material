@@ -155,7 +155,7 @@
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">Assistant — <code>material-chat</code></h2>
       <p class="text-on-surface-variant text-sm">The answers come from a script on this page. Ask anything; ask to
-        <em>fail</em> to see an error. Stop an answer, then try again.</p>
+        <em>send</em> the order for review to get a proposal, or to <em>fail</em> to see an error. Stop an answer, then try again.</p>
       <material-button id="assistant-toggle" variant="tonal" icon="smart_toy" label="Ask about the order"></material-button>
       <material-side-sheet id="assistant" headline="Assistant">
         <material-chat>
@@ -223,6 +223,29 @@
       prompt.busy = false;
       chat.update({ id: current, status, sources: status === 'complete' ? SOURCES : undefined });
     };
+    const propose = async (id) => {
+      await chat.update({ id, text: 'I can send the order to Maria. Nothing is sent until you confirm.' });
+      const proposal = Object.assign(document.createElement('material-proposal'), {
+        proposalId: id, icon: 'send', label: 'Send for review?', approveLabel: 'Send', retryable: true,
+        parameters: [
+          { label: 'Order', value: 'PO-1042, Acme Ltd' },
+          { label: 'Amount', value: '$7,300.00' },
+          { label: 'Reviewer', value: 'Maria Lopez, Finance' },
+        ],
+      });
+      // The first try fails, the second one works.
+      let tries = 0;
+      proposal.addEventListener('materialProposalApprove', () => {
+        proposal.status = 'running';
+        setTimeout(() => {
+          const sent = ++tries > 1;
+          proposal.statusText = sent ? 'Sent to Maria Lopez' : 'The mail server did not answer';
+          proposal.status = sent ? 'completed' : 'failed';
+        }, 1200);
+      });
+      proposal.addEventListener('materialProposalDecline', () => { proposal.status = 'declined'; });
+      chat.querySelector(`[message-id="${id}"]`).append(proposal);
+    };
     const reply = (id, fail) => {
       current = id;
       prompt.busy = true;
@@ -240,7 +263,8 @@
     prompt.addEventListener('materialPromptSubmit', (e) => {
       const id = ++last;
       chat.update({ id: `q${id}`, from: 'user', text: e.detail.value });
-      reply(`a${id}`, /fail/i.test(e.detail.value));
+      if (/send/i.test(e.detail.value)) propose(`a${id}`);
+      else reply(`a${id}`, /fail/i.test(e.detail.value));
     });
     prompt.addEventListener('materialPromptStop', () => finish('stopped'));
     chat.addEventListener('materialMessageRetry', (e) => { if (!prompt.busy) reply(e.detail.id); });

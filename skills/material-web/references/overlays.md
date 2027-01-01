@@ -138,3 +138,15 @@ chat.update({ id: 'a1', status: 'complete', sources: [{ title: 'Policy', href: '
 - `materialPromptStop`: abort your request and set `stopped`. `materialMessageRetry` `{ id }`: ask again.
 - `text` is never HTML. For formatted answers, put HTML that the server has made safe inside `material-message`.
 - In a form with `name`, `material-prompt` posts its text. `preventDefault()` on `materialPromptSubmit` keeps the text and the form.
+
+## material-proposal
+
+An action that needs the user's approval, in a `material-message` or alone. To append it to a message from `update()`, `await` that call first.
+
+```html
+<material-proposal proposal-id="p1" icon="send" label="Send for review?" approve-label="Send"></material-proposal>
+```
+
+- `parameters` (JS): `[{ label, value }]`, shown as text. More content goes into the default slot, a review link into `slot="actions"`.
+- `materialProposalApprove` / `materialProposalDecline` `{ id }`. The buttons work once, until `status` changes.
+- `status`: `proposed` (no buttons yet), `awaiting`, `running`, `completed`, `declined`, `failed`, `expired`. Set `completed` only after the server confirms. `status-text` says how it went; `retryable` offers to run a failed action again.

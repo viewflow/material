@@ -47,6 +47,14 @@ describe('material-chat', () => {
     expect(await answer(page)).toEqual(['complete', 'It waits.', 'It waits.']);
   });
 
+  it('a new message can be found at once', async () => {
+    const page = await open('<material-chat></material-chat>');
+    expect(await page.evaluate(async () => {
+      await (document.querySelector('material-chat') as any).update({ id: 'a', text: 'Hi' });
+      return !!document.querySelector('[message-id="a"]');
+    })).toBe(true);
+  });
+
   it('a late part does not bring a stopped answer back, a new try does', async () => {
     const page = await open('<material-chat></material-chat>');
     await send(page, { id: 'a', append: 'Half' }, { id: 'a', status: 'stopped' });

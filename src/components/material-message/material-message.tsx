@@ -10,8 +10,9 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-import { Component, Element, Event, EventEmitter, Host, Prop, h } from '@stencil/core';
+import { Component, Element, Event, EventEmitter, Host, Prop, State, h } from '@stencil/core';
 import { gettext } from '../../utils/i18n';
+import { ownChildren } from '../../utils/light-dom';
 
 export type MessageStatus = 'pending' | 'streaming' | 'complete' | 'stopped' | 'failed';
 
@@ -36,7 +37,8 @@ const webAddress = (href?: string) => {
  * One message of a `material-chat`. `text` is shown as it is, never as HTML;
  * `[1]` in it links to the first of `sources`.
  *
- * @slot - The content, instead of `text`: HTML that your server has made safe.
+ * @slot - What follows the text, such as a `material-proposal`, or the whole
+ * content as HTML that your server has made safe.
  * @slot actions - Buttons under the message.
  */
 @Component({
@@ -58,6 +60,16 @@ export class MaterialMessage {
 
   /** "Try again" on a stopped or failed answer. */
   @Event() materialMessageRetry!: EventEmitter<{ id?: string }>;
+
+  @State() private hasContent = false;
+
+  componentWillLoad() {
+    this.handleSlot();
+  }
+
+  private handleSlot = () => {
+    this.hasContent = ownChildren(this.el, ':not([slot])').length > 0;
+  };
 
   private renderText() {
     return this.text.split(/(\[\d+\])/).map((part, i) => {
@@ -102,7 +114,8 @@ export class MaterialMessage {
         aria-busy={status === 'pending' || status === 'streaming' ? 'true' : null}
       >
         <div class="content">
-          <slot>{this.renderText()}</slot>
+          {this.text && <span class="text">{this.renderText()}</span>}
+          <div class={{ gap: !!this.text && this.hasContent }}><slot onSlotchange={this.handleSlot} /></div>
           {status === 'pending' && (
             <span class="dots" role="img" aria-label={gettext('The assistant is answering')}><i /><i /><i /></span>
           )}

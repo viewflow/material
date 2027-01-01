@@ -31,10 +31,10 @@ One message of a `material-chat`. `text` is shown as it is, never as HTML;
 
 ## Slots
 
-| Slot        | Description                                                          |
-| ----------- | -------------------------------------------------------------------- |
-|             | The content, instead of `text`: HTML that your server has made safe. |
-| `"actions"` | Buttons under the message.                                           |
+| Slot        | Description                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------------ |
+|             | What follows the text, such as a `material-proposal`, or the whole content as HTML that your server has made safe. |
+| `"actions"` | Buttons under the message.                                                                                         |
 
 
 ## Dependencies

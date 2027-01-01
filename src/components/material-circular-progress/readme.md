@@ -17,6 +17,19 @@
 | `wavy`      | `wavy`      |                                                                      | `boolean`             | `false`     |
 
 
+## Dependencies
+
+### Used by
+
+ - [material-proposal](../material-proposal)
+
+### Graph
+```mermaid
+graph TD;
+  material-proposal --> material-circular-progress
+  style material-circular-progress fill:#f9f,stroke:#333,stroke-width:4px
+```
+
 ----------------------------------------------
 
 *Built with [StencilJS](https://stenciljs.com/)*

@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-proposal` shows what an assistant wants to do and lets the user
+  approve or decline it. Your application carries it out and sets `status`.
 - `material-chat`, `material-message`, and `material-prompt` make up a panel for
   an assistant. Pass the parts of an answer to `update()`. Answers can have
   numbered sources, and the user can stop them or try again. Your application

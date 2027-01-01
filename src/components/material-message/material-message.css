@@ -27,7 +27,9 @@
 :host([from="user"]) { align-items: flex-end; }
 
 /* Only the user has a bubble: an answer may need the whole width. */
-.content { white-space: pre-line; }
+.content { min-width: 0; }
+:host([from="assistant"]) .content { width: 100%; }
+.text { white-space: pre-line; }
 
 :host([from="user"]) .content {
   max-width: 80%;
@@ -39,7 +41,7 @@
   color: var(--md-sys-color-on-primary-container);
 }
 
-:host([status="streaming"]) .content::after {
+:host([status="streaming"]) .text::after {
   content: '';
   display: inline-block;
   width: 0.5rem;
@@ -50,6 +52,8 @@
   vertical-align: -0.125rem;
   forced-color-adjust: none;
 }
+
+.gap { margin-block-start: 0.75rem; }
 
 a {
   color: var(--md-sys-color-primary);
