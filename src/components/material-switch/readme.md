@@ -31,6 +31,29 @@
 | `checkedChange` |             | `CustomEvent<{ checked: boolean; }>` |
 
 
+## Methods
+
+### `checkValidity() => Promise<boolean>`
+
+Constraint validation, like a native input.
+
+#### Returns
+
+Type: `Promise<boolean>`
+
+
+
+### `reportValidity() => Promise<boolean>`
+
+Constraint validation that also shows what is wrong.
+
+#### Returns
+
+Type: `Promise<boolean>`
+
+
+
+
 ## Slots
 
 | Slot          | Description |

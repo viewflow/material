@@ -162,6 +162,18 @@ export class MaterialJsonField {
     }
   }
 
+  /** Constraint validation, like a native input. */
+  @Method()
+  async checkValidity(): Promise<boolean> {
+    return this.internals.checkValidity();
+  }
+
+  /** Constraint validation that also shows what is wrong. */
+  @Method()
+  async reportValidity(): Promise<boolean> {
+    return this.internals.reportValidity();
+  }
+
   private isEmpty(): boolean {
     const m = this.model;
     if (m == null) return true;

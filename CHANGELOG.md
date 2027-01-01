@@ -6,6 +6,20 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-stepper` goes to the first step with an invalid control when the
+  form is sent, shows all errors of a step at once, and removes the error of a
+  step when it is fixed. In `linear` mode a click on a header ahead validates
+  the steps before it.
+- `checkValidity()` and `reportValidity()` in `material-transfer`,
+  `material-json-field`, `material-switch`, `material-rich-text`,
+  `material-file-field`, and `material-dropzone`.
+- Selecting text and releasing the pointer on the backdrop no longer closes a
+  dialog, a sheet, or the command palette.
+- The close button of a side sheet and of a full-screen dialog emits
+  `materialSheetCancel` or `materialDialogCancel`, so you can stop it.
+- A standard `material-bottom-sheet` respects `dismissible`, and an open
+  adaptive `material-side-sheet` no longer emits `materialSheetOpen` when the
+  window changes its size.
 - `material-tree` says when children could not be loaded, and opening the item
   again retries. A disabled item stays as it is when its parent is checked, and
   the parent is then partly checked. Closing a branch keeps the focus, and

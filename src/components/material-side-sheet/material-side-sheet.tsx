@@ -24,6 +24,7 @@ import {
 } from '@stencil/core';
 import { ensureDialogTriggersInstalled, openDialog } from '../../utils/dialog-triggers';
 import { gettext } from '../../utils/i18n';
+import { onBackdropClick } from '../../utils/backdrop';
 import { forgetAttributes, hasSlotted } from '../../utils/light-dom';
 
 export type MaterialSideSheetVariant = 'modal' | 'standard' | 'adaptive';
@@ -83,6 +84,7 @@ export class MaterialSideSheet {
 
   private dialog?: HTMLDialogElement;
   private opener?: HTMLElement;
+  private loaded = false;
   private mql?: MediaQueryList;
   private mqlHandler?: (e: MediaQueryListEvent) => void;
 
@@ -93,6 +95,10 @@ export class MaterialSideSheet {
 
   connectedCallback() {
     this.setupMqlIfNeeded();
+  }
+
+  componentDidLoad() {
+    this.loaded = true;
   }
 
   disconnectedCallback() {
@@ -179,19 +185,14 @@ export class MaterialSideSheet {
     if (proceed.defaultPrevented) ev.preventDefault();
   };
 
-  private handleDialogClick = (ev: MouseEvent) => {
-    if (!this.dismissible || !this.dialog) return;
-    if (ev.target !== this.dialog) return;
-    const rect = this.dialog.getBoundingClientRect();
-    const inside =
-      ev.clientX >= rect.left && ev.clientX <= rect.right &&
-      ev.clientY >= rect.top && ev.clientY <= rect.bottom;
-    if (inside) return;
-    const proceed = this.materialSheetCancel.emit();
-    if (!proceed.defaultPrevented) this.dialog.close();
+  private requestClose = () => {
+    if (!this.materialSheetCancel.emit().defaultPrevented) this.close();
   };
 
+  private backdrop = onBackdropClick(() => this.dismissible && this.requestClose());
+
   private setDialogRef = (el?: HTMLDialogElement) => {
+    const first = !this.loaded;
     // Adaptive switch modal -> standard drops the dialog from the tree.
     this.dialog = el;
     if (el && this.open && !el.open) {
@@ -199,7 +200,8 @@ export class MaterialSideSheet {
         if (this.open && this.dialog && !this.dialog.open
             && this.effectiveVariant() === 'modal') {
           openDialog(this.el, this.dialog);
-          this.materialSheetOpen.emit();
+          // Later the open sheet only goes from one surface to the other.
+          if (first) this.materialSheetOpen.emit();
         }
       });
     }
@@ -231,7 +233,7 @@ export class MaterialSideSheet {
             variant="standard"
             class="close"
             aria-label={this.closeLabel || gettext('Close')}
-            onClick={() => this.close()}
+            onClick={this.requestClose}
           />
         )}
       </div>,
@@ -263,7 +265,8 @@ export class MaterialSideSheet {
             aria-modal="true"
             onClose={this.handleClose}
             onCancel={this.handleCancel}
-            onClick={this.handleDialogClick}
+            onPointerDown={this.backdrop.onPointerDown}
+            onClick={this.backdrop.onClick}
           >
             {this.renderContent(headlineId)}
           </dialog>

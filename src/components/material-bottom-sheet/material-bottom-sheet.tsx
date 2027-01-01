@@ -24,6 +24,7 @@ import {
 } from '@stencil/core';
 import { ensureDialogTriggersInstalled, openDialog } from '../../utils/dialog-triggers';
 import { gettext } from '../../utils/i18n';
+import { onBackdropClick } from '../../utils/backdrop';
 
 export type MaterialBottomSheetVariant = 'modal' | 'standard';
 
@@ -59,7 +60,7 @@ export class MaterialBottomSheet {
   /** Show the drag handle (and enable drag/swipe gestures). */
   @Prop({ attribute: 'drag-handle' }) dragHandle = true;
 
-  /** Modal only: when false, Esc / scrim click / swipe-down do not close. */
+  /** When false, Esc, a scrim click, and a swipe down do not close. */
   @Prop() dismissible = true;
 
   /** Names it for a screen reader. Without it that is the first heading. */
@@ -138,19 +139,9 @@ export class MaterialBottomSheet {
     if (proceed.defaultPrevented) ev.preventDefault();
   };
 
-  // Scrim dismiss (modal only): the click lands on the dialog element itself
-  // when the press is outside its content box.
-  private handleDialogClick = (ev: MouseEvent) => {
-    if (this.variant !== 'modal' || !this.dismissible || !this.dialog) return;
-    if (ev.target !== this.dialog) return;
-    const rect = this.dialog.getBoundingClientRect();
-    const inside =
-      ev.clientX >= rect.left && ev.clientX <= rect.right &&
-      ev.clientY >= rect.top && ev.clientY <= rect.bottom;
-    if (inside) return;
-    const proceed = this.materialSheetCancel.emit();
-    if (!proceed.defaultPrevented) this.dialog.close();
-  };
+  private backdrop = onBackdropClick(() => {
+    if (this.variant === 'modal' && this.dismissible) this.requestDismiss();
+  });
 
   private setDialogRef = (el?: HTMLDialogElement) => {
     this.dialog = el;
@@ -211,13 +202,12 @@ export class MaterialBottomSheet {
     const h = this.dialog.getBoundingClientRect().height;
     this.dialog.style.height = '';
     const full = this.fullHeight();
-    const canDismiss = this.variant !== 'modal' || this.dismissible;
     // Fast downward flick dismisses regardless of position.
-    if (canDismiss && this.velocity > 0.5) {
+    if (this.dismissible && this.velocity > 0.5) {
       this.requestDismiss();
       return;
     }
-    if (canDismiss && h < this.dragStartHeight * 0.5 && !this.expanded) {
+    if (this.dismissible && h < this.dragStartHeight * 0.5 && !this.expanded) {
       this.requestDismiss();
       return;
     }
@@ -228,6 +218,13 @@ export class MaterialBottomSheet {
     }
     // Snap to whichever preset is closer.
     this.expanded = h > (this.dragStartHeight + full) / 2 ? true : (h >= full * 0.75);
+  };
+
+  // The browser has taken the gesture: back to where the sheet was.
+  private handlePointerCancel = () => {
+    this.dragging = false;
+    this.dragMoved = false;
+    if (this.dialog) this.dialog.style.height = '';
   };
 
   private requestDismiss() {
@@ -255,7 +252,7 @@ export class MaterialBottomSheet {
     } else if (ev.key === 'ArrowDown') {
       ev.preventDefault();
       if (this.expanded) this.expanded = false;
-      else if (this.variant !== 'modal' || this.dismissible) this.requestDismiss();
+      else if (this.dismissible) this.requestDismiss();
     }
   };
 
@@ -275,7 +272,8 @@ export class MaterialBottomSheet {
           aria-modal={this.variant === 'modal' ? 'true' : undefined}
           onClose={this.handleClose}
           onCancel={this.handleCancel}
-          onClick={this.handleDialogClick}
+          onPointerDown={this.backdrop.onPointerDown}
+          onClick={this.backdrop.onClick}
         >
           {this.dragHandle && (
             <button
@@ -286,6 +284,7 @@ export class MaterialBottomSheet {
               onPointerDown={this.handlePointerDown}
               onPointerMove={this.handlePointerMove}
               onPointerUp={this.handlePointerUp}
+              onPointerCancel={this.handlePointerCancel}
               onClick={this.handleHandleClick}
               onKeyDown={this.handleHandleKeyDown}
             >

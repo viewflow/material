@@ -25,6 +25,7 @@ import {
 import { ensureDialogTriggersInstalled, openDialog } from '../../utils/dialog-triggers';
 import { hasSlotted, isServerRendered } from '../../utils/light-dom';
 import { gettext } from '../../utils/i18n';
+import { onBackdropClick } from '../../utils/backdrop';
 
 export type MaterialDialogVariant = 'basic' | 'full-screen' | 'adaptive';
 export type MaterialDialogPosition =
@@ -235,26 +236,15 @@ export class MaterialDialog {
     // letting the browser's native cancel→close cascade run, so Esc gets
     // the same exit choreography as every other close path.
     ev.preventDefault();
-    const proceed = this.materialDialogCancel.emit();
-    if (!proceed.defaultPrevented) this.runClose();
+    this.requestClose();
   };
 
-  // Native <dialog> doesn't dismiss on backdrop click. The click event
-  // fires on the dialog itself when the press lands on the backdrop area
-  // (outside the dialog's own content box).
-  private handleDialogClick = (ev: MouseEvent) => {
-    if (!this.dismissible || !this.dialog) return;
-    if (ev.target !== this.dialog) return;
-    const rect = this.dialog.getBoundingClientRect();
-    const inside =
-      ev.clientX >= rect.left && ev.clientX <= rect.right &&
-      ev.clientY >= rect.top && ev.clientY <= rect.bottom;
-    if (inside) return;
-    // Route backdrop dismiss through the same cancelable path as Esc so
-    // "unsaved changes" guards can veto it.
-    const proceed = this.materialDialogCancel.emit();
-    if (!proceed.defaultPrevented) this.runClose();
+  // The same cancelable path as Esc, so "unsaved changes" guards can veto it.
+  private requestClose = () => {
+    if (!this.materialDialogCancel.emit().defaultPrevented) this.runClose();
   };
+
+  private backdrop = onBackdropClick(() => this.dismissible && this.requestClose());
 
   private setDialogRef = (el?: HTMLDialogElement) => {
     this.dialog = el;
@@ -452,7 +442,8 @@ export class MaterialDialog {
           class={`dlg dlg--${v}`}
           onClose={this.handleClose}
           onCancel={this.handleCancel}
-          onClick={this.handleDialogClick}
+          onPointerDown={this.backdrop.onPointerDown}
+          onClick={this.backdrop.onClick}
         >
           {v === 'basic' ? this.renderBasic(headlineId) : this.renderFullscreen(headlineId)}
         </dialog>
@@ -494,7 +485,7 @@ export class MaterialDialog {
                 icon="close"
                 variant="standard"
                 aria-label={gettext('Close')}
-                onClick={() => this.close()}
+                onClick={this.requestClose}
               />
             ) : null}
           </slot>

@@ -128,9 +128,26 @@ export class MaterialTransfer {
     this.syncFormValue();
   }
 
+  private suppressInvalid = false;
+
+  /** Constraint validation, like a native input. */
+  @Method()
+  async checkValidity(): Promise<boolean> {
+    this.suppressInvalid = true;
+    const valid = this.internals.checkValidity();
+    this.suppressInvalid = false;
+    return valid;
+  }
+
+  /** Constraint validation that also shows what is wrong. */
+  @Method()
+  async reportValidity(): Promise<boolean> {
+    return this.internals.reportValidity();
+  }
+
   @Listen('invalid')
   handleInvalid(e: Event) {
-    const report = handleInvalidEvent(e, this.el, this.internals, false);
+    const report = handleInvalidEvent(e, this.el, this.internals, this.suppressInvalid);
     if (!report) return;
     this.nativeError = report.message;
     if (report.shouldFocus) this.panelEls.available?.focus();

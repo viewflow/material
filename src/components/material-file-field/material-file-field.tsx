@@ -16,6 +16,7 @@ import {
   Event,
   EventEmitter,
   Host,
+  Method,
   Prop,
   State,
   AttachInternals,
@@ -102,6 +103,18 @@ export class MaterialFileField {
     // server-side file (currentName) without a pending clear.
     return this.pickedFiles.length > 0
       || (!!this.currentName && !this.pendingClear);
+  }
+
+  /** Constraint validation, like a native input. */
+  @Method()
+  async checkValidity(): Promise<boolean> {
+    return this.internals.checkValidity();
+  }
+
+  /** Constraint validation that also shows what is wrong. */
+  @Method()
+  async reportValidity(): Promise<boolean> {
+    return this.internals.reportValidity();
   }
 
   private updateValidity() {

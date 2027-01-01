@@ -98,56 +98,7 @@ describe('material-stepper', () => {
     expect(changeSpy).not.toHaveBeenCalled();
   });
 
-  it('next(): validates the active step and blocks advancing when a control is invalid', async () => {
-    const page = await newSpecPage({
-      components: [MaterialStepper, MaterialStep],
-      html: `
-        <material-stepper>
-          <material-step label="One" active>
-            <input required />
-          </material-step>
-          <material-step label="Two"></material-step>
-        </material-stepper>
-      `,
-    });
-    const input = page.root!.querySelector('input')!;
-    // mock-doc's HTMLInputElement.checkValidity() always returns true (no
-    // constraint-validation engine), so drive it explicitly.
-    (input as any).checkValidity = () => false;
-    (input as any).reportValidity = jest.fn();
-
-    const changeSpy = jest.fn();
-    page.root!.addEventListener('materialStepChange', changeSpy);
-
-    const ok = await page.rootInstance.next();
-    await page.waitForChanges();
-
-    expect(ok).toBe(false);
-    expect(changeSpy).not.toHaveBeenCalled();
-    const steps = page.root!.querySelectorAll('material-step');
-    expect((steps[0] as any).error).toBe(true);
-    expect((steps[0] as any).active).toBe(true);
-  });
-
-  it('next(): advances and marks the previous step completed when validation passes', async () => {
-    const page = await newSpecPage({
-      components: [MaterialStepper, MaterialStep],
-      html: `
-        <material-stepper>
-          <material-step label="One" active></material-step>
-          <material-step label="Two"></material-step>
-        </material-stepper>
-      `,
-    });
-    const ok = await page.rootInstance.next();
-    await page.waitForChanges();
-
-    expect(ok).toBe(true);
-    const steps = page.root!.querySelectorAll('material-step');
-    expect((steps[0] as any).completed).toBe(true);
-    expect((steps[0] as any).error).toBe(false);
-    expect((steps[1] as any).active).toBe(true);
-  });
+  // next() is in the e2e tests: mock-doc does not know `:invalid`.
 
   it('back(): moves to the previous step without validating', async () => {
     const page = await newSpecPage({

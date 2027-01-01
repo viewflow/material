@@ -143,6 +143,18 @@ export class MaterialDropzone {
     this.replaceItems([]);
   }
 
+  /** Constraint validation, like a native input. */
+  @Method()
+  async checkValidity(): Promise<boolean> {
+    return this.internals.checkValidity();
+  }
+
+  /** Constraint validation that also shows what is wrong. */
+  @Method()
+  async reportValidity(): Promise<boolean> {
+    return this.internals.reportValidity();
+  }
+
   private updateValidity() {
     if (!this.internals?.setValidity) return;
     if (!this.required || this.items.length > 0 || this.disabled) {

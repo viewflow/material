@@ -154,4 +154,34 @@ describe('material-bottom-sheet', () => {
     await page.waitForChanges();
     expect(await el.getProperty('expanded')).toBe(false);
   });
+
+  it('a standard sheet that is not dismissible stays, and a cancelled drag leaves no trace', async () => {
+    const page = await newE2EPage();
+    await page.setContent('<material-bottom-sheet variant="standard"><p>Text</p></material-bottom-sheet>');
+    const el = await page.find('material-bottom-sheet');
+    el.setProperty('dismissible', false);
+    await el.callMethod('show');
+    await page.waitForChanges();
+    const handle = await page.find('material-bottom-sheet >>> .handle-area');
+    await handle.press('ArrowDown');
+    await page.waitForChanges();
+    expect(await el.getProperty('open')).toBe(true);
+
+    const box = await page.evaluate(() => {
+      const r = document.querySelector('material-bottom-sheet')!.shadowRoot!.querySelector('.handle-area')!.getBoundingClientRect();
+      return [r.x + r.width / 2, r.y + r.height / 2];
+    });
+    await page.mouse.move(box[0], box[1]);
+    await page.mouse.down();
+    await page.mouse.move(box[0], box[1] + 20, { steps: 3 });
+    const left = await page.evaluate(() => {
+      const root = document.querySelector('material-bottom-sheet')!.shadowRoot!;
+      const dialog = root.querySelector('dialog')!;
+      const during = dialog.style.height !== '';
+      root.querySelector('.handle-area')!.dispatchEvent(new PointerEvent('pointercancel', { bubbles: true }));
+      return [during, dialog.style.height];
+    });
+    expect(left).toEqual([true, '']);
+    await page.mouse.up();
+  });
 });

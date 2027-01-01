@@ -250,4 +250,19 @@ describe('material-side-sheet', () => {
     await page.waitForChanges();
     expect(await el.getProperty('open')).toBe(true);
   });
+
+  it('an open adaptive sheet does not open again when the window gets narrow', async () => {
+    const page = await newE2EPage();
+    await page.setViewport({ width: 1000, height: 600 });
+    await page.setContent('<material-side-sheet variant="adaptive" headline="Hi"></material-side-sheet>');
+    const opened = await page.spyOnEvent('materialSheetOpen');
+    await (await page.find('material-side-sheet')).callMethod('show');
+    for (const width of [600, 1000, 600]) {
+      await page.setViewport({ width, height: 600 });
+      await page.waitForChanges();
+      await new Promise((done) => setTimeout(done, 100));
+    }
+    expect(opened).toHaveReceivedEventTimes(1);
+    expect(await page.$eval('material-side-sheet', (el) => el.shadowRoot!.querySelector('dialog')!.open)).toBe(true);
+  });
 });

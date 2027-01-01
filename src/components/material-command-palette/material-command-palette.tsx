@@ -25,6 +25,7 @@ import {
 import { rowMark } from '../../utils/field';
 import { Live, resultCount } from '../../utils/live';
 import { gettext } from '../../utils/i18n';
+import { onBackdropClick } from '../../utils/backdrop';
 
 // Command palette (⌘K / Ctrl+K) — modal quick-action search over the app's
 // commands and navigation targets. Native <dialog> for top-layer + focus
@@ -154,10 +155,7 @@ export class MaterialCommandPalette {
     if (this.open) this.setOpen(false);
   };
 
-  // Click on the ::backdrop area = click landing on the <dialog> itself.
-  private handleDialogClick = (e: MouseEvent) => {
-    if (e.target === this.dialogEl) this.setOpen(false);
-  };
+  private backdrop = onBackdropClick(() => this.setOpen(false));
 
   @Listen('keydown')
   handleKeyDown(e: KeyboardEvent) {
@@ -272,7 +270,8 @@ export class MaterialCommandPalette {
           class="palette"
           ref={(el) => (this.dialogEl = el as HTMLDialogElement)}
           onClose={this.handleDialogClose}
-          onClick={this.handleDialogClick}
+          onPointerDown={this.backdrop.onPointerDown}
+          onClick={this.backdrop.onClick}
           aria-label={label}
         >
           <div class="panel">

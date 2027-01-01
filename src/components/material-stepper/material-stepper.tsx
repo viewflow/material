@@ -16,6 +16,7 @@ import {
   Event,
   EventEmitter,
   Host,
+  Listen,
   Method,
   Prop,
   State,
@@ -50,7 +51,7 @@ import { Ripple } from '../../utils/ripple';
 // Client-side — all steps in one page/form. Buttons marked
 // data-stepper-next / data-stepper-back anywhere inside navigate; `next`
 // gates on constraint validation of the active step's controls (native and
-// form-associated components exposing checkValidity/reportValidity). The
+// form-associated components). The
 // last step's submit button is an ordinary type=submit — the stepper never
 // owns the form.
 
@@ -102,6 +103,11 @@ export class MaterialStepper {
   @State() rev = 0;
 
   private observer?: MutationObserver;
+  /** Steps with an error of ours; one from the server stays. */
+  private marked = new Set<StepEl>();
+  /** The first invalid control while a step is validated. */
+  private reported?: HTMLElement;
+  private jumped = false;
 
   connectedCallback() {
     this.observer = watchChildren(this.el, () => this.rev++, STATE_ATTRS);
@@ -151,14 +157,15 @@ export class MaterialStepper {
     if (to === from || to < 0 || to >= steps.length) return false;
     const current = steps[from];
     if (validate && current) {
-      if (!(await this.validateStep(current))) {
-        current.error = true;
-        return false;
-      }
+      if (!(await this.validateStep(current))) return false;
+      this.marked.delete(current);
       current.error = false;
       current.completed = true;
     }
-    steps.forEach((s, i) => (s.active = i === to));
+    steps.forEach((s, i) => {
+      s.active = i === to;
+      s.toggleAttribute('active', i === to); // shown at once, to take the focus
+    });
     this.materialStepChange.emit({
       from,
       to,
@@ -180,19 +187,60 @@ export class MaterialStepper {
     return step?.value ?? String(i);
   }
 
-  /** Native constraint validation over the active step's light DOM. Elements
-   *  exposing checkValidity (inputs, selects, form-associated components)
-   *  gate the advance; the first invalid one shows its native bubble. */
-  private async validateStep(step: HTMLElement): Promise<boolean> {
-    const controls = Array.from(step.querySelectorAll<HTMLInputElement>('*'))
-      .filter((el) => typeof el.checkValidity === 'function' && !el.closest('[hidden]'));
-    for (const el of controls) {
-      if (!(await el.checkValidity())) {
-        await (el.reportValidity?.() ?? Promise.resolve());
-        return false;
-      }
+  /** Every control says itself whether it is invalid: an input, a select, a
+   *  form-associated component. */
+  private invalidIn(step: HTMLElement): HTMLInputElement[] {
+    return Array.from(step.querySelectorAll<HTMLInputElement>(':invalid'))
+      .filter((el) => !el.matches('form, fieldset') && !el.parentElement!.closest('[hidden]'));
+  }
+
+  /** All invalid controls show their error, the first one takes the focus. */
+  private async validateStep(step: StepEl): Promise<boolean> {
+    const invalid = this.invalidIn(step);
+    if (!invalid.length) return true;
+    this.markInvalid(step);
+    this.reported = invalid[0];
+    for (const el of invalid) await el.reportValidity?.();
+    this.reported = undefined;
+    return false;
+  }
+
+  private markInvalid(step: StepEl) {
+    step.error = true;
+    this.marked.add(step);
+  }
+
+  // The form is sent from the last step, and the browser can show nothing
+  // about a control of a step that is not displayed.
+  @Listen('invalid', { capture: true })
+  handleInvalid(e: globalThis.Event) {
+    const el = e.target as HTMLElement;
+    if (this.reported) {
+      if (el !== this.reported) e.preventDefault();
+      return;
     }
-    return true;
+    const steps = this.steps();
+    const i = steps.findIndex((s) => s.contains(el));
+    if (i < 0) return;
+    this.markInvalid(steps[i]);
+    if (this.jumped) return;
+    this.jumped = true;
+    setTimeout(() => (this.jumped = false));
+    this.goTo(i);
+  }
+
+  @Listen('input')
+  @Listen('change')
+  clearFixed() {
+    if (!this.marked.size) return;
+    // A component sets its validity after it has rendered.
+    requestAnimationFrame(() => setTimeout(() => {
+      for (const step of Array.from(this.marked)) {
+        if (this.invalidIn(step).length) continue;
+        step.error = false;
+        this.marked.delete(step);
+      }
+    }));
   }
 
   /** In linear mode a header is clickable only for visited ground: completed
@@ -205,11 +253,23 @@ export class MaterialStepper {
     return steps.slice(0, i).every((s) => s.completed);
   }
 
-  private headerClick(i: number) {
+  private async headerClick(i: number) {
     const steps = this.steps();
     const ev = this.materialStepClick.emit({ index: i, value: this.stepValue(steps[i], i) });
     if (ev.defaultPrevented) return;
-    this.goTo(i, false);
+    const from = this.activeIndex();
+    if (!this.linear || i < from) {
+      this.goTo(i);
+      return;
+    }
+    // A step on the way may have been changed since it was completed.
+    const stop = steps.slice(from, i).findIndex((s) => this.invalidIn(s).length > 0);
+    if (stop > 0) {
+      await this.goTo(from + stop, true);
+      await this.validateStep(steps[from + stop]);
+    } else {
+      await this.goTo(i, true);
+    }
   }
 
   componentWillRender() {

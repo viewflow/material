@@ -30,6 +30,16 @@
 
 ## Methods
 
+### `checkValidity() => Promise<boolean>`
+
+Constraint validation, like a native input.
+
+#### Returns
+
+Type: `Promise<boolean>`
+
+
+
 ### `getJson() => Promise<Json>`
 
 Current value as a parsed object (convenience over parsing `value`).
@@ -37,6 +47,16 @@ Current value as a parsed object (convenience over parsing `value`).
 #### Returns
 
 Type: `Promise<Json>`
+
+
+
+### `reportValidity() => Promise<boolean>`
+
+Constraint validation that also shows what is wrong.
+
+#### Returns
+
+Type: `Promise<boolean>`
 
 
 

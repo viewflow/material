@@ -17,6 +17,7 @@ import {
   EventEmitter,
   Host,
   Listen,
+  Method,
   Prop,
   State,
   Watch,
@@ -187,6 +188,18 @@ export class MaterialRichText {
     } else {
       this.internals.setValidity({});
     }
+  }
+
+  /** Constraint validation, like a native input. */
+  @Method()
+  async checkValidity(): Promise<boolean> {
+    return this.internals.checkValidity();
+  }
+
+  /** Constraint validation that also shows what is wrong. */
+  @Method()
+  async reportValidity(): Promise<boolean> {
+    return this.internals.reportValidity();
   }
 
   // --- editing ------------------------------------------------------------

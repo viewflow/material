@@ -10,7 +10,7 @@
 | Property          | Attribute           | Description                                                                                                               | Type                    | Default   |
 | ----------------- | ------------------- | ------------------------------------------------------------------------------------------------------------------------- | ----------------------- | --------- |
 | `ariaLabel`       | `aria-label`        | Names it for a screen reader. Without it that is the first heading.                                                       | `null \| string`        | `null`    |
-| `dismissible`     | `dismissible`       | Modal only: when false, Esc / scrim click / swipe-down do not close.                                                      | `boolean`               | `true`    |
+| `dismissible`     | `dismissible`       | When false, Esc, a scrim click, and a swipe down do not close.                                                            | `boolean`               | `true`    |
 | `dragHandle`      | `drag-handle`       | Show the drag handle (and enable drag/swipe gestures).                                                                    | `boolean`               | `true`    |
 | `dragHandleLabel` | `drag-handle-label` | Accessible name for the drag handle button.                                                                               | `string`                | `''`      |
 | `expanded`        | `expanded`          | Expanded (full-height) vs peek state. Reflected so consumers can style against it; toggled by the handle and by dragging. | `boolean`               | `false`   |

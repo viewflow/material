@@ -34,6 +34,16 @@
 
 ## Methods
 
+### `checkValidity() => Promise<boolean>`
+
+Constraint validation, like a native input.
+
+#### Returns
+
+Type: `Promise<boolean>`
+
+
+
 ### `getValues() => Promise<string[]>`
 
 
@@ -41,6 +51,16 @@
 #### Returns
 
 Type: `Promise<string[]>`
+
+
+
+### `reportValidity() => Promise<boolean>`
+
+Constraint validation that also shows what is wrong.
+
+#### Returns
+
+Type: `Promise<boolean>`
 
 
 
