@@ -65,6 +65,15 @@
       </div>
     </section>
 
+    <section id="blocked" class="space-y-4">
+      <h2 class="text-lg font-semibold">Holidays and closed weekdays</h2>
+      <p class="text-sm text-on-surface-variant"><code>blocked</code> — weekends and the holidays of 2027. Type or pick 1 January 2027</p>
+      <div class="max-w-sm space-y-4">
+        <material-date-field label="Delivery date" blocked='{"weekdays":[0,6],"dates":{"2027-01-01":"New Year","2027-03-08":"Women&#39;s Day","2027-05-01":"Labour Day","2027-12-25":"Christmas"},"reason":"No deliveries at weekends"}'></material-date-field>
+        <material-datetime-field label="Delivery slot" mode="24" min-time="09:00" max-time="17:00" blocked='{"weekdays":[0,6],"dates":{"2027-01-01":"New Year","2027-03-08":"Women&#39;s Day","2027-05-01":"Labour Day","2027-12-25":"Christmas"},"reason":"No deliveries at weekends"}'></material-datetime-field>
+      </div>
+    </section>
+
     <section class="space-y-4">
       <h2 class="text-lg font-semibold">Forced surfaces — <code>picker="modal"</code> / <code>picker="docked"</code></h2>
       <div class="flex gap-6 flex-wrap">

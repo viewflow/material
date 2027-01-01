@@ -38,6 +38,7 @@ import {
   toISO,
   todayISO,
 } from '../../utils/date-utils';
+import { BlockedDates, blockedError } from '../../utils/blocked-dates';
 import { passFocus } from '../../utils/focus';
 import {
   checkTyping,
@@ -92,6 +93,9 @@ export class MaterialDateField {
   @Prop() timeZone?: string;
   @Prop() min = '';
   @Prop() max = '';
+  /** Dates that can't be chosen: an object, or its JSON in the attribute, such
+   *  as `{"weekdays": [0, 6], "dates": {"2027-01-01": "New Year"}}`. */
+  @Prop() blocked?: BlockedDates | string;
   /** strftime-style display format used when rendering `value` back into
    *  the textfield. Defaults to Django's `DATE_INPUT_FORMATS[0]` or a
    *  locale-derived one. Manual entry is more permissive — see
@@ -292,13 +296,18 @@ export class MaterialDateField {
   };
 
   private confirm = () => {
-    if (!inRange(this.pending, this.min, this.max)) {
-      this.pendingError = this.rangeError();
-      return;
-    }
+    this.pendingError = this.wrong(this.pending);
+    if (this.pendingError) return;
     if (this.pending) this.accept(this.pending);
     this.dialog?.close('ok');
   };
+
+  /** Why a date can't be taken. */
+  private wrong(iso: string): string {
+    if (!inRange(iso, this.min, this.max)) return this.rangeError();
+    const error = blockedError(this.blocked, iso, this.formatValue(iso));
+    return error && (this.invalidLabel || error);
+  }
 
   private rangeError(): string {
     const range = rangeText(this.formatValue(this.min), this.formatValue(this.max));
@@ -335,7 +344,8 @@ export class MaterialDateField {
     try {
       const value = toISO(parseDateTimeAny(this.effectiveInputFormats(), text));
       // Typed entry must respect min/max the same way the calendar does.
-      return inRange(value, this.min, this.max) ? { value } : { error: this.rangeError() };
+      const error = this.wrong(value);
+      return error ? { error } : { value };
     } catch {
       return {
         error: this.invalidLabel
@@ -423,6 +433,7 @@ export class MaterialDateField {
             }}
             min={this.min}
             max={this.max}
+            blocked={this.blocked}
             onDateSelect={this.handleDockedSelect as unknown as (e: Event) => void}
           />
         </div>
@@ -437,6 +448,7 @@ export class MaterialDateField {
             ref={this.setCalendarRef}
             min={this.min}
             max={this.max}
+            blocked={this.blocked}
             onDateSelect={this.handleCalendarSelect as unknown as (e: Event) => void}
           />
           {this.pendingError && <p class="md-picker-error" role="alert">{this.pendingError}</p>}

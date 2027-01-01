@@ -10,7 +10,26 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
+@import '../../utils/live.css';
+
 /* Light-DOM container — visual look comes from material-textfield. */
 
 :where(material-date-range-field) { display: block; }
 :where(material-date-range-field)[hidden] { display: none; }
+
+:where(material-date-range-field) .md-picker-error {
+  margin: 0;
+  text-align: center;
+  color: var(--md-sys-color-error);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
+}
+
+.md-date-presets {
+  position: relative;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  max-width: 20rem;
+  margin: 0 auto 0.5rem;
+}

@@ -68,6 +68,25 @@
         <p class="text-xs text-on-surface-variant mt-2">valueChange: <span id="basic-log">—</span></p>
       </section>
 
+      <section id="presets">
+        <p class="text-sm text-on-surface-variant mb-3"><code>presets</code> — periods with one click, OK takes them; <code>blocked</code> — a range can go over these days, but not start or end there</p>
+        <material-date-range-field id="df-presets" label="Report period" start-name="from" end-name="to" clearable
+          min="2025-01-01" blocked='{"weekdays":[0,6],"dates":{"2027-01-01":"New Year","2027-03-08":"Women&#39;s Day","2027-05-01":"Labour Day","2027-12-25":"Christmas"},"reason":"No deliveries at weekends"}'></material-date-range-field>
+        <script>
+          // Your server would render them into the attribute.
+          (() => {
+            const iso = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            const now = new Date(), y = now.getFullYear(), q = Math.floor(now.getMonth() / 3) * 3;
+            const period = (label, start, end) => ({ label, start: iso(start), end: iso(end) });
+            document.getElementById('df-presets').setAttribute('presets', JSON.stringify([
+              period('Previous quarter', new Date(y, q - 3, 1), new Date(y, q, 0)),
+              period('Last year', new Date(y - 1, 0, 1), new Date(y - 1, 11, 31)),
+              period('Before the bounds', new Date(2020, 0, 1), new Date(2020, 2, 31)),
+            ]));
+          })();
+        </script>
+      </section>
+
       <section>
         <p class="text-sm text-on-surface-variant mb-3">
           preselected range + <code>min</code>/<code>max</code> limits

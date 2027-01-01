@@ -22,6 +22,7 @@ import {
   Watch,
   h,
 } from '@stencil/core';
+import { BlockedDates, blockedReason } from '../../utils/blocked-dates';
 import {
   firstDayOfWeek as i18nFirstDayOfWeek,
   fullDate,
@@ -78,6 +79,11 @@ export class MaterialCalendar {
 
   /** Max selectable date (ISO). */
   @Prop() max = '';
+
+  /** Dates that can't be chosen: an object, or its JSON in the attribute, such
+   *  as `{"weekdays": [0, 6], "dates": {"2027-01-01": "New Year"}}`. A range
+   *  can go over them, it only can't start or end there. */
+  @Prop() blocked?: BlockedDates | string;
 
   /** Currently displayed month as `YYYY-MM`. Defaults to month-of(value)
    *  or current month. */
@@ -292,8 +298,12 @@ export class MaterialCalendar {
     return next.start <= next.end ? next : { start: next.end, end: next.start };
   }
 
+  private canPick(iso: string): boolean {
+    return inRange(iso, this.min || undefined, this.max || undefined) && !blockedReason(this.blocked, iso);
+  }
+
   private selectDate = (iso: string) => {
-    if (!inRange(iso, this.min || undefined, this.max || undefined)) return;
+    if (!this.canPick(iso)) return;
     if (this.range) {
       const { start, end } = this.rangeAfterPick(iso);
       this.startValue = start;
@@ -564,7 +574,7 @@ export class MaterialCalendar {
               icon="today"
               title={gettext('Today')}
               aria-label={gettext('Today')}
-              disabled={navInactive || !inRange(todayISO(this.timeZone), this.min, this.max)}
+              disabled={navInactive || !this.canPick(todayISO(this.timeZone))}
               onClick={this.pickToday}
             />
           )}
@@ -625,11 +635,12 @@ export class MaterialCalendar {
     // (this is what happens after clicking > to navigate past the selected
     // month — value/focusedDate point at a date outside the visible grid).
     const inMonth = (iso: string) => iso.startsWith(this.displayMonth);
-    const firstInMonth = cells.find(c => !c.outside)!.iso;
+    const allowed = (iso: string) => inRange(iso, this.min || undefined, this.max || undefined);
+    const firstInMonth = (cells.find(c => !c.outside && allowed(c.iso)) ?? cells.find(c => !c.outside)!).iso;
     const focusISO =
         (this.focusedDate && inMonth(this.focusedDate)) ? this.focusedDate
       : (this.value       && inMonth(this.value))       ? this.value
-      : inMonth(today)                                  ? today
+      : inMonth(today) && allowed(today)                ? today
       : firstInMonth;
 
     // Chunk cells into calendar weeks so the grid can expose one ARIA row per
@@ -661,7 +672,9 @@ export class MaterialCalendar {
         {weeks.map((week) => (
           <div class="cal__week" role="row">
             {week.map((c) => {
-              const disabled = !inRange(c.iso, this.min || undefined, this.max || undefined);
+              const disabled = !allowed(c.iso);
+              // The focus can go there: to hear why, and through a blocked month.
+              const reason = disabled ? '' : blockedReason(this.blocked, c.iso);
               const selected = this.range
                 ? (c.iso === this.startValue || c.iso === this.endValue)
                 : c.iso === this.value;
@@ -690,14 +703,16 @@ export class MaterialCalendar {
                     type="button"
                     class={cls}
                     data-iso={c.iso}
-                    aria-label={fullDate(fromISO(c.iso)!, locale)}
+                    aria-label={[fullDate(fromISO(c.iso)!, locale), reason].filter(Boolean).join(', ')}
+                    aria-disabled={reason ? 'true' : undefined}
+                    title={reason || undefined}
                     aria-pressed={selected ? 'true' : undefined}
                     aria-current={isToday ? 'date' : undefined}
                     disabled={disabled}
                     tabIndex={tabIndex}
                     onClick={() => this.selectDate(c.iso)}
-                    onMouseEnter={this.range ? () => (this.hoverDate = c.iso) : undefined}
-                    data-ripple
+                    onMouseEnter={this.range ? () => (this.hoverDate = reason ? '' : c.iso) : undefined}
+                    data-ripple={!reason}
                   >
                     <Ripple />
                     {c.day}

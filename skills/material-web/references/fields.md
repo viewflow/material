@@ -45,16 +45,32 @@ Single date; text entry plus a picker surface. Posts ISO `YYYY-MM-DD`.
 - `inputFormats` — the list of formats accepted on manual entry. **JS property only**, no attribute (`el.inputFormats = ['%d/%m/%Y']`); it defaults to the locale's full input-format list, and the parser is already lenient about separators, 1- vs 2-digit parts, and month names.
 - Event: `valueChange` (`{value}`, ISO).
 
+### Blocked dates
+
+`blocked` on `calendar`, `date-field`, `date-range-field` and `datetime-field` takes dates out of the allowed range. JSON in the attribute, or an object in the property:
+
+```html
+<material-date-field name="delivery" label="Delivery date"
+  blocked='{"weekdays": [0, 6], "dates": {"2027-01-01": "New Year"}, "reason": "No deliveries at weekends"}'></material-date-field>
+```
+
+- `weekdays` — 0 = Sunday … 6 = Saturday. `dates` — a list of ISO dates, or an object with the reason for each. `reason` — for all the others.
+- Typed and picked dates are both checked, and the error names the reason. A value that comes from the server is not.
+- A range can go over blocked days, it only can't start or end on one.
+- This helps the user, it protects nothing: check the date on the server again, the rule can be older than the request.
+
 ## material-date-range-field
 
 Start + end in one field. Posts two values.
 
 ```html
-<material-date-range-field name="period" label="Period" clearable></material-date-range-field>
+<material-date-range-field start-name="date_from" end-name="date_to" label="Period" clearable></material-date-range-field>
 ```
 
 - `start-value` / `end-value` (ISO), `min` / `max`, `clearable`, `format`, `headline`.
-- Event: `valueChange` (`{start, end}`). Give it a `name`; it posts start/end as the form expects (check the posted keys in your handler).
+- `start-name` / `end-name` — the names of the two posted dates.
+- `presets` — periods for one click: `[{"label": "Previous quarter", "start": "2026-10-01", "end": "2026-12-31"}]`, JSON in the attribute or a list in the property. Compute them on the server, in the time zone of the report. OK takes the period; one that the bounds or `blocked` don't allow is disabled.
+- Event: `valueChange` (`{start, end}`).
 
 ## material-time-field
 

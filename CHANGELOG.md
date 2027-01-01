@@ -6,6 +6,9 @@ year and the week of a release.
 
 ## Unreleased
 
+- `blocked` on the calendar and the date fields takes out weekdays and single
+  dates, with the reason for the user.
+- `presets` on `material-date-range-field` offers periods for one click.
 - `layout` on `material-data-table` restores the order, the widths and the
   hidden columns that a user has chosen. A button with `data-table-columns`
   opens the list of columns, `materialLayoutChange` gives the layout to store.

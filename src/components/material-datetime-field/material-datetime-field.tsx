@@ -47,6 +47,7 @@ import {
   withSeconds,
 } from '../../utils/date-utils';
 import { isServerRendered } from '../../utils/light-dom';
+import { BlockedDates, blockedError } from '../../utils/blocked-dates';
 import { passFocus } from '../../utils/focus';
 import {
   checkTyping,
@@ -111,6 +112,9 @@ export class MaterialDatetimeField {
   @Prop() minDate = '';
   /** Latest selectable date as `YYYY-MM-DD`. Empty = no upper bound. */
   @Prop() maxDate = '';
+  /** Dates that can't be chosen: an object, or its JSON in the attribute, such
+   *  as `{"weekdays": [0, 6], "dates": {"2027-01-01": "New Year"}}`. */
+  @Prop() blocked?: BlockedDates | string;
   /** Earliest time-of-day as `HH:MM`, applied to *every* day in range
    *  (business-hours semantics). Empty = no lower bound. */
   @Prop() minTime = '';
@@ -331,9 +335,11 @@ export class MaterialDatetimeField {
       return;
     }
     const iso = `${this.pendingDate}T${this.pendingTime}`;
-    if (!this.validateISO(iso)) {
-      this.view = this.pendingDate && inRange(this.pendingDate, this.minDate, this.maxDate) ? 'time' : 'date';
-      this.pendingError = this.rangeError();
+    const error = this.wrong(iso);
+    if (error) {
+      const day = this.pendingDate;
+      this.view = day && inRange(day, this.minDate, this.maxDate) && !blockedError(this.blocked, day, day) ? 'time' : 'date';
+      this.pendingError = error;
       return;
     }
     this.accept(iso);
@@ -354,6 +360,14 @@ export class MaterialDatetimeField {
 
   private rangeError(): string {
     return this.invalidLabel || `${gettext('Datetime outside allowed range')}: ${this.limits()}`;
+  }
+
+  /** Why a value can't be taken. */
+  private wrong(iso: string): string {
+    if (!this.validateISO(iso)) return this.rangeError();
+    const day = iso.slice(0, 10);
+    const error = blockedError(this.blocked, day, formatDate(defaultDateInputFormat(), fromISO(day)!));
+    return error && (this.invalidLabel || error);
   }
 
   private validateISO(iso: string): boolean {
@@ -416,7 +430,8 @@ export class MaterialDatetimeField {
         return { error: this.invalidLabel || gettext('Enter the time without seconds') };
       }
       const value = toISODateTime(d, seconds);
-      return this.validateISO(value) ? { value } : { error: this.rangeError() };
+      const error = this.wrong(value);
+      return error ? { error } : { value };
     } catch {
       return {
         error: this.invalidLabel
@@ -501,6 +516,7 @@ export class MaterialDatetimeField {
               hidden={!isDate}
               min={this.minDate}
               max={this.maxDate}
+              blocked={this.blocked}
               onDateSelect={this.handleCalendarSelect as unknown as (e: Event) => void}
             />
             <material-time-picker
