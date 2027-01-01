@@ -47,6 +47,7 @@ export class MaterialPrompt {
 
   private textarea?: HTMLTextAreaElement;
   private defaultValue = '';
+  private widthObserver?: ResizeObserver;
 
   componentWillLoad() {
     passFocus(this.el);
@@ -55,14 +56,42 @@ export class MaterialPrompt {
 
   connectedCallback() {
     this.syncFormValue();
+    if (this.textarea) this.observeWidth();
+  }
+
+  componentDidLoad() {
+    this.observeWidth();
+  }
+
+  disconnectedCallback() {
+    this.widthObserver?.disconnect();
+  }
+
+  /** The text wraps in another way, or a closed sheet around it opens: in
+   *  there it has no height to measure. */
+  private observeWidth() {
+    let width = 0;
+    this.widthObserver?.disconnect();
+    this.widthObserver = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width === width) return;
+      width = entry.contentRect.width;
+      requestAnimationFrame(() => this.fit());
+    });
+    this.widthObserver.observe(this.textarea!);
+  }
+
+  private fit() {
+    const { textarea } = this;
+    if (!textarea) return;
+    textarea.style.height = 'auto';
+    if (textarea.offsetWidth) textarea.style.height = `${textarea.scrollHeight}px`;
   }
 
   componentDidRender() {
     const { textarea } = this;
     if (!textarea) return;
     if (textarea.value !== this.value) textarea.value = this.value;
-    textarea.style.height = 'auto';
-    textarea.style.height = `${textarea.scrollHeight}px`;
+    this.fit();
   }
 
   @Watch('value')

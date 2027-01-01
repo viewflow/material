@@ -146,6 +146,21 @@ describe('material-prompt', () => {
     expect((await sent()).length).toBe(1);
   });
 
+  it('has its full height after a hidden part of the page opens', async () => {
+    const page = await open('<div hidden><material-prompt value="one&#10;two"></material-prompt></div>');
+    const height = () => page.evaluate(() =>
+      document.querySelector('material-prompt')!.shadowRoot!.querySelector('textarea')!.offsetHeight);
+    await page.evaluate(() => { document.querySelector('div')!.hidden = false; });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(await height()).toBe(72);
+    await page.evaluate(() => { document.querySelector('div')!.hidden = true; });
+    (await page.find('material-prompt')).setProperty('value', '');
+    await page.waitForChanges();
+    await page.evaluate(() => { document.querySelector('div')!.hidden = false; });
+    await new Promise((r) => setTimeout(r, 100));
+    expect(await height()).toBe(48);
+  });
+
   it('while it is busy, it stops the answer and keeps the draft', async () => {
     const page = await open('<material-prompt busy></material-prompt>');
     const submitted = await page.spyOnEvent('materialPromptSubmit');
