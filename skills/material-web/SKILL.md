@@ -28,7 +28,7 @@ Four properties shape every component, and they are not the defaults you'd assum
 | `fields.md` | `number-field` `masked-field` `date-field` `date-range-field` `time-field` `datetime-field` `time-picker` `calendar` `file-field` `dropzone` `rich-text` `json-field` |
 | `actions.md` | `button` `icon-button` `button-group` `split-button` `fab` `fab-menu` (+`fab-menu-item`) `chip` `chip-set` |
 | `navigation.md` | `app-bar` `search-app-bar` `toolbar` `tabs` (+`tab`) `navigation-bar` `navigation-rail` `navigation-item` `navigation-group` `breadcrumbs` `pagination` |
-| `overlays.md` | `dialog` `bottom-sheet` `side-sheet` `menu` (+`menu-item`) `tooltip` `snackbar` (+`snackbar-host`) |
+| `overlays.md` | `dialog` `bottom-sheet` `side-sheet` `menu` (+`menu-item`) `tooltip` `snackbar` (+`snackbar-host`) `chat` (+`message` `prompt`) |
 | `data-table.md` | `data-table` — sorting, selection, virtual scroll, resize/reorder, pinned columns, grouping, inline edit, responsive columns |
 | `lists.md` | `list` (+`list-item`) `tree` (+`tree-item`) `transfer` `divider` |
 | `progress.md` | `linear-progress` `circular-progress` `loading-indicator` `skeleton` |

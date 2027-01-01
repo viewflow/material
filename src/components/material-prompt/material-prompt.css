@@ -1,0 +1,63 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+:host {
+  display: block;
+  padding: 0.25rem;
+  border: 1px solid transparent; /* shows up in forced colors */
+  border-radius: 1.75rem;
+  background: var(--md-sys-color-surface-container-high);
+  color: var(--md-sys-color-on-surface);
+}
+
+:host([hidden]) { display: none !important; }
+
+:host(:focus-within) {
+  outline: 2px solid var(--md-sys-color-primary);
+  outline-offset: -1px;
+}
+
+.row {
+  display: flex;
+  align-items: flex-end;
+  gap: 0.25rem;
+}
+
+textarea {
+  box-sizing: border-box;
+  flex: 1;
+  min-width: 0;
+  max-height: 10rem;
+  margin: 0;
+  padding: 0.75rem;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.5rem;
+  resize: none;
+}
+
+textarea::placeholder {
+  color: var(--md-sys-color-on-surface-variant);
+  opacity: 1;
+}
+
+material-icon-button,
+::slotted([slot="leading"]) {
+  flex: none;
+  margin-block: 0.25rem;
+}
+
+::slotted([slot="attachments"]) { padding: 0.5rem 0.75rem 0.25rem; }

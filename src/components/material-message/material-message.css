@@ -1,0 +1,151 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+@import "../../utils/focus-ring.css";
+
+:host {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  color: var(--md-sys-color-on-surface);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+:host([hidden]) { display: none !important; }
+
+:host([from="user"]) { align-items: flex-end; }
+
+/* Only the user has a bubble: an answer may need the whole width. */
+.content { white-space: pre-line; }
+
+:host([from="user"]) .content {
+  max-width: 80%;
+  padding: 0.625rem 1rem;
+  border: 1px solid transparent; /* shows up in forced colors */
+  border-radius: 1.25rem;
+  border-end-end-radius: 0.25rem;
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+}
+
+:host([status="streaming"]) .content::after {
+  content: '';
+  display: inline-block;
+  width: 0.5rem;
+  height: 0.875rem;
+  margin-inline-start: 0.125rem;
+  border-radius: 0.125rem;
+  background: var(--md-sys-color-primary);
+  vertical-align: -0.125rem;
+  forced-color-adjust: none;
+}
+
+a {
+  color: var(--md-sys-color-primary);
+  border-radius: 0.25rem;
+}
+
+a:focus-visible {
+  outline: var(--md-focus-ring-width) solid var(--md-focus-ring-color);
+  outline-offset: var(--md-focus-ring-offset);
+  animation: var(--md-focus-ring-animation);
+}
+
+.number {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  min-width: 1.25rem;
+  height: 1.25rem;
+  margin-inline: 0.125rem;
+  border: 1px solid transparent;
+  border-radius: 0.625rem;
+  background: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  font-size: 0.6875rem;
+  font-weight: 500;
+  line-height: 1;
+  text-decoration: none;
+}
+
+/* 24px for the pointer (WCAG 2.5.8) */
+a.number { position: relative; }
+a.number::before {
+  content: '';
+  position: absolute;
+  inset: -0.1875rem;
+}
+
+.sources {
+  display: grid;
+  gap: 0.5rem;
+  margin: 0.75rem 0 0;
+  padding: 0;
+  list-style: none;
+  color: var(--md-sys-color-on-surface-variant);
+  font-size: 0.75rem;
+  line-height: 1.25rem;
+}
+
+li {
+  display: flex;
+  gap: 0.5rem;
+}
+
+q { display: block; }
+
+.note {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0 0.5rem;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.note.failed > span { color: var(--md-sys-color-error); }
+
+.dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  height: 1.25rem;
+}
+
+i {
+  width: 0.5rem;
+  height: 0.5rem;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+  forced-color-adjust: none;
+  animation: md-message-dot 1.2s ease-in-out infinite;
+}
+
+i:nth-child(2) { animation-delay: 150ms; }
+i:nth-child(3) { animation-delay: 300ms; }
+
+@keyframes md-message-dot {
+  0%, 60%, 100% { opacity: 0.3; }
+  30% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  i { animation: none; }
+}
+
+::slotted([slot="actions"]) {
+  display: flex;
+  margin-block-start: 0.25rem;
+  margin-inline-start: -0.5rem;
+}

@@ -63,6 +63,7 @@
 
  - [material-autocomplete](../material-autocomplete)
  - [material-calendar](../material-calendar)
+ - [material-chat](../material-chat)
  - [material-date-field](../material-date-field)
  - [material-date-range-field](../material-date-range-field)
  - [material-datetime-field](../material-datetime-field)
@@ -71,6 +72,7 @@
  - [material-dropzone](../material-dropzone)
  - [material-file-field](../material-file-field)
  - [material-number-field](../material-number-field)
+ - [material-prompt](../material-prompt)
  - [material-search](../material-search)
  - [material-select](../material-select)
  - [material-side-sheet](../material-side-sheet)
@@ -84,6 +86,7 @@
 graph TD;
   material-autocomplete --> material-icon-button
   material-calendar --> material-icon-button
+  material-chat --> material-icon-button
   material-date-field --> material-icon-button
   material-date-range-field --> material-icon-button
   material-datetime-field --> material-icon-button
@@ -92,6 +95,7 @@ graph TD;
   material-dropzone --> material-icon-button
   material-file-field --> material-icon-button
   material-number-field --> material-icon-button
+  material-prompt --> material-icon-button
   material-search --> material-icon-button
   material-select --> material-icon-button
   material-side-sheet --> material-icon-button

@@ -62,6 +62,7 @@
  - [material-date-field](../material-date-field)
  - [material-date-range-field](../material-date-range-field)
  - [material-datetime-field](../material-datetime-field)
+ - [material-message](../material-message)
  - [material-time-picker](../material-time-picker)
 
 ### Graph
@@ -70,6 +71,7 @@ graph TD;
   material-date-field --> material-button
   material-date-range-field --> material-button
   material-datetime-field --> material-button
+  material-message --> material-button
   material-time-picker --> material-button
   style material-button fill:#f9f,stroke:#333,stroke-width:4px
 ```

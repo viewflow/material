@@ -153,6 +153,18 @@
     </section>
 
     <section class="space-y-4">
+      <h2 class="text-lg font-semibold">Assistant — <code>material-chat</code></h2>
+      <p class="text-on-surface-variant text-sm">The answers come from a script on this page. Ask anything; ask to
+        <em>fail</em> to see an error. Stop an answer, then try again.</p>
+      <material-button id="assistant-toggle" variant="tonal" icon="smart_toy" label="Ask about the order"></material-button>
+      <material-side-sheet id="assistant" headline="Assistant">
+        <material-chat>
+          <material-prompt slot="prompt" placeholder="Ask about this order"></material-prompt>
+        </material-chat>
+      </material-side-sheet>
+    </section>
+
+    <section class="space-y-4">
       <h2 class="text-lg font-semibold">Events</h2>
       <output id="log" class="block bg-surface-container-low border border-outline-variant rounded px-3 py-2 text-sm font-mono min-h-9">(none)</output>
     </section>
@@ -198,6 +210,40 @@
       adaptive.getAttribute('data-effective-variant') || '—';
     new MutationObserver(syncMode).observe(adaptive, { attributes: true });
     customElements.whenDefined('material-side-sheet').then(() => setTimeout(syncMode));
+
+    // A stand-in for a model: the same words, part by part.
+    const assistant = document.getElementById('assistant');
+    const chat = assistant.querySelector('material-chat');
+    const prompt = assistant.querySelector('material-prompt');
+    const ANSWER = 'Order PO-1042 waits for a second approval. Orders above $5,000 need the finance manager [1], and this one is $7,300 [2].';
+    const SOURCES = [{ title: 'Purchasing policy', href: '#policy', detail: 'page 4' }, { title: 'Order PO-1042', href: '#order' }];
+    let timer, last = 0, current;
+    const finish = (status) => {
+      clearInterval(timer);
+      prompt.busy = false;
+      chat.update({ id: current, status, sources: status === 'complete' ? SOURCES : undefined });
+    };
+    const reply = (id, fail) => {
+      current = id;
+      prompt.busy = true;
+      chat.update({ id, status: 'pending' });
+      const words = ANSWER.split(/(?<= )/);
+      let i = -6; // thinks first
+      timer = setInterval(() => {
+        if (i >= 0) chat.update({ id, append: words[i] });
+        i++;
+        if (fail && i === 5) finish('failed');
+        else if (i === words.length) finish('complete');
+      }, 80);
+    };
+    document.getElementById('assistant-toggle').addEventListener('click', () => { assistant.open = true; });
+    prompt.addEventListener('materialPromptSubmit', (e) => {
+      const id = ++last;
+      chat.update({ id: `q${id}`, from: 'user', text: e.detail.value });
+      reply(`a${id}`, /fail/i.test(e.detail.value));
+    });
+    prompt.addEventListener('materialPromptStop', () => finish('stopped'));
+    chat.addEventListener('materialMessageRetry', (e) => { if (!prompt.busy) reply(e.detail.id); });
 
     const log = document.getElementById('log');
     document.addEventListener('materialSheetOpen', (e) =>

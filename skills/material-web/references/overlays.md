@@ -110,3 +110,31 @@ Transient bottom message. For app-wide snackbars, place one `material-snackbar-h
 - Host: `placement`, `live` (`polite` | `assertive`). Methods: `enqueue(req)`, `replace(id, req)`, `clear()`.
 - `enqueue` request: `{ message, actionLabel?, closable?, duration?, id? }` (`duration: 0` = no auto-dismiss).
 - Standalone `material-snackbar` (single, not hosted): `message`, `action-label`, `closable`, `duration`, `open`; events `materialSnackbarAction`, `materialSnackbarClose` (`{reason}`), `materialSnackbarOpen`; methods `show()`, `close(reason?)`.
+
+## material-chat (+ material-message, material-prompt)
+
+A conversation with an assistant. It fills its container, usually a side sheet. The library draws it and sends events; the host talks to the model.
+
+```html
+<material-side-sheet id="assistant" headline="Assistant">
+  <material-chat>
+    <material-message from="user" text="Why is PO-1042 blocked?"></material-message>
+    <material-prompt slot="prompt" placeholder="Ask about this order"></material-prompt>
+  </material-chat>
+</material-side-sheet>
+```
+
+```js
+prompt.addEventListener('materialPromptSubmit', (e) => {       // { value }; the field clears itself
+  chat.update({ id: 'q1', from: 'user', text: e.detail.value });
+  prompt.busy = true;                                          // the send button becomes Stop
+  chat.update({ id: 'a1', status: 'pending' });
+});
+chat.update({ id: 'a1', append: 'It waits [1].' });            // each part of the stream
+chat.update({ id: 'a1', status: 'complete', sources: [{ title: 'Policy', href: '/policy/', detail: 'page 4' }] });
+```
+
+- `status`: `pending`, `streaming`, `complete`, `stopped`, `failed` (with `errorText`). After the last three, `update()` returns `false` and ignores late parts until the next `pending`.
+- `materialPromptStop`: abort your request and set `stopped`. `materialMessageRetry` `{ id }`: ask again.
+- `text` is never HTML. For formatted answers, put HTML that the server has made safe inside `material-message`.
+- In a form with `name`, `material-prompt` posts its text. `preventDefault()` on `materialPromptSubmit` keeps the text and the form.

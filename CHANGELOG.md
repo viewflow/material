@@ -6,6 +6,10 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-chat`, `material-message`, and `material-prompt` make up a panel for
+  an assistant. Pass the parts of an answer to `update()`. Answers can have
+  numbered sources, and the user can stop them or try again. Your application
+  talks to the model. See the side sheet demo.
 - `material-search` drops the results of the previous query as soon as the text
   changes. When `src` fails, it says so instead of "No results"
   (`load-error-label`), and ArrowDown or a click on the bar tries again.
