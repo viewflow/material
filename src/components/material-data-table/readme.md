@@ -79,6 +79,7 @@ material-data-table { border: 0; border-radius: 0; background: none; }
 | `materialCellEdit`        | Relays `change` from a `.cell-edit` control.                                                                                                                                                                                   | `CustomEvent<DataTableCellEditDetail>`      |
 | `materialColumnReorder`   | Emitted after a column got another place.                                                                                                                                                                                      | `CustomEvent<DataTableColumnReorderDetail>` |
 | `materialColumnResize`    | Emitted after a column got another width.                                                                                                                                                                                      | `CustomEvent<DataTableColumnResizeDetail>`  |
+| `materialFilter`          | Apply or Clear in the filter of a column. Afterwards its form is sent; `preventDefault()` keeps it here.                                                                                                                       | `CustomEvent<DataTableFilterDetail>`        |
 | `materialGroupToggle`     | Emitted when a `tr.row-group` is folded/unfolded.                                                                                                                                                                              | `CustomEvent<DataTableGroupToggleDetail>`   |
 | `materialSelectionChange` | Emitted whenever the set of checked rows changes — user toggles, a select-all sweep, or a fragment swap replacing the rows.                                                                                                    | `CustomEvent<DataTableSelectionDetail>`     |
 | `materialSort`            | Emitted on click inside `th[data-sort]` that contains no link (links mean server-driven sorting and are left to the browser/Unpoly). The consumer reorders its data and re-renders; this component never reorders rows itself. | `CustomEvent<DataTableSortDetail>`          |
@@ -120,12 +121,14 @@ Type: `Promise<string[]>`
 
 - [material-menu](../material-menu)
 - [material-menu-item](../material-menu-item)
+- [material-button](../material-button)
 
 ### Graph
 ```mermaid
 graph TD;
   material-data-table --> material-menu
   material-data-table --> material-menu-item
+  material-data-table --> material-button
   style material-data-table fill:#f9f,stroke:#333,stroke-width:4px
 ```
 

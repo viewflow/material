@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- `data-filter` on a header of `material-data-table` opens a part of your GET
+  form as a filter of that column, with Clear and Apply.
 - `material-time-field` and `material-datetime-field` no longer drop typed
   seconds: they say that they take none. With seconds in `precision`, such as
   `00:00:01`, they show, take and post them.

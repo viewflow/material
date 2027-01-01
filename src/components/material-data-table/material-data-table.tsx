@@ -26,6 +26,7 @@ import {
 import { dispatchNativeEvents } from '../../utils/form-events';
 import { gettext } from '../../utils/i18n';
 import { watchChildren } from '../../utils/light-dom';
+import { ColumnFilters, DataTableFilterDetail } from './column-filter';
 
 // Data table as progressive enhancement over a server-rendered <table>.
 //
@@ -100,6 +101,10 @@ import { watchChildren } from '../../utils/light-dom';
 //                      hidden fields (never one-column card stacking). Form
 //                      controls in the detail copy are display-only — keep
 //                      .cell-edit columns always visible.
+//   th[data-filter="id"]
+//                    — a button in the header opens that part of the page's
+//                      GET form as a popover. Apply and Clear submit the form;
+//                      nothing is filtered here.
 //   td > template[data-row-detail]
 //                    — extra content for the same disclosure, even when all
 //                      columns fit. The attribute can name the row's button.
@@ -204,10 +209,19 @@ export class MaterialDataTable {
   /** Relays `change` from a `.cell-edit` control. */
   @Event() materialCellEdit!: EventEmitter<DataTableCellEditDetail>;
 
+  /** Apply or Clear in the filter of a column. Afterwards its form is sent;
+   *  `preventDefault()` keeps it here. */
+  @Event({ cancelable: true }) materialFilter!: EventEmitter<DataTableFilterDetail>;
+
   private observer?: MutationObserver;
   private resizeObs?: ResizeObserver;
   private measured = new WeakSet<Element>();
   private syncQueued = false;
+  private filters = new ColumnFilters(
+    this.el,
+    (th) => this.colName(th),
+    (detail) => !this.materialFilter.emit(detail).defaultPrevented,
+  );
   private lastSelectionKey = '';
   private spacerTop?: HTMLTableRowElement;
   private spacerBottom?: HTMLTableRowElement;
@@ -222,7 +236,7 @@ export class MaterialDataTable {
   @State() private scrolls = false;
 
   connectedCallback() {
-    this.observer = watchChildren(this.el, () => this.queueSync(), ['data-hide-below']);
+    this.observer = watchChildren(this.el, () => this.queueSync(), ['data-hide-below', 'data-filter', 'data-filter-summary']);
     this.el.addEventListener('scroll', this.onScroll, { passive: true });
     this.measured = new WeakSet();
     this.resizeObs = new ResizeObserver(() => this.queueSync());
@@ -231,6 +245,7 @@ export class MaterialDataTable {
 
   disconnectedCallback() {
     this.observer?.disconnect();
+    this.filters.disconnect();
     this.resizeObs?.disconnect();
     this.el.removeEventListener('scroll', this.onScroll);
     cancelAnimationFrame(this.scrollRaf);
@@ -345,6 +360,8 @@ export class MaterialDataTable {
       if (!grip.popoverTargetElement) this.openColumnMenu(grip);
       return;
     }
+
+    if (target.closest?.('.col-filter')) return; // the browser opens its popover
 
     const group = target.closest?.('tr.row-group');
     if (group && this.el.contains(group)) {
@@ -487,6 +504,7 @@ export class MaterialDataTable {
     this.syncSelection(emit);
     this.updateGroups();
     this.applyResponsive();
+    this.filters.sync(this.headerCells());
     this.syncGrips();
     this.applySticky();
     this.virtualize();
@@ -869,6 +887,8 @@ export class MaterialDataTable {
       const sort = th.querySelector('a[href]');
       if (sort) dt.append(sort.cloneNode(true));
       else dt.textContent = th.textContent?.trim() ?? '';
+      const filter = th.querySelector(':scope > .col-filter');
+      if (filter) dt.append(filter.cloneNode(true));
       const dd = document.createElement('dd');
       dd.append(...Array.from(tr.cells[i].cloneNode(true).childNodes));
       dd.querySelector('template[data-row-detail]')?.remove();

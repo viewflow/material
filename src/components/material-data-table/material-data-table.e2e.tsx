@@ -538,3 +538,177 @@ describe('material-data-table', () => {
     });
   });
 });
+
+describe('material-data-table column filters', () => {
+  const MARKUP = `
+    <form id="query" method="get">
+      <input type="hidden" name="o" value="name">
+      <div id="f-name" popover><material-textfield name="name" label="Name" value="bolt"></material-textfield></div>
+      <div id="f-state" popover>
+        <material-checkbox name="state" value="open" label="Open" checked></material-checkbox>
+        <material-checkbox name="state" value="paid" label="Paid"></material-checkbox>
+      </div>
+      <div id="f-total" popover>
+        <material-number-field name="min" label="From"></material-number-field>
+        <input name="max" aria-label="To">
+      </div>
+      <div id="f-other" popover><input name="other" aria-label="Other"></div>
+    </form>
+    <form id="edit"><material-data-table id="t1" reorderable resizable><table>
+      <thead><tr>
+        <th data-column="name" data-filter="f-name" data-sort="name"><button type="button">Name</button></th>
+        <th data-column="state" data-filter="f-state" data-hide-below="600">State</th>
+        <th data-column="total" data-filter="f-total" class="numeric">Total</th>
+      </tr></thead>
+      <tbody><tr><td><input class="cell-edit" name="cell" value="Bolt"></td><td>open</td><td class="numeric">5</td></tr></tbody>
+    </table></material-data-table></form>
+    <material-data-table id="t2"><table>
+      <thead><tr><th data-column="name" data-filter="f-other">Name</th></tr></thead>
+      <tbody><tr><td>x</td></tr></tbody>
+    </table></material-data-table>`;
+
+  const open = async (dir = 'ltr') => {
+    const page = await newE2EPage();
+    await page.setViewport({ width: 900, height: 600 });
+    await page.setContent(`<div dir="${dir}">${MARKUP}</div>`);
+    await page.addStyleTag({ path: 'src/components/material-data-table/material-data-table.css' });
+    await page.evaluate(() => {
+      const w = window as any;
+      w.log = [];
+      document.addEventListener('submit', (e) => {
+        if (e.defaultPrevented) return;
+        e.preventDefault();
+        w.log.push(`${(e.target as Element).id}?${new URLSearchParams(new FormData(e.target as HTMLFormElement) as never)}`);
+      });
+      document.addEventListener('materialFilter', (e) => w.log.push((e as CustomEvent).detail));
+      document.addEventListener('materialSort', () => w.log.push('sort'));
+    });
+    await new Promise((r) => setTimeout(r, 100));
+    return {
+      page,
+      log: () => page.evaluate(() => (window as any).log.splice(0)),
+      label: (id: string, table = 't1') => page.evaluate((i, t) =>
+        document.querySelector(`#${t} th[data-filter="${i}"] > .col-filter`)!.getAttribute('aria-label'), id, table),
+      press: async (selector: string) => {
+        await page.click(selector);
+        await page.waitForChanges();
+        await new Promise((r) => setTimeout(r, 50));
+      },
+      key: async (key: string) => {
+        await page.keyboard.press(key as 'Enter');
+        await page.waitForChanges();
+        await new Promise((r) => setTimeout(r, 50));
+      },
+      isOpen: (id: string) => page.evaluate((i) => document.getElementById(i)!.matches(':popover-open'), id),
+      focused: () => page.evaluate(() => {
+        const el = document.activeElement!;
+        return el.getAttribute('name') || el.closest('[name]')?.getAttribute('name') || `${el.className}:${el.getAttribute('popovertarget')}`;
+      }),
+    };
+  };
+  const button = (id: string) => `#t1 th[data-filter="${id}"] > .col-filter`;
+
+  it('says what is filtered', async () => {
+    const t = await open();
+    expect(await t.label('f-name')).toBe('Filter: Name, bolt');
+    expect(await t.label('f-state')).toBe('Filter: State, Open');
+    expect(await t.label('f-total')).toBe('Filter: Total');
+    expect(await t.label('f-other', 't2')).toBe('Filter: Name');
+    await t.page.evaluate(() => document.querySelector('[data-column="total"]')!.setAttribute('data-filter-summary', '5 and more'));
+    await t.page.waitForChanges();
+    expect(await t.label('f-total')).toBe('Filter: Total, 5 and more');
+    expect(await t.page.evaluate(() => document.querySelector('[data-column="name"]')!.getAttribute('aria-label'))).toBe('Name');
+  });
+
+  it('opens from the keyboard, Enter applies, and the sorting stays out of it', async () => {
+    const t = await open();
+    await t.page.focus(button('f-name'));
+    await t.key('Enter');
+    expect(await t.isOpen('f-name')).toBe(true);
+    expect(await t.focused()).toBe('name');
+    await t.page.keyboard.type('s');
+    await t.key('Enter');
+    expect(await t.isOpen('f-name')).toBe(false);
+    expect(await t.focused()).toBe('col-filter active:f-name');
+    const log = await t.log();
+    expect(log).toHaveLength(2);
+    expect(log[0]).toMatchObject({ column: 'name' });
+    expect(log[1]).toBe(`query?o=name&name=${log[0].values.name[0]}&state=open&min=&max=&other=`);
+    expect(log[0].values.name[0]).toContain('s');
+  });
+
+  it('Escape takes the changes back, a wrong text too', async () => {
+    const t = await open();
+    await t.press(button('f-state'));
+    await t.press('#f-state [value="paid"]');
+    await t.key('Escape');
+    expect(await t.isOpen('f-state')).toBe(false);
+    expect(await t.page.evaluate(() => (document.querySelector('[value="paid"]') as HTMLInputElement).checked)).toBe(false);
+
+    await t.press(button('f-total'));
+    await t.page.keyboard.type('abc');
+    await t.key('Tab');
+    await t.key('Escape');
+    expect(await t.page.evaluate(() => {
+      const field = document.querySelector('[name="min"]') as HTMLElement & { error: boolean };
+      return [field.error, field.querySelector('material-textfield')!.shadowRoot!.querySelector('input')!.value];
+    })).toEqual([false, '']);
+    expect(await t.log()).toEqual([]);
+  });
+
+  it('Clear is about one column, and the page can keep the form', async () => {
+    const t = await open();
+    await t.page.evaluate(() => document.addEventListener('materialFilter', (e) => e.preventDefault()));
+    await t.press(button('f-state'));
+    await t.press('#f-state .md-column-filter-actions > :first-child');
+    expect(await t.log()).toEqual([{ column: 'state', values: { state: [] } }]);
+    expect(await t.label('f-state')).toBe('Filter: State');
+    expect(await t.label('f-name')).toBe('Filter: Name, bolt');
+  });
+
+  it('Enter in a native input applies once, and only what is open', async () => {
+    const t = await open();
+    await t.press(button('f-total'));
+    await t.page.focus('[name="max"]');
+    await t.page.keyboard.type('9');
+    await t.key('Enter');
+    expect(await t.log()).toEqual([
+      { column: 'total', values: { min: [], max: ['9'] } },
+      'query?o=name&name=bolt&state=open&min=&max=9&other=',
+    ]);
+    expect(await t.label('f-total')).toBe('Filter: Total, 9');
+  });
+
+  it('works after the header is replaced, also while the filter is open', async () => {
+    const t = await open();
+    await t.press(button('f-name'));
+    await t.page.evaluate(() => {
+      const head = document.querySelector('#t1 thead')!;
+      head.innerHTML = '<tr><th data-column="name" data-filter="f-name">Name</th><th>State</th><th>Total</th></tr>';
+    });
+    await t.page.waitForChanges();
+    await t.key('Escape');
+    expect(await t.focused()).toBe('col-filter active:f-name');
+    await t.key('Enter');
+    expect(await t.isOpen('f-name')).toBe(true);
+    await t.key('Escape');
+    expect(await t.page.evaluate(() => document.querySelectorAll('.md-column-filter-actions').length)).toBe(4);
+  });
+
+  it.each(['ltr', 'rtl'])('stays in the window, and is there for a hidden column, %s', async (dir) => {
+    const t = await open(dir);
+    await t.page.setViewport({ width: 360, height: 500 });
+    await new Promise((r) => setTimeout(r, 100));
+    await t.press('#t1 .row-more');
+    await t.press('#t1 .detail-row .col-filter');
+    expect(await t.isOpen('f-state')).toBe(true);
+    const box = () => t.page.evaluate(() => {
+      const r = document.querySelector(':popover-open')!.getBoundingClientRect();
+      return r.width > 200 && r.left >= 0 && r.right <= innerWidth && r.top > 0 && r.bottom <= innerHeight;
+    });
+    expect(await box()).toBe(true);
+    await t.key('Escape');
+    await t.press(button('f-total'));
+    expect(await box()).toBe(true);
+  });
+});

@@ -33,6 +33,33 @@ Sorting itself is server-driven — make each sortable header's label a link or 
 - `data-sort="<key>"` names the column in the event (falls back to `data-column`, then index).
 - Event: `materialSort` → `{column, direction}` (`direction` is `'ascending'` | `'descending'`). Handle it by reloading/re-querying sorted data (or sort client-side yourself).
 
+## Column filters
+
+`data-filter="<id>"` on a `<th>` gives it a button that opens a part of your page as a popover. Keep those parts in one GET form beside the table, never inside the form around it, so that every filter is sent together with the others and with the sort order.
+
+```html
+<form method="get">
+  <input type="hidden" name="o" value="number">
+  <div id="f-customer" popover>
+    <material-textfield name="customer" label="Customer contains" value="acme"></material-textfield>
+  </div>
+  <div id="f-state" popover>
+    <material-checkbox name="state" value="open" label="Open" checked></material-checkbox>
+    <material-checkbox name="state" value="paid" label="Paid"></material-checkbox>
+  </div>
+</form>
+<material-data-table><table><thead><tr>
+  <th data-column="customer" data-filter="f-customer"><a href="?o=customer&customer=acme">Customer</a></th>
+  <th data-column="state" data-filter="f-state" data-hide-below="600">Status</th>
+</tr></thead>…</table></material-data-table>
+```
+
+- The table adds Clear and Apply. Both, and Enter, submit the form: filter the whole query on the server and render the controls with their values. Escape or a click outside takes the changes back.
+- The button is highlighted and named with the values ("Filter: Status, Open"). `data-filter-summary` on the `<th>` replaces that text; an empty one means that nothing is filtered.
+- Event: `materialFilter` → `{column, values}` before the form is sent. `preventDefault()` keeps the form here, for a client that loads the rows itself.
+- While the column is hidden on a narrow screen, its button is in the details of each row.
+- Give every filter its own id, also across two tables.
+
 ## Row selection
 
 Put a checkbox in a `<td class="cell-select">` per row and a select-all checkbox (marked `data-select-all`) in the header cell. Checkboxes may be `material-checkbox` or native `<input type=checkbox>`. Give each row checkbox a `name` + `value` so selections post with a surrounding form.

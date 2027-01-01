@@ -445,6 +445,40 @@
       <p class="text-xs text-on-surface-variant mt-2">layout events: <span id="grid-log">—</span></p>
     </section>
 
+    <!-- Column filters -->
+    <section class="mt-8">
+      <p class="text-sm text-on-surface-variant mb-2">
+        filters in the header — <code>th[data-filter="id"]</code> opens a part
+        of the page's GET form. Apply, Clear and Enter send that form, Escape
+        takes the changes back. This page plays the server: it reads the query
+        and renders the rows
+      </p>
+      <form id="filter-form" method="get">
+        <input type="hidden" name="o" value="order">
+        <div id="f-customer" popover>
+          <material-textfield name="customer" label="Customer contains"></material-textfield>
+        </div>
+        <div id="f-state" popover>
+          <div role="group" aria-label="Status" class="grid">
+            <material-checkbox name="state" value="open" label="Open" checked></material-checkbox>
+            <material-checkbox name="state" value="paid" label="Paid" checked></material-checkbox>
+            <material-checkbox name="state" value="void" label="Void"></material-checkbox>
+          </div>
+        </div>
+        <div id="f-total" popover>
+          <material-number-field name="total_min" label="From" min="0" currency="USD"></material-number-field>
+          <material-number-field name="total_max" label="To" min="0" currency="USD"></material-number-field>
+        </div>
+      </form>
+      <material-data-table id="filter-table" resizable reorderable>
+        <table aria-label="Invoices">
+          <thead></thead>
+          <tbody></tbody>
+        </table>
+      </material-data-table>
+      <p class="text-xs text-on-surface-variant mt-2">query: <span id="filter-log">—</span></p>
+    </section>
+
     <!-- 12. Responsive columns -->
     <section>
       <p class="text-sm text-on-surface-variant mb-2">
@@ -672,6 +706,46 @@
         swapTable.loading = false;
       }, 600);
     });
+
+    // Column filters: what a server would do with the query
+    const filterForm = document.getElementById('filter-form');
+    const filterTable = document.getElementById('filter-table');
+    const invoices = [
+      ['INV-204', 'Acme Corp', 'open', 12400], ['INV-205', 'Globex Ltd', 'paid', 880],
+      ['INV-206', 'Initech', 'void', 4700], ['INV-207', 'Acme Europe', 'paid', 129.5],
+      ['INV-208', 'Umbrella', 'open', 7300],
+    ];
+    const serve = () => {
+      const q = new URLSearchParams(new FormData(filterForm));
+      const sort = q.get('o');
+      const at = { order: 0, customer: 1, state: 2, total: 3 }[sort];
+      const rows = invoices.filter(([, customer, state, total]) =>
+        customer.toLowerCase().includes(q.get('customer').toLowerCase())
+        && (!q.has('state') || q.getAll('state').includes(state))
+        && (!q.get('total_min') || total >= +q.get('total_min'))
+        && (!q.get('total_max') || total <= +q.get('total_max')))
+        .sort((a, b) => (a[at] < b[at] ? -1 : 1));
+      const th = (key, label, attrs = '') =>
+        `<th data-column="${key}" ${attrs} ${sort === key ? 'aria-sort="ascending"' : ''}><a href="?o=${key}">${label}</a></th>`;
+      const money = (n) => n.toLocaleString('en-US', { style: 'currency', currency: 'USD' });
+      filterTable.querySelector('thead').innerHTML = `<tr>${th('order', 'Invoice')}
+        ${th('customer', 'Customer', 'data-filter="f-customer"')}
+        ${th('state', 'Status', 'data-filter="f-state" data-hide-below="560"')}
+        ${th('total', 'Total', 'data-filter="f-total" class="numeric"')}</tr>`;
+      filterTable.querySelector('tbody').innerHTML = rows.map(([id, customer, state, total]) =>
+        `<tr><td>${id}</td><td>${customer}</td><td>${state}</td><td class="numeric">${money(total)}</td></tr>`).join('')
+        || '<tr><td class="empty" colspan="4">Nothing fits these filters</td></tr>';
+      document.getElementById('filter-log').textContent = `?${q}`;
+    };
+    filterForm.addEventListener('submit', (e) => { e.preventDefault(); setTimeout(serve); });
+    filterTable.addEventListener('click', (e) => {
+      const link = e.target.closest('th a');
+      if (!link) return;
+      e.preventDefault();
+      filterForm.elements.o.value = new URL(link.href).searchParams.get('o');
+      serve();
+    });
+    customElements.whenDefined('material-checkbox').then(() => setTimeout(serve, 100));
   </script>
 
   <script src="/demos/_shared.js"></script>

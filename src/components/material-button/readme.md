@@ -59,6 +59,7 @@
 
 ### Used by
 
+ - [material-data-table](../material-data-table)
  - [material-date-field](../material-date-field)
  - [material-date-range-field](../material-date-range-field)
  - [material-datetime-field](../material-datetime-field)
@@ -69,6 +70,7 @@
 ### Graph
 ```mermaid
 graph TD;
+  material-data-table --> material-button
   material-date-field --> material-button
   material-date-range-field --> material-button
   material-datetime-field --> material-button
