@@ -4,7 +4,7 @@
     "allowUnreachableCode": false,
     "declaration": false,
     "experimentalDecorators": true,
-    "lib": ["dom", "es2018"],
+    "lib": ["dom", "es2018", "es2020.bigint"],
     "moduleResolution": "node",
     "module": "esnext",
     "target": "es2017",

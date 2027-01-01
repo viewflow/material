@@ -213,4 +213,41 @@ describe('material-number-field', () => {
     expect(page.rootInstance.value).toBe('5');
     expect(textfield.getAttribute('errortext')).toBe('Maximum decimal places: 0');
   });
+
+  it.each([
+    ['9007199254740993.01', '9007199254740993.01', '9007199254740993.01'],
+    ['-9,007,199,254,740,993.10', '-9007199254740993.1', '-9007199254740993.10'],
+    ['12345678901234567890', '12345678901234567890', '12345678901234567890.00'],
+  ])('keeps every digit of %s', async (text, value, shown) => {
+    const page = await newSpecPage({
+      components: [MaterialNumberField],
+      html: '<material-number-field name="a" decimals="2" step="0.01"></material-number-field>',
+    });
+    page.root!.querySelector('material-textfield')!.dispatchEvent(new CustomEvent('valueChange', { detail: { value: text } }));
+    await page.waitForChanges();
+    expect(page.root!.querySelector<HTMLInputElement>('input[type="hidden"]')!.value).toBe(value);
+    expect(page.rootInstance.display).toBe(shown);
+  });
+
+  it('steps, groups and checks the bounds of a large number exactly', async () => {
+    const page = await newSpecPage({
+      components: [MaterialNumberField],
+      html: `<material-number-field locale="en-US" grouping step="0.01" value="9007199254740992.99"
+        max="9007199254740993.01"></material-number-field>`,
+    });
+    const press = async (key: string) => {
+      page.root!.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await page.waitForChanges();
+      return page.rootInstance.value;
+    };
+    expect(page.rootInstance.display).toBe('9,007,199,254,740,992.99');
+    expect(await press('ArrowUp')).toBe('9007199254740993');
+    expect(await press('ArrowUp')).toBe('9007199254740993.01');
+    expect(page.rootInstance.display).toBe('9,007,199,254,740,993.01');
+    expect(await press('ArrowUp')).toBe('9007199254740993.01');
+    expect(await press('ArrowDown')).toBe('9007199254740993');
+    page.rootInstance.currency = 'USD';
+    expect(page.rootInstance.formatted()).toBe('$9,007,199,254,740,993.00');
+    expect(page.rootInstance.read('9007199254740993.02')).toHaveProperty('error');
+  });
 });

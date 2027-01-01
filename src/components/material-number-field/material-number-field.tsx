@@ -28,6 +28,7 @@ import {
   gettext,
   rangeText,
 } from '../../utils/i18n';
+import { Decimal, compare, decimal, toFixed, toText, unitsAt } from '../../utils/decimal';
 import { Live } from '../../utils/live';
 import {
   checkTyping,
@@ -71,9 +72,10 @@ export class MaterialNumberField {
   /** Canonical value — dot-decimal string ("1234.5"), empty = no value. */
   @Prop({ mutable: true, reflect: true }) value = '';
 
-  @Prop() min?: number;
-  @Prop() max?: number;
-  @Prop() step = 1;
+  /** A bound with more than 15 digits has to be a string, as in HTML. */
+  @Prop() min?: number | string;
+  @Prop() max?: number | string;
+  @Prop() step: number | string = 1;
 
   /** Fraction digits shown/kept. Defaults to the step's precision
    *  (step 0.01 → 2). */
@@ -111,6 +113,7 @@ export class MaterialNumberField {
   /** A value that came by the buttons or the arrow keys. */
   @State() private announced = '';
 
+  /** `number` is for small sums: it loses digits after the 15th, `value` doesn't. */
   @Event() valueChange!: EventEmitter<{ value: string; number: number | null }>;
 
   private hiddenInput?: HTMLInputElement;
@@ -152,11 +155,8 @@ export class MaterialNumberField {
    *  as such. The lenient locale-aware `parse()` is only for user-typed
    *  text (in a de locale it would eat the dot in "9800.25" as a thousands
    *  separator and read 980025). */
-  private parseCanonical(v: string): number | null {
-    const raw = (v ?? '').trim();
-    if (!raw) return null;
-    const n = Number(raw);
-    return Number.isNaN(n) ? NaN : n;
+  private exact(): Decimal | null {
+    return decimal(this.value);
   }
 
   private currencyFormat(options?: Intl.NumberFormatOptions): Intl.NumberFormat | undefined {
@@ -176,9 +176,7 @@ export class MaterialNumberField {
     if (typeof this.decimals === 'number') return this.decimals;
     const currency = this.currencyFormat();
     if (currency) return currency.resolvedOptions().maximumFractionDigits ?? 2;
-    const s = String(this.step);
-    const dot = s.indexOf('.');
-    return dot < 0 ? 0 : s.length - dot - 1;
+    return decimal(this.step)?.scale ?? 0;
   }
 
   private effectiveLocale(): string | undefined {
@@ -208,7 +206,7 @@ export class MaterialNumberField {
   /** Lenient parse of user text: a sign or the brackets of accounting, a
    *  currency sign or the texts of the field around it, and either mark as
    *  the decimal one. */
-  private parse(text: string): number | null {
+  private parse(text: string): Decimal | null {
     let raw = (text ?? '')
       .replace(/[\u2212\u2012-\u2014\uFE63\uFF0D]/g, '-') // the minus signs
       .replace(/[\u200E\u200F\u061C]/g, '')
@@ -218,18 +216,18 @@ export class MaterialNumberField {
       if (own && !/\d/.test(own)) raw = raw.replace(own, ' ');
     }
     const match = /^(\D*?)([.,]?\d(?:.*\d)?[.,]?)(\D*)$/.exec(raw);
-    if (!match) return NaN;
+    if (!match) return null;
     const [, head, number, tail] = match;
     // The dot of "Rs.500" belongs to the currency.
     const body = /\p{L}$/u.test(head) ? number.replace(/^\./, '') : number;
 
     // Around the number: one sign or a pair of brackets, and the currency.
     const around = (head + '#' + tail).replace(this.currency ? /[\p{L}\p{Sc}.\s]/gu : /[\p{Sc}\s]/gu, '');
-    if (!/^([+-]?#|\(#\))$/.test(around)) return NaN;
-    const sign = around === '#' || around === '+#' ? 1 : -1;
+    if (!/^([+-]?#|\(#\))$/.test(around)) return null;
+    const sign = around === '#' || around === '+#' ? '' : '-';
 
     const plain = this.toPlain(body);
-    return plain === null ? NaN : sign * Number(plain);
+    return plain === null ? null : decimal(sign + plain);
   }
 
   /** "1,234.50" or "1.234,50" → "1234.50"; null = the marks make no sense. */
@@ -263,45 +261,41 @@ export class MaterialNumberField {
     return mark !== '.' || this.grouping || !!this.currency || this.effectiveDecimals() < 3;
   }
 
-  private format(n: number | null): string {
-    if (n === null || Number.isNaN(n)) return '';
+  private format(d: Decimal | null): string {
+    if (!d) return '';
     const decimals = this.effectiveDecimals();
     const digits = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
-    const currency = this.currencyFormat(digits);
-    if (currency) return currency.format(n);
-    if (!this.grouping) return n.toFixed(decimals);
-    return new Intl.NumberFormat(this.effectiveLocale(), { ...digits, useGrouping: true }).format(n);
-  }
-
-  private roundToStep(n: number): number {
-    const decimals = this.effectiveDecimals();
-    return Number(n.toFixed(decimals));
+    const text = toFixed(d, decimals);
+    const intl = this.currencyFormat(digits)
+      ?? (this.grouping && new Intl.NumberFormat(this.effectiveLocale(), { ...digits, useGrouping: true }));
+    // Intl reads a string exactly. The types don't know it yet.
+    return intl ? intl.format(text as unknown as number) : text;
   }
 
   formatted() {
-    return this.format(this.parseCanonical(this.value));
+    return this.format(this.exact());
   }
 
   read(text: string): { value: string } | { error: string } {
-    const n = this.parse(text);
-    if (n === null || Number.isNaN(n)) {
-      return { error: this.invalidLabel || gettext('Invalid number') };
-    }
-    if (this.roundToStep(n) !== n) {
+    const d = this.parse(text);
+    if (!d) return { error: this.invalidLabel || gettext('Invalid number') };
+    if (d.scale > this.effectiveDecimals()) {
       return { error: this.invalidLabel || `${gettext('Maximum decimal places')}: ${this.effectiveDecimals()}` };
     }
-    if ((this.min !== undefined && n < this.min) || (this.max !== undefined && n > this.max)) {
-      const range = rangeText(this.format(this.min ?? null), this.format(this.max ?? null));
+    const min = decimal(this.min);
+    const max = decimal(this.max);
+    if ((min && compare(d, min) < 0) || (max && compare(d, max) > 0)) {
+      const range = rangeText(this.format(min), this.format(max));
       return { error: this.invalidLabel || `${gettext('Value outside allowed range')}: ${range}` };
     }
-    return { value: String(n) };
+    return { value: toText(d) };
   }
 
   accept(value: string) {
     this.value = value;
     show(this, this.formatted());
     clearError(this);
-    this.valueChange.emit({ value, number: this.parseCanonical(value) });
+    this.valueChange.emit({ value, number: value ? Number(value) : null });
   }
 
   private handleTextChange = (e: Event) => {
@@ -315,14 +309,20 @@ export class MaterialNumberField {
 
   private nudge(direction: 1 | -1) {
     if (this.disabled || this.readOnly) return;
-    const current = this.parseCanonical(this.value);
-    const base = current === null || Number.isNaN(current)
-      ? (direction > 0 ? (this.min ?? 0) - this.step : (this.max ?? 0) + this.step)
-      : current;
-    let next = this.roundToStep(base + direction * this.step);
-    if (this.min !== undefined) next = Math.max(this.min, next);
-    if (this.max !== undefined) next = Math.min(this.max, next);
-    this.accept(String(next));
+    const current = this.exact();
+    const min = decimal(this.min);
+    const max = decimal(this.max);
+    const step = decimal(this.step) ?? decimal(1)!;
+    let next = current ?? (direction > 0 ? min : max) ?? decimal(0)!;
+    if (current) {
+      const scale = Math.max(current.scale, step.scale);
+      const by = unitsAt(step, scale);
+      next = { units: unitsAt(current, scale) + (direction > 0 ? by : -by), scale };
+    }
+    next = decimal(toFixed(next, this.effectiveDecimals()))!;
+    if (min && compare(next, min) < 0) next = min;
+    if (max && compare(next, max) > 0) next = max;
+    this.accept(toText(next));
     this.announced = this.display;
   }
 
@@ -343,8 +343,11 @@ export class MaterialNumberField {
 
   render() {
     const subText = this.error ? (this.errorText || this.liveError) : this.helpText;
-    const atMin = this.min !== undefined && (this.parseCanonical(this.value) ?? NaN) <= this.min;
-    const atMax = this.max !== undefined && (this.parseCanonical(this.value) ?? NaN) >= this.max;
+    const current = this.exact();
+    const min = decimal(this.min);
+    const max = decimal(this.max);
+    const atMin = !!current && !!min && compare(current, min) <= 0;
+    const atMax = !!current && !!max && compare(current, max) >= 0;
 
     return (
       <Host class="block w-full" onKeyDown={this.handleKeyDown}>
