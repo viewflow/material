@@ -480,23 +480,15 @@
           </div>
 
           <div id="tab-approvals" hidden>
-            <ol class="space-y-3">
-              <li class="flex gap-3 items-start">
-                <span class="mt-1 w-2 h-2 rounded-full bg-primary shrink-0"></span>
-                <div class="flex-1"><div class="font-medium">Submitted for approval</div>
-                  <div class="text-body-small text-on-surface-variant">${o.initials} · ${fmtDate(po.date)}</div></div>
-              </li>
-              <li class="flex gap-3 items-start">
-                <span class="mt-1 w-2 h-2 rounded-full bg-${po.status === 'pending' ? 'tertiary' : 'primary'} shrink-0"></span>
-                <div class="flex-1"><div class="font-medium">${po.status === 'pending' ? 'Awaiting' : 'Approved by'} Department head</div>
-                  <div class="text-body-small text-on-surface-variant">${po.status === 'pending' ? 'pending — 2 days' : 'BO · approved 1 day after submission'}</div></div>
-              </li>
-              <li class="flex gap-3 items-start opacity-60">
-                <span class="mt-1 w-2 h-2 rounded-full bg-outline-variant shrink-0"></span>
-                <div class="flex-1"><div class="font-medium">Awaiting Finance</div>
-                  <div class="text-body-small text-on-surface-variant">required for orders &gt; $20,000</div></div>
-              </li>
-            </ol>
+            <material-timeline label="Approvals">
+              <material-timeline-item label="Submitted for approval" actor="${o.initials}" datetime="${po.date}"></material-timeline-item>
+              <material-timeline-item label="Department head" state="rejected" state-text="Returned" actor="BO" datetime="${po.date}">The cost center is missing.</material-timeline-item>
+              <material-timeline-item label="Submitted for approval" actor="${o.initials}" datetime="${po.date}">Cost center added.</material-timeline-item>
+              ${po.status === 'pending'
+                ? '<material-timeline-item label="Department head" state="pending" actor="BO"></material-timeline-item>'
+                : `<material-timeline-item label="Department head" state-text="Approved" actor="BO" datetime="${po.date}"></material-timeline-item>`}
+              <material-timeline-item label="Finance" planned>Required for orders over $20,000</material-timeline-item>
+            </material-timeline>
           </div>
 
           <div id="tab-activity" hidden>

@@ -69,3 +69,24 @@ The server renders the current step and sets each step's `active` / `completed` 
 ```
 
 - Here the step bodies are usually empty — the server renders only the active step's real form elsewhere on the page. `error` on a step turns its header red for server-side validation failures.
+
+## material-timeline — the history of a process
+
+A stepper leads through a form. For what has happened to a record, with returns, skipped steps and several people who have to answer, use `material-timeline`. The server renders the items in the order to show:
+
+```html
+<material-timeline label="Approvals">
+  <material-timeline-item label="Submitted" actor="Ann Lee" datetime="2026-12-14T09:10:00Z"></material-timeline-item>
+  <material-timeline-item label="Department head" state="rejected" state-text="Returned" actor="Boris Orlov" datetime="2026-12-15T14:25:00Z">
+    Please attach the new quote.
+    <div slot="details">…</div>
+  </material-timeline-item>
+  <material-timeline-item label="Finance" state="pending" actor="Chen Wu" due="2027-01-08"></material-timeline-item>
+  <material-timeline-item label="Order sent" planned></material-timeline-item>
+</material-timeline>
+```
+
+- `state` — `completed` (default) | `current` | `pending` | `rejected` | `skipped`; `state-text` replaces its words, `icon` its icon. `planned` marks a step that has not been reached.
+- `datetime` and `due` — ISO 8601, shown in the language of the page and the time zone of the user, or in `time-zone`.
+- The content of an item is always visible; `slot="details"` opens on a click, and is printed.
+- `more="start"` or `more="end"` on the timeline shows a button for older entries. On `materialTimelineMore` set `loading`, add the items, clear `loading`, and remove `more` after the last ones.

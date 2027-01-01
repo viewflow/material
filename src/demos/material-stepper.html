@@ -79,6 +79,39 @@
       <p class="text-xs text-on-surface-variant mt-2">events: <span id="wiz-log">—</span></p>
     </section>
 
+    <section id="timeline">
+      <h2 class="text-lg font-semibold mb-1">History of a process — <code>material-timeline</code></h2>
+      <p class="text-sm text-on-surface-variant mb-4">A stepper shows the way through a form. This shows what has happened: a step can come twice, be skipped, or wait for two people.</p>
+      <div class="max-w-xl">
+        <material-timeline id="tl" label="Approval of PO-1042" more="start">
+          <material-timeline-item label="Submitted for approval" actor="Ann Lee" datetime="2026-12-14T09:10:00Z"></material-timeline-item>
+          <material-timeline-item label="Department head" state="rejected" state-text="Returned" actor="Boris Orlov" datetime="2026-12-15T14:25:00Z">
+            The quote is out of date, please attach the new one.
+            <dl slot="details" class="mt-1"><dt class="font-medium">Quote</dt><dd>Q-88, valid until 30 November 2026</dd><dt class="font-medium">Total</dt><dd>$24,180</dd></dl>
+          </material-timeline-item>
+          <material-timeline-item label="Submitted for approval" actor="Ann Lee" datetime="2026-12-16T08:40:00Z">New quote: <a class="text-primary underline" href="#timeline">Q-97.pdf</a></material-timeline-item>
+          <material-timeline-item label="Department head" state-text="Approved" actor="Boris Orlov" datetime="2026-12-16T15:05:00Z"></material-timeline-item>
+          <material-timeline-item label="Security review" state="skipped" datetime="2026-12-16T15:05:00Z">Not needed for office equipment</material-timeline-item>
+          <material-timeline-item label="Finance" state="pending" actor="Chen Wu" due="2027-01-08"></material-timeline-item>
+          <material-timeline-item label="Legal" state="pending" actor="Dana Kim" due="2027-01-11"></material-timeline-item>
+          <material-timeline-item label="Order sent to the vendor" planned></material-timeline-item>
+        </material-timeline>
+      </div>
+      <script>
+        document.getElementById('tl').addEventListener('materialTimelineMore', (e) => {
+          const list = e.target;
+          list.loading = true;
+          setTimeout(() => {  // your request
+            list.insertAdjacentHTML('afterbegin',
+              '<material-timeline-item label="Draft created" actor="Ann Lee" datetime="2026-12-11T11:00:00Z"></material-timeline-item>'
+              + '<material-timeline-item label="Vendor chosen" actor="Ann Lee" datetime="2026-12-12T16:20:00Z"></material-timeline-item>');
+            list.more = undefined;
+            list.loading = false;
+          }, 700);
+        });
+      </script>
+    </section>
+
     <div class="grid lg:grid-cols-2 gap-8">
 
       <!-- 2. Vertical -->

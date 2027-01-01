@@ -192,6 +192,19 @@ export function weekdayNames(
   return Array.from({ length: 7 }, (_, i) => capitalize(fmt.format(new Date(2000, 0, 2 + i))));
 }
 
+/** "Aug 17, 2026, 2:30 PM" for an ISO date with a time, and no time for a date. */
+export function shortDateTime(iso: string, locale?: string, timeZone?: string): string {
+  const day = /^(\d{4})-(\d\d)-(\d\d)$/.exec(iso);
+  const date = day ? new Date(+day[1], +day[2] - 1, +day[3]) : new Date(iso);
+  if (isNaN(+date)) return iso;
+  return new Intl.DateTimeFormat(pageLocale(locale), {
+    dateStyle: 'medium',
+    ...(day ? {} : { timeStyle: 'short', timeZone: timeZone || undefined }),
+    calendar: 'gregory',
+    numberingSystem: 'latn',
+  } as Intl.DateTimeFormatOptions).format(date);
+}
+
 /** "Monday, August 17, 2026": a day as a screen reader has to say it. */
 export function fullDate(date: Date, locale?: string): string {
   return new Intl.DateTimeFormat(pageLocale(locale), {

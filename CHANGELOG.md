@@ -6,6 +6,8 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-timeline` shows the history of a process: who did what and when,
+  returns, skipped steps, who has to answer, and what is planned.
 - `upload` on `material-dropzone` is for pages that send each file by itself:
   `materialFileUpload` starts an attempt, and the user can cancel or retry one
   file. The form posts only what has not been uploaded.

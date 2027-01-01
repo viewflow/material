@@ -1,0 +1,135 @@
+/*
+ * advanced-material-web — Material 3 web components
+ * Copyright (c) 2017-2026 Mikhail Podgurskiy
+ *
+ * SPDX-License-Identifier: AGPL-3.0-or-later
+ * AGPLv3 with the Viewflow Library Exception — see LICENSE_EXCEPTION.
+ *
+ * The copyright holder regards code produced from this file with an LLM's
+ * help as a derived work: placing it in a model's context is copying it.
+ * A commercial licence without copyleft: https://viewflow.io/pro.html
+ */
+
+@import "../../utils/live.css";
+
+/* The reset of a page reaches :host, but not what is inside. */
+:host { display: block; }
+
+.item {
+  position: relative;
+  display: flex;
+  gap: 1rem;
+  padding-block-end: 1.25rem;
+  color: var(--md-sys-color-on-surface);
+  font-size: 0.875rem;
+  line-height: 1.25rem;
+  overflow-wrap: anywhere;
+}
+
+:host([hidden]) { display: none !important; }
+
+/* The line to the next item. */
+:host(:not(:last-of-type)) .item::before {
+  content: '';
+  position: absolute;
+  inset-block: 2.25rem 0.25rem;
+  inset-inline-start: calc(1rem - 1px);
+  border-inline-start: 2px solid var(--md-sys-color-outline-variant);
+}
+
+:host([planned]:not(:last-of-type)) .item::before { border-inline-start-style: dashed; }
+
+.marker {
+  box-sizing: border-box;
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border: 2px solid transparent;
+  border-radius: 50%;
+  background: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+  font: 1.125rem/1 'Material Symbols Outlined', 'Material Symbols Rounded', sans-serif;
+  direction: ltr;
+}
+
+:host([state="current"]) .marker {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border-color: var(--md-sys-color-primary);
+}
+
+:host([state="pending"]) .marker {
+  background: var(--md-sys-color-tertiary-container);
+  color: var(--md-sys-color-on-tertiary-container);
+}
+
+:host([state="rejected"]) .marker {
+  background: var(--md-sys-color-error);
+  color: var(--md-sys-color-on-error);
+}
+
+:host([state="skipped"]) .marker {
+  background: var(--md-sys-color-surface-container-highest);
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+:host([planned]) .marker {
+  background: none;
+  color: var(--md-sys-color-on-surface-variant);
+  border: 2px dashed var(--md-sys-color-outline);
+}
+
+.body {
+  flex: 1;
+  min-width: 0;
+  padding-block-start: 0.25rem;
+}
+
+.head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 0.75rem;
+}
+
+.label {
+  font-size: 1rem;
+  font-weight: 500;
+  line-height: 1.5rem;
+}
+
+.state { font-weight: 500; }
+:host([state="rejected"]) .state { color: var(--md-sys-color-error); }
+.meta, :host([planned]) :is(.label, .state) { color: var(--md-sys-color-on-surface-variant); }
+
+summary {
+  position: relative;
+  width: fit-content;
+  min-height: 1.5rem;
+  border-radius: 0.25rem;
+  margin-block-start: 0.25rem;
+  color: var(--md-sys-color-primary);
+  font-weight: 500;
+  cursor: pointer;
+}
+
+summary:focus-visible {
+  outline: var(--md-focus-ring-width, 3px) solid var(--md-focus-ring-color, currentColor);
+  outline-offset: 2px;
+}
+
+details[hidden] { display: none; }
+
+@media (forced-colors: active) {
+  .marker { border-color: CanvasText; }
+}
+
+@media print {
+  :host { break-inside: avoid; }
+  .marker { border-color: currentColor; background: none !important; color: inherit !important; }
+  summary { display: none; }
+  /* Paper can't be opened. */
+  details::details-content { display: block; content-visibility: visible; block-size: auto; }
+}
