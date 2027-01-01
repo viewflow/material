@@ -76,6 +76,9 @@ export class MaterialNumberField {
   @Prop() min?: number | string;
   @Prop() max?: number | string;
   @Prop() step: number | string = 1;
+  /** Accept only `min` plus whole steps, as a native input does. Without it
+   *  `step` is for the arrows and the decimal places. */
+  @Prop() strictStep = false;
 
   /** Fraction digits shown/kept. Defaults to the step's precision
    *  (step 0.01 → 2). */
@@ -288,7 +291,28 @@ export class MaterialNumberField {
       const range = rangeText(this.format(min), this.format(max));
       return { error: this.invalidLabel || `${gettext('Value outside allowed range')}: ${range}` };
     }
+    const near = this.strictStep && this.aligned(d);
+    if (near && compare(near[0], near[1])) {
+      const values = near.filter((v) => !(min && compare(v, min) < 0) && !(max && compare(v, max) > 0));
+      return {
+        error: this.invalidLabel
+          || `${gettext('Nearest allowed values')}: ${values.map((v) => this.format(v)).join('; ')}`,
+      };
+    }
     return { value: toText(d) };
+  }
+
+  /** The allowed values around `d`: both are `d` if it is one of them. */
+  private aligned(d: Decimal): [Decimal, Decimal] | undefined {
+    const step = decimal(this.step);
+    if (!step || step.units <= BigInt(0)) return undefined;
+    const base = decimal(this.min) ?? decimal(0)!;
+    const scale = Math.max(d.scale, step.scale, base.scale);
+    const by = unitsAt(step, scale);
+    const units = unitsAt(d, scale);
+    const over = (((units - unitsAt(base, scale)) % by) + by) % by;
+    const below = units - over;
+    return [{ units: below, scale }, { units: over ? below + by : below, scale }];
   }
 
   accept(value: string) {
@@ -315,13 +339,16 @@ export class MaterialNumberField {
     const step = decimal(this.step) ?? decimal(1)!;
     let next = current ?? (direction > 0 ? min : max) ?? decimal(0)!;
     if (current) {
-      const scale = Math.max(current.scale, step.scale);
+      const scale = Math.max(current.scale, step.scale, min?.scale ?? 0);
       const by = unitsAt(step, scale);
-      next = { units: unitsAt(current, scale) + (direction > 0 ? by : -by), scale };
+      // From 7 with a strict step of 5 up to 10, not to 12.
+      const from = (this.strictStep && this.aligned(current)?.[direction > 0 ? 0 : 1]) || current;
+      next = { units: unitsAt(from, scale) + (direction > 0 ? by : -by), scale };
     }
     next = decimal(toFixed(next, this.effectiveDecimals()))!;
     if (min && compare(next, min) < 0) next = min;
     if (max && compare(next, max) > 0) next = max;
+    if (this.strictStep) next = this.aligned(next)?.[0] ?? next;
     this.accept(toText(next));
     this.announced = this.display;
   }

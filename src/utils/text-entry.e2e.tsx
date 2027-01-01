@@ -83,6 +83,19 @@ describe('fields with a textfield and a hidden input', () => {
     if (tag !== 'material-masked-field') expect(changes).toHaveReceivedEventTimes(1);
   });
 
+  it('material-number-field with a strict step sends only a value that fits it', async () => {
+    const field = await open('<material-number-field name="x" label="X" min="2" step="5" strict-step></material-number-field>');
+    await field.type('8');
+    await field.blur();
+    await field.save();
+    expect(await field.sent()).toEqual([]);
+    expect(await field.shown()).toBe('8');
+    await field.type('7');
+    await field.blur();
+    await field.save();
+    expect(await field.sent()).toEqual(['7']);
+  });
+
   it('material-masked-field keeps the order of keys that come within one frame', async () => {
     const field = await open('<material-masked-field name="x" label="X" mask="+7 (###) ###-##-##"></material-masked-field>');
     expect(await field.page.evaluate(async () => {

@@ -250,4 +250,52 @@ describe('material-number-field', () => {
     expect(page.rootInstance.formatted()).toBe('$9,007,199,254,740,993.00');
     expect(page.rootInstance.read('9007199254740993.02')).toHaveProperty('error');
   });
+
+  it.each([
+    ['min="0" max="200" step="5"', '7', 'error'],
+    ['min="0" max="200" step="5"', '10', '10'],
+    ['min="2" step="5"', '7', '7'],
+    ['min="2" step="5"', '8', 'error'],
+    ['step="0.05"', '0.15', '0.15'],
+    ['step="0.05"', '0.17', 'error'],
+    ['step="5"', '-10', '-10'],
+    ['min="-7" step="5"', '-2', '-2'],
+    ['min="-7" step="5"', '-5', 'error'],
+  ])('with strict-step and %s reads "%s" as %s', async (attributes, text, value) => {
+    expect(await type(`strict-step ${attributes}`, text)).toBe(value);
+    if (value === 'error') expect(await type(attributes, text)).toBe(text); // only the arrows use the step
+  });
+
+  it('names the nearest allowed values and keeps the text', async () => {
+    const page = await newSpecPage({
+      components: [MaterialNumberField],
+      html: '<material-number-field strict-step min="0" max="12" step="5" value="7"></material-number-field>',
+    });
+    const enter = async (text: string) => {
+      page.root!.querySelector('material-textfield')!.dispatchEvent(new CustomEvent('valueChange', { detail: { value: text } }));
+      await page.waitForChanges();
+      return page.rootInstance.liveError;
+    };
+    expect(await enter('8')).toBe('Nearest allowed values: 5; 10');
+    expect(page.rootInstance.display).toBe('8');
+    expect(await enter('11')).toBe('Nearest allowed values: 10');
+  });
+
+  it('the arrows go along the strict step', async () => {
+    const page = await newSpecPage({
+      components: [MaterialNumberField],
+      html: '<material-number-field strict-step min="0" max="12" step="5" value="7"></material-number-field>',
+    });
+    const press = async (key: string) => {
+      page.root!.dispatchEvent(new KeyboardEvent('keydown', { key }));
+      await page.waitForChanges();
+      return page.rootInstance.value;
+    };
+    expect(await press('ArrowUp')).toBe('10');
+    expect(await press('ArrowUp')).toBe('10');
+    page.rootInstance.value = '7';
+    expect(await press('ArrowDown')).toBe('5');
+    expect(await press('ArrowDown')).toBe('0');
+    expect(await press('ArrowDown')).toBe('0');
+  });
 });

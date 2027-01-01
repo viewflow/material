@@ -15,6 +15,7 @@ Number input with grouping, decimals, and a currency display mode.
 - `min`, `max`, `step`, `decimals`, `grouping` (thousands separators), `locale` (override page locale), `prefix` / `suffix` (static text inside the field).
 - `currency` — ISO 4217 code (`"USD"`, `"JPY"`); symbol placement, grouping, and fraction digits come from `Intl` (explicit `decimals` wins). The posted value stays a plain dot-decimal string.
 - Event: `valueChange` (`{value, number}`). `value` is the string; `number` is the parsed number.
+- `strict-step` — accept only `min` plus whole steps, as Django's `step_size` and a native input do; the error names the nearest allowed values. Without it `step` sets the arrows and the decimal places, and `7` is fine with `step="5"`. A server that checks the step should render `strict-step` too.
 - Large decimals are exact, whatever their length, in `value`, on the screen and in the arrows. `number` has the usual 15 digits: use `value` for money. Write a longer `min` / `max` as a string.
 
 ## material-masked-field
