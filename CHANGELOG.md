@@ -6,6 +6,7 @@ year and the week of a release.
 
 ## Unreleased
 
+- `material-masked-field` no longer swaps characters that are typed very fast.
 - `material-number-field` keeps every digit of a large decimal. It used to post
   `9007199254740994` for a typed `9007199254740993.01`.
 - `material-textfield` checks `pattern`, `min`, `max`, `step` and `multiple`

@@ -251,12 +251,10 @@ export class MaterialMaskedField {
     this.value = text;
     this.shown = text;
     if (tf && text !== typed) {
-      // The textfield mirrors its `value` into the input on render.
       tf.value = text;
       const at = this.caretAfter(this.tokensOf(this.applyMask(head).text).length, text, !!inserted);
-      requestAnimationFrame(() => {
-        if (input && this.el.contains(document.activeElement)) input.setSelectionRange(at, at);
-      });
+      // At once: in the next frame there may be one more character.
+      if (input && this.el.contains(document.activeElement)) input.setSelectionRange(at, at);
     }
     this.clearError();
     setValidity(this.el, this.incomplete());

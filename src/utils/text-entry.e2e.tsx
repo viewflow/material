@@ -83,6 +83,19 @@ describe('fields with a textfield and a hidden input', () => {
     if (tag !== 'material-masked-field') expect(changes).toHaveReceivedEventTimes(1);
   });
 
+  it('material-masked-field keeps the order of keys that come within one frame', async () => {
+    const field = await open('<material-masked-field name="x" label="X" mask="+7 (###) ###-##-##"></material-masked-field>');
+    expect(await field.page.evaluate(async () => {
+      const input = document.querySelector('material-textfield')!.shadowRoot!.querySelector('input')!;
+      input.focus();
+      for (const keys of ['91', '61', '23', '45', '67']) {
+        for (const key of keys) document.execCommand('insertText', false, key);
+        await new Promise(requestAnimationFrame);
+      }
+      return [input.value, input.selectionStart];
+    })).toEqual(['+7 (916) 123-45-67', 18]);
+  });
+
   it.each(FIELDS)('%s: a reset brings back the first value without the error', async (tag, attributes, valid, wrong, value) => {
     const field = await open(`<${tag} name="x" label="X" value="${value}" ${attributes}></${tag}>`);
     await field.type(wrong);
