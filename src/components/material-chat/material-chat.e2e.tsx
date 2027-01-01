@@ -146,6 +146,20 @@ describe('material-prompt', () => {
     expect((await sent()).length).toBe(1);
   });
 
+  it('one line of text stands in the middle, also with a larger font', async () => {
+    const page = await open('<material-prompt value="Hello"></material-prompt>');
+    for (const size of ['14px', '16px', '20px']) {
+      await page.evaluate((s) => { document.documentElement.style.fontSize = s; }, size);
+      await new Promise((r) => setTimeout(r, 60));
+      expect(await page.evaluate(() => {
+        const middle = (el: Element) => { const r = el.getBoundingClientRect(); return (r.top + r.bottom) / 2; };
+        const host: HTMLElement = document.querySelector('material-prompt') as never;
+        const [text, button] = ['textarea', 'material-icon-button'].map((s) => middle(host.shadowRoot!.querySelector(s)!));
+        return Math.abs(text - button) < 1 && Math.abs(text - middle(host)) < 1;
+      })).toBe(true);
+    }
+  });
+
   it('has its full height after a hidden part of the page opens', async () => {
     const page = await open('<div hidden><material-prompt value="one&#10;two"></material-prompt></div>');
     const height = () => page.evaluate(() =>

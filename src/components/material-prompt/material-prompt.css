@@ -37,7 +37,8 @@ textarea {
   flex: 1;
   min-width: 0;
   max-height: 10rem;
-  margin: 0;
+  /* As around the button: one line of text stands at its middle. */
+  margin: 0.25rem 0;
   padding: 0.75rem;
   border: 0;
   outline: 0;
