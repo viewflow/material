@@ -20,7 +20,7 @@
 /* A full-screen dialog already has its own close button and the calendar
    provides its own inset around the days. */
 @media (max-width: 599px) {
-  :where(material-date-field) material-dialog [data-dialog-close]:not([data-dialog-close="ok"]) { display: none; }
+  :where(material-date-field) material-dialog [data-dialog-close] { display: none; }
   :where(material-date-field) material-dialog > material-calendar {
     margin-inline: -1.5rem;
     max-width: calc(100% + 3rem);
@@ -37,4 +37,13 @@
   box-shadow:
     0 2px 6px 2px rgb(0 0 0 / 0.15),
     0 1px 2px 0 rgb(0 0 0 / 0.3);
+}
+
+/* Why OK has not closed the dialog. */
+:where(material-date-field) .md-picker-error {
+  margin: 0;
+  text-align: center;
+  color: var(--md-sys-color-error);
+  font-size: var(--md-sys-typescale-body-small-size);
+  line-height: var(--md-sys-typescale-body-small-line-height);
 }

@@ -124,6 +124,8 @@ export class MaterialDateField {
   @State() pending = '';
   /** Whether the dropdown is open. */
   @State() docked = false;
+  /** Why OK has not closed the dialog. */
+  @State() pendingError = '';
   /** Last error message, if any (used for textfield supportingText). */
   @State() liveError = '';
 
@@ -179,6 +181,7 @@ export class MaterialDateField {
     e?.stopPropagation();
     if (this.disabled || this.readOnly) return;
     this.pending = this.value || todayISO(this.timeZone);
+    this.pendingError = '';
     if (this.isDocked()) {
       this.openDocked();
       // A click without the pointer: the keyboard goes on in the calendar.
@@ -264,13 +267,23 @@ export class MaterialDateField {
   };
 
   private confirm = () => {
-    if (this.pending && inRange(this.pending, this.min, this.max)) {
+    if (!inRange(this.pending, this.min, this.max)) {
+      this.pendingError = this.rangeError();
+      return;
+    }
+    if (this.pending) {
       this.value = this.pending;
       this.valueChange.emit({ value: this.pending });
       this.error = false;
       this.liveError = '';
     }
+    this.dialog?.close('ok');
   };
+
+  private rangeError(): string {
+    const range = rangeText(this.formatValue(this.min), this.formatValue(this.max));
+    return this.invalidLabel || `${gettext('Date outside allowed range')}: ${range}`;
+  }
 
   private setDialogRef = (el?: HTMLElement) => {
     this.dialog = el as MaterialDialogLike | undefined;
@@ -291,6 +304,7 @@ export class MaterialDateField {
     e.stopPropagation();
     const detail = (e as CustomEvent<{ value: string }>).detail;
     this.pending = detail?.value ?? '';
+    this.pendingError = '';
   };
 
   private handleTextChange = (e: Event) => {
@@ -313,8 +327,7 @@ export class MaterialDateField {
       // ISO YYYY-MM-DD compares lexicographically.
       if ((this.min && iso < this.min) || (this.max && iso > this.max)) {
         this.error = true;
-        const range = rangeText(this.formatValue(this.min), this.formatValue(this.max));
-        this.liveError = this.invalidLabel || `${gettext('Date outside allowed range')}: ${range}`;
+        this.liveError = this.rangeError();
         return;
       }
       this.value = iso;
@@ -404,6 +417,7 @@ export class MaterialDateField {
             max={this.max}
             onDateSelect={this.handleCalendarSelect as unknown as (e: Event) => void}
           />
+          {this.pendingError && <p class="md-picker-error" role="alert">{this.pendingError}</p>}
           <div slot="actions">
             {/* type="button": this component renders into light DOM
                 (shadow: false), so when the field sits inside a consumer's
@@ -419,7 +433,6 @@ export class MaterialDateField {
               type="button"
               variant="filled"
               label={okLabel}
-              data-dialog-close="ok"
               onClick={this.confirm}
             />
           </div>

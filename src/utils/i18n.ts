@@ -227,6 +227,9 @@ export function firstDayOfWeek(locale?: string): number {
   return 0;
 }
 
+/** With four digits of the year these read one way only. */
+const PASTED_DATES = ['%Y-%m-%d', '%d.%m.%Y'];
+
 /**
  * Full list of `%`-style date formats accepted on manual entry. Django
  * supplies a list (`DATE_INPUT_FORMATS`); without it we synthesise a
@@ -239,14 +242,16 @@ export function dateInputFormats(locale?: string): string[] {
   const v = getFormat('DATE_INPUT_FORMATS');
   if (Array.isArray(v) && v.length > 0) {
     const list = v.filter((f): f is string => typeof f === 'string');
-    if (list.length > 0) return list;
+    if (list.length > 0) return [...new Set([...list, ...PASTED_DATES])];
   }
   const display = defaultDateInputFormat(locale);
   const specs = display.match(/%[YymdbB]/g) ?? [];
   const list = new Set<string>(['%Y-%m-%d', display]);
   if (display.includes('%Y')) list.add(display.replace('%Y', '%y'));
   const first = specs[0];
-  if (first === '%m' || first === '%b' || first === '%B') {
+  if (first === '%Y') {
+    list.add('%d.%m.%Y');
+  } else if (first === '%m' || first === '%b' || first === '%B') {
     list.add('%d.%m.%Y');
     list.add('%d.%m.%y');
   } else if (first === '%d') {
@@ -338,7 +343,9 @@ export function datetimeInputFormats(locale?: string, mode?: '12' | '24'): strin
   const v = getFormat('DATETIME_INPUT_FORMATS');
   if (Array.isArray(v) && v.length > 0) {
     const list = v.filter((f): f is string => typeof f === 'string');
-    if (list.length > 0) return list;
+    if (list.length > 0) {
+      return [...new Set([...list, ...PASTED_DATES.map((date) => `${date} %H:%M`)])];
+    }
   }
   const dates = dateInputFormats(locale);
   const times = timeInputFormats(locale, mode);

@@ -6,6 +6,11 @@ year and the week of a release.
 
 ## Unreleased
 
+- Date fields no longer read `31/12/26` as 2031 where the year comes first, and
+  accept `31.12.2026` in every locale. Month names with a dot work, and formats
+  can have `%y` and `%B`. OK keeps the picker open and says what is wrong if the
+  date or the time is outside the range.
+
 - `material-number-field` reads pasted numbers by their marks: `12,50` and
   `12.50` are 12.5 in every locale. It accepts all minus signs, `(5.00)` for a
   negative number, currency signs and its own `prefix-text` and `suffix`. Extra

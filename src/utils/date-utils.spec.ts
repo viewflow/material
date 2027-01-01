@@ -10,7 +10,10 @@
  * A commercial licence without copyleft: https://viewflow.io/pro.html
  */
 
-import { currentISO, formatDate, fromISODateTime, parseDateTime, toISODateTime } from './date-utils';
+import {
+  currentISO, formatDate, fromISODateTime, parseDateTime, parseDateTimeAny, toISO, toISODateTime,
+} from './date-utils';
+import { dateInputFormats, datetimeInputFormats } from './i18n';
 
 describe('wall times', () => {
   it('reads the date and time in the requested zone at midnight', () => {
@@ -37,5 +40,56 @@ describe('wall times', () => {
 
   it.each(['2026-02-29', '2026-13-01', '2026-00-01', '2026-01-00'])('rejects %s', value => {
     expect(() => parseDateTime('%Y-%m-%d', value)).toThrow();
+  });
+});
+
+describe('typed dates', () => {
+  const page = window as unknown as Record<string, unknown>;
+  const read = (locale: string, text: string) => {
+    try {
+      return toISO(parseDateTimeAny(dateInputFormats(locale), text));
+    } catch {
+      return 'error';
+    }
+  };
+  afterEach(() => {
+    delete page.get_format;
+    document.documentElement.lang = '';
+  });
+
+  it.each([
+    ['sv-SE', '31/12/26', 'error'],
+    ['sv-SE', '31.12.26', 'error'],
+    ['sv-SE', '26-12-31', '2026-12-31'],
+    ['sv-SE', '31.12.2026', '2026-12-31'],
+    ['en-CA', '31/12/2026', '2026-12-31'],
+    ['ja-JP', '26/12/31', '2026-12-31'],
+    ['hu-HU', '31/12/26', 'error'],
+    ['hu-HU', '2026. 12. 31.', '2026-12-31'],
+    ['de-DE', '31.12.26', '2026-12-31'],
+    ['en-US', '12/31/26', '2026-12-31'],
+  ])('in %s reads %s as %s', (locale, text, iso) => {
+    expect(read(locale, text)).toBe(iso);
+  });
+
+  it('adds dates with a full year to the formats of Django', () => {
+    page.get_format = (name: string) => ({
+      DATE_INPUT_FORMATS: ['%Y-%m-%d', '%m/%d/%Y', '%m/%d/%y'],
+      DATETIME_INPUT_FORMATS: ['%m/%d/%Y %H:%M'],
+    })[name];
+    expect(read('en', '31.12.2026')).toBe('2026-12-31');
+    expect(read('en', '02/03/2026')).toBe('2026-02-03');
+    expect(read('en', '31/12/26')).toBe('error');
+    expect(toISODateTime(parseDateTimeAny(datetimeInputFormats('en'), '31.12.2026 09:05'))).toBe('2026-12-31T09:05');
+  });
+
+  it.each(['en', 'fr-FR', 'ru-RU', 'pt-BR', 'de-DE', 'es-ES'])('reads the month names that it writes in %s', locale => {
+    document.documentElement.lang = locale;
+    for (let month = 0; month < 12; month++) {
+      const day = new Date(2026, month, 15);
+      for (const format of ['%d %b %Y', '%d %B %Y', '%d %b %y', '%d.%m.%y']) {
+        expect(toISO(parseDateTime(format, formatDate(format, day)))).toBe(toISO(day));
+      }
+    }
   });
 });

@@ -129,6 +129,8 @@ export class MaterialDatetimeField {
   @State() pendingDate = '';
   @State() pendingTime = '';
   @State() liveError = '';
+  /** Why OK has not closed the dialog. */
+  @State() pendingError = '';
   @State() view: 'date' | 'time' = 'date';
   @State() typing = false;
   /** The window has no room for the dial, only for the fields. */
@@ -265,6 +267,7 @@ export class MaterialDatetimeField {
   };
 
   private setPending(iso: string) {
+    this.pendingError = '';
     this.pendingDate = iso.slice(0, 10);
     this.pendingTime = iso.slice(11, 16);
     if (this.calendar) {
@@ -310,17 +313,22 @@ export class MaterialDatetimeField {
 
   private confirm = () => {
     const wrong = this.picker?.shadowRoot?.querySelector<HTMLElement>('[aria-invalid]');
-    if (wrong && this.view === 'time') {
-      wrong.focus();
+    if (wrong) {
+      this.view = 'time';
+      // After the render: the time may have been hidden.
+      requestAnimationFrame(() => wrong.focus());
       return;
     }
     const iso = `${this.pendingDate}T${this.pendingTime}`;
-    if (this.pendingDate && this.pendingTime && this.validateISO(iso)) {
-      this.value = iso;
-      this.valueChange.emit({ value: iso });
-      this.error = false;
-      this.liveError = '';
+    if (!this.validateISO(iso)) {
+      this.view = this.pendingDate && inRange(this.pendingDate, this.minDate, this.maxDate) ? 'time' : 'date';
+      this.pendingError = this.rangeError();
+      return;
     }
+    this.value = iso;
+    this.valueChange.emit({ value: iso });
+    this.error = false;
+    this.liveError = '';
     this.dialog?.close('ok');
   };
 
@@ -336,9 +344,12 @@ export class MaterialDatetimeField {
     ].filter(Boolean).join(', ');
   }
 
+  private rangeError(): string {
+    return this.invalidLabel || `${gettext('Datetime outside allowed range')}: ${this.limits()}`;
+  }
+
   private validateISO(iso: string): boolean {
-    if (this.minDate && iso.slice(0, 10) < this.minDate) return false;
-    if (this.maxDate && iso.slice(0, 10) > this.maxDate) return false;
+    if (!fromISODateTime(iso) || !inRange(iso.slice(0, 10), this.minDate, this.maxDate)) return false;
     const total = this.toMinutes(iso.slice(11, 16));
     if (total == null) return false;
     const lo = this.minTime ? this.toMinutes(this.minTime) : null;
@@ -381,6 +392,7 @@ export class MaterialDatetimeField {
     e.stopPropagation();
     const detail = (e as CustomEvent<{ value: string }>).detail;
     this.pendingDate = detail?.value ?? '';
+    this.pendingError = '';
   };
 
   private handleTimeChange = (e: Event) => {
@@ -388,6 +400,7 @@ export class MaterialDatetimeField {
     e.stopPropagation();
     const detail = (e as CustomEvent<{ value: string }>).detail;
     this.pendingTime = detail?.value ?? '';
+    this.pendingError = '';
   };
 
   private handleTextChange = (e: Event) => {
@@ -407,7 +420,7 @@ export class MaterialDatetimeField {
       const iso = toISODateTime(d);
       if (!this.validateISO(iso)) {
         this.error = true;
-        this.liveError = this.invalidLabel || `${gettext('Datetime outside allowed range')}: ${this.limits()}`;
+        this.liveError = this.rangeError();
         return;
       }
       this.value = iso;
@@ -495,6 +508,7 @@ export class MaterialDatetimeField {
               onValueChange={this.handleTimeChange as unknown as (e: Event) => void}
             />
           </div>
+          {this.pendingError && <p class="md-picker-error" role="alert">{this.pendingError}</p>}
 
           <div slot="actions" class="dtf__actions">
             <material-icon-button

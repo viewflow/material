@@ -127,7 +127,7 @@ describe('material-date-field', () => {
     expect(changeSpy).toHaveReceivedEventTimes(0);
 
     const cancelBtn = await page.find(
-      'material-date-field material-dialog [data-dialog-close]:not([data-dialog-close="ok"]) >>> button',
+      'material-date-field material-dialog [data-dialog-close] >>> button',
     );
     await cancelBtn.click();
     await page.waitForChanges();
@@ -142,7 +142,7 @@ describe('material-date-field', () => {
     await day2.click();
     await page.waitForChanges();
     const okBtn = await page.find(
-      'material-date-field material-dialog [data-dialog-close="ok"] >>> button',
+      'material-date-field material-dialog material-button[variant="filled"] >>> button',
     );
     await okBtn.click();
     await page.waitForChanges();

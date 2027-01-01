@@ -44,7 +44,6 @@ function parts(value: Date | DateParts): DateParts {
 
 export function formatDate(format: string, value: Date | DateParts): string {
   const d = parts(value);
-  const monthsAbbr = monthNames('short');
   let out = '';
   for (let i = 0; i < format.length; i++) {
     const ch = format[i];
@@ -53,8 +52,10 @@ export function formatDate(format: string, value: Date | DateParts): string {
     switch (spec) {
       case 'd': out += pad2(d.day); break;
       case 'm': out += pad2(d.month + 1); break;
-      case 'b': out += monthsAbbr[d.month]; break;
+      case 'b': out += monthNames('short')[d.month]; break;
+      case 'B': out += monthNames('long')[d.month]; break;
       case 'Y': out += String(d.year); break;
+      case 'y': out += pad2(d.year % 100); break;
       case 'I': out += pad2(d.hour % 12 || 12); break;
       case 'H': out += pad2(d.hour); break;
       case 'M': out += pad2(d.minute); break;
@@ -85,10 +86,12 @@ function pivotTwoDigitYear(yy: number): number {
 }
 
 function lookupMonthName(part: string): number {
-  const target = part.toLowerCase();
+  // "janv.": the separators have taken the dot of the typed one.
+  const plain = (name: string) => name.toLowerCase().replace(/\.$/, '');
+  const target = plain(part);
   const tables = [monthNames('short'), monthNames('long')];
   for (const tbl of tables) {
-    const idx = tbl.findIndex(n => n.toLowerCase() === target);
+    const idx = tbl.findIndex(n => plain(n) === target);
     if (idx !== -1) return idx;
   }
   return -1;
@@ -170,6 +173,14 @@ export function parseDateTime(format: string, value: string): DateParts {
 
   const trimmed = value.trim();
   if (!trimmed) throw new Error('Empty value');
+
+  // "31/12/26" is no "%y-%m-%d" of 2031: a short year comes first only with the
+  // separator of the format.
+  const yearFirst = /^%y([^%\w])/.exec(format);
+  const separator = /^\d+([^\d])/.exec(trimmed);
+  if (yearFirst && separator && yearFirst[1] !== separator[1]) {
+    throw new Error(`Date "${value}" does not match format "${format}"`);
+  }
 
   // Normalise dotted period forms (`a.m.` / `p.m.`) before splitting so the
   // dots inside don't confuse the separator regex. Then peel a glued period

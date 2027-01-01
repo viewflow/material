@@ -169,7 +169,41 @@ describe('material-datetime-field', () => {
 
     await type('25');
     expect(page.rootInstance.value).toBe('2024-03-15T09:00');
+    buttons()[0].click(); // back to the date: OK returns to the wrong hour
+    await page.waitForChanges();
+    expect(page.rootInstance.view).toBe('date');
+    await type('25');
+    expect(page.rootInstance.view).toBe('time');
+    expect(page.rootInstance.value).toBe('2024-03-15T09:00');
     await type('17');
     expect(page.rootInstance.value).toBe('2024-03-15T17:00');
+  });
+
+  it('OK shows the view with the wrong part and keeps the dialog open', async () => {
+    const page = await newSpecPage({
+      components: [MaterialDatetimeField],
+      html: `<material-datetime-field value="2024-03-15T09:00" format="%Y-%m-%d %H:%M" mode="24" min-time="08:00" max-time="18:00"></material-datetime-field>`,
+    });
+    const field = page.root!;
+    const close = jest.fn();
+    Object.assign(field.querySelector('material-dialog')!, { show: jest.fn(), close });
+    const ok = async () => {
+      (field.querySelector('material-button[variant="filled"]') as HTMLElement).click();
+      await page.waitForChanges();
+    };
+    (field.querySelector('material-textfield material-icon-button') as HTMLElement).click();
+    const picker = field.querySelector('material-time-picker')!;
+    picker.dispatchEvent(new CustomEvent('valueChange', { detail: { value: '19:00' } }));
+    expect(page.rootInstance.view).toBe('date');
+    await ok();
+    expect(page.rootInstance.view).toBe('time');
+    expect(field.querySelector('[role="alert"]')!.textContent).toBe('Datetime outside allowed range: 08:00 – 18:00');
+    expect(page.rootInstance.value).toBe('2024-03-15T09:00');
+    expect(close).not.toHaveBeenCalled();
+
+    picker.dispatchEvent(new CustomEvent('valueChange', { detail: { value: '17:00' } }));
+    await ok();
+    expect(page.rootInstance.value).toBe('2024-03-15T17:00');
+    expect(close).toHaveBeenCalledWith('ok');
   });
 });

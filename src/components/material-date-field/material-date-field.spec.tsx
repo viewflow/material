@@ -201,6 +201,7 @@ describe('material-date-field', () => {
 
     const changeSpy = jest.fn();
     page.root!.addEventListener('valueChange', changeSpy);
+    Object.assign(page.root!.querySelector('material-dialog')!, { close: jest.fn() });
     (page.rootInstance as any).confirm();
     await page.waitForChanges();
 
@@ -224,5 +225,32 @@ describe('material-date-field', () => {
     });
     const trigger = page.root!.querySelector('material-icon-button[icon="calendar_month"]')!;
     expect(trigger.getAttribute('aria-label')).toBe('Choose a date');
+  });
+
+  it('OK keeps the dialog open and names the range while the day is outside of it', async () => {
+    const page = await newSpecPage({
+      components: [MaterialDateField],
+      html: `<material-date-field picker="modal" format="%Y-%m-%d" min="2024-01-01" max="2024-01-31"></material-date-field>`,
+    });
+    const close = jest.fn();
+    Object.assign(page.root!.querySelector('material-dialog')!, { show: jest.fn(), close });
+    const press = async (button: string) => {
+      (page.root!.querySelector(button) as HTMLElement).click();
+      await page.waitForChanges();
+    };
+    await press('material-icon-button'); // today is long after the range
+    await press('material-button[variant="filled"]');
+    expect(close).not.toHaveBeenCalled();
+    expect(page.rootInstance.value).toBe('');
+    expect(page.root!.querySelector('[role="alert"]')!.textContent)
+      .toBe('Date outside allowed range: 2024-01-01 – 2024-01-31');
+
+    page.root!.querySelector('material-dialog material-calendar')!
+      .dispatchEvent(new CustomEvent('dateSelect', { detail: { value: '2024-01-15' } }));
+    await page.waitForChanges();
+    expect(page.root!.querySelector('[role="alert"]')).toBeNull();
+    await press('material-button[variant="filled"]');
+    expect(close).toHaveBeenCalledWith('ok');
+    expect(page.rootInstance.value).toBe('2024-01-15');
   });
 });
