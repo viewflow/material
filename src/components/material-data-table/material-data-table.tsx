@@ -178,6 +178,9 @@ export class MaterialDataTable {
   /** Tighter rows (40dp in place of 56dp) for dense listings. */
   @Prop({ reflect: true }) dense = false;
 
+  /** Allow at most one expanded row group. Initially keep the first open group. */
+  @Prop({ reflect: true }) groupAccordion = false;
+
   /** Windowed display for large tbodies (thousands of rows): rows outside the
    *  viewport are display:none behind two spacer rows. Pair with a max-height
    *  on the host and uniform row heights. */
@@ -275,6 +278,7 @@ export class MaterialDataTable {
     if (this.observer) this.sync(false);
   }
 
+  @Watch('groupAccordion')
   @Watch('virtual')
   @Watch('resizable')
   @Watch('reorderable')
@@ -1103,8 +1107,11 @@ export class MaterialDataTable {
 
   private toggleGroup(tr: HTMLTableRowElement) {
     const collapsed = tr.classList.toggle('collapsed');
-    this.updateGroups();
+    const closed = this.updateGroups(tr);
     this.virtualize();
+    for (const row of closed) {
+      this.materialGroupToggle.emit({ group: row.dataset.group ?? '', collapsed: true });
+    }
     this.materialGroupToggle.emit({ group: tr.dataset.group ?? '', collapsed });
   }
 
@@ -1112,13 +1119,23 @@ export class MaterialDataTable {
    *  follow it up to the next group row. Groups and their aggregate cells are
    *  server-rendered; this injects only the toggle button (a tr may not carry
    *  aria-expanded/tabindex itself outside a treegrid) and shows/hides. */
-  private updateGroups() {
+  private updateGroups(toggled?: HTMLTableRowElement) {
+    const closed: HTMLTableRowElement[] = [];
+    let expanded = toggled?.classList.contains('collapsed') ? undefined : toggled;
     let anyGroup = false;
     let collapsed = false;
     for (const row of Array.from(this.el.querySelectorAll<HTMLTableRowElement>('tbody tr'))) {
-      if (row.classList.contains('v-spacer') || row.classList.contains('detail-row')) continue;
+      if (row.classList.contains('v-spacer')) continue;
       if (row.classList.contains('row-group')) {
         anyGroup = true;
+        if (this.groupAccordion && !row.classList.contains('collapsed')) {
+          if (expanded && expanded !== row) {
+            row.classList.add('collapsed');
+            closed.push(row);
+          } else {
+            expanded = row;
+          }
+        }
         collapsed = row.classList.contains('collapsed');
         const cell = row.cells[0];
         let btn = cell?.querySelector<HTMLButtonElement>(':scope > .group-toggle') ?? null;
@@ -1135,6 +1152,7 @@ export class MaterialDataTable {
         row.hidden = collapsed;
       }
     }
+    return closed;
   }
 
   // --- virtual rows ---------------------------------------------------------

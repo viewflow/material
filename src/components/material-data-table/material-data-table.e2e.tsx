@@ -187,6 +187,38 @@ describe('material-data-table', () => {
     expect(await page.$eval('tbody tr:nth-child(2)', (row) => (row as HTMLTableRowElement).hidden)).toBe(true);
   });
 
+  it('limits expanded groups only in accordion mode and allows closing the last one', async () => {
+    const page = await newE2EPage();
+    await page.setContent(`
+      <material-data-table>
+        <table>
+          <thead><tr><th>Name</th></tr></thead>
+          <tbody>
+            <tr class="row-group" data-group="a"><td>A</td></tr><tr><td>One</td></tr>
+            <tr class="row-group" data-group="b"><td>B</td></tr><tr><td>Two</td></tr>
+          </tbody>
+        </table>
+      </material-data-table>
+    `);
+    const expanded = () => page.$$eval('.group-toggle', buttons => buttons.map(b => b.getAttribute('aria-expanded')));
+    expect(await expanded()).toEqual(['true', 'true']);
+    const table = await page.find('material-data-table');
+    table.setProperty('groupAccordion', true);
+    await page.waitForChanges();
+    expect(await expanded()).toEqual(['true', 'false']);
+    const events = await page.spyOnEvent('materialGroupToggle');
+    const second = await page.find('[data-group="b"] .group-toggle');
+    await second.click();
+    await page.waitForChanges();
+    expect(await expanded()).toEqual(['false', 'true']);
+    expect(events.events.map(e => e.detail)).toEqual([
+      { group: 'a', collapsed: true }, { group: 'b', collapsed: false },
+    ]);
+    await second.click();
+    await page.waitForChanges();
+    expect(await expanded()).toEqual(['false', 'false']);
+  });
+
   describe('with its styles', () => {
     const open = async (html: string) => {
       const page = await newE2EPage();
